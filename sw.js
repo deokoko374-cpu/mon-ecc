@@ -1,5 +1,5 @@
 // Mon ECC — fonctionnement hors connexion (version web)
-const CACHE = 'mon-ecc-v0.0.8';
+const CACHE = 'mon-ecc-v0.0.9';
 const CORE = [
   "./",
   "app.js",
@@ -9,6 +9,7 @@ const CORE = [
   "ecc.js",
   "t2data.js",
   "bibles.js",
+  "i18n.js",
   "galerie/ppf-oschoffa.jpg",
   "fonts/andika-400Regular.woff2",
   "fonts/andika-400Regular_Italic.woff2",

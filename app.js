@@ -19,7 +19,7 @@
     { key: 'roboto', label: 'Roboto', note: 'La police d’Android', stack: "Roboto, 'RobotoW', 'Andika', sans-serif" },
     { key: 'helvetica', label: 'Helvetica', note: 'Sur Android : Arimo, son équivalent libre', stack: "'Helvetica Neue', Helvetica, 'ArimoW', 'Andika', sans-serif" },
     { key: 'systeme', label: 'Police du téléphone', note: 'Celle des réglages du téléphone (sur Samsung : SamsungOne en général)', stack: "system-ui, sans-serif" },
-    { key: 'krugla', label: 'Krugla', note: 'Bientôt : le fichier de la police doit encore être ajouté', stack: null },
+    { key: 'krugla', label: 'Croogla 4F (Krugla)', note: 'Police de la charte Egno · les lettres africaines (ɛ, ɔ, ʋ, ẹ…) s’affichent en Andika', stack: "'Croogla W', 'Andika', sans-serif" },
     { key: 'notosans', label: 'Noto Sans', note: 'Très lisible, toutes les langues', stack: "'Noto Sans W', 'Andika', sans-serif" },
     { key: 'notoserif', label: 'Noto Serif', note: 'Avec empattements, style livre', stack: "'Noto Serif W', 'Andika', serif" },
     { key: 'inter', label: 'Inter', note: 'Moderne et nette', stack: "'Inter W', 'Andika', sans-serif" },
@@ -31,6 +31,14 @@
     { key: 'garamond', label: 'EB Garamond', note: 'Style Bible ancienne', stack: "'EB Garamond W', 'Andika', serif" },
     { key: 'sourcesans', label: 'Source Sans 3', note: 'Simple et claire', stack: "'Source Sans 3 W', 'Andika', sans-serif" }
   ];
+  var UILANGS = [['fr', 'Français'], ['en', 'English']];
+  var uiLang = (function () { try { return JSON.parse(localStorage.getItem('cc.uiLang')) || 'fr'; } catch (e) { return 'fr'; } })();
+  if (window.MonEccI18n) window.MonEccI18n.set(uiLang);
+  function setUiLang(l) {
+    if (l === uiLang) return;
+    uiLang = l; try { localStorage.setItem('cc.uiLang', JSON.stringify(l)); } catch (e) {}
+    location.hash = '#parametres'; location.reload();
+  }
   var SIZES = [
     { key: 'petit', label: 'Petit', px: 15 },
     { key: 'normal', label: 'Normal', px: 18 },
@@ -499,7 +507,7 @@
     view.innerHTML = bibleSearchBox() +
       (lastRead ? '<a class="card tile" style="margin-bottom:14px" href="#bible-' + lastRead.b + '-' + lastRead.c + '"><span class="ti" style="background:#2F55E0">' + I.book + '</span><span><b>Reprendre la lecture</b><small>' + esc(BV[bibleV].name) + ' · ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c + '</small></span></a>' : '') +
       '<div class="bibgrid">' + (window.BIBLES || []).map(function (x) {
-        return '<a class="bigcard bib' + (x.off ? ' off' : '') + (x.id === bibleV ? ' cur' : '') + '" ' + (x.off ? 'href="#" data-off="' + x.id + '"' : 'href="#bv-' + x.id + '"') + ' style="background:linear-gradient(140deg,' + x.color + 'E6,' + x.color + '99)"><span class="bl">' + esc(x.name) + '</span><b>' + esc(x.title) + '</b><small>' + (x.off ? 'Bientôt' : esc(x.ed)) + '</small></a>';
+        return '<a class="bigcard bib' + (x.off ? ' off' : '') + (x.id === bibleV ? ' cur' : '') + '" ' + (x.off ? 'href="#" data-off="' + x.id + '"' : 'href="#bv-' + x.id + '"') + ' style="background:linear-gradient(140deg,' + x.color + 'E6,' + x.color + '99)"><span class="bl">' + esc(x.name) + '</span><b class="notr">' + esc(x.title) + '</b><small>' + (x.off ? 'Bientôt' : esc(x.ed)) + '</small></a>';
       }).join('') + '</div>' +
       '<p class="muted" style="font-size:12.5px;margin-top:12px">Dans un chapitre, tu peux passer d’une langue à l’autre avec les boutons du haut, sans perdre ta page.</p>';
     $$('[data-off]', view).forEach(function (a) {
@@ -818,17 +826,12 @@
     }
     var nstat = NATIVE && NATIVE.notifStatus ? NATIVE.notifStatus() : null;
     view.innerHTML =
+      '<div class="card setting"><b>Langue de l\'application</b><small>Langue des menus, boutons et titres.</small>' +
+      '<div class="seg" id="uilang">' + UILANGS.map(function (l) { return '<button data-ui="' + l[0] + '" class="' + (uiLang === l[0] ? 'on' : '') + '">' + l[1] + '</button>'; }).join('') + '</div></div>' +
       '<div class="card setting"><b>Taille du texte</b><small>Taille des paroles et des versets.</small>' +
       seg('size', SIZES.map(function (s) { return [s.key, s.label]; }), settings.size) +
       '<div class="size-preview" style="font-size:var(--lyrics)">Mikafu Mawu mi ame kɔkɔewo<br>Mi pa ‘klunọ ‘mẹwiwe lẹ<br>Louez le Seigneur, vous les saints</div></div>' +
-      '<div class="card setting"><b>Police d\'écriture</b><small>S\'applique aux cantiques, à la Bible et à l\'application.</small><div class="fontlist" id="fontlist">' +
-      FONTS.map(function (f) {
-        var fam = f.content || f.stack;
-        return '<button data-f="' + f.key + '" class="' + (settings.font === f.key ? 'on' : '') + '"' + (fam ? '' : ' disabled') + '>' +
-          '<span class="fn" style="font-family:' + esc(fam || 'inherit') + '">' + esc(f.label) + (settings.font === f.key ? ' <span class="ck">Choisie</span>' : '') + '</span>' +
-          '<span class="fs" style="font-family:' + esc(fam || 'inherit') + '">Mikafu Mawu · Mi pa ‘klunọ · Louez le Seigneur</span>' +
-          '<span class="fnote">' + esc(f.note) + '</span></button>';
-      }).join('') + '</div></div>' +
+      '<a class="card tile setrow" href="#polices"><span class="ti c-violet"><b style="font-family:' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).content || (FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).stack) + ';font-size:19px">Aa</b></span><span><b>Police d\'écriture</b><small>' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).label) + ' · ' + FONTS.length + ' polices au choix</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Langue principale</b><small>Ordre des résultats de recherche et langue des thèmes.</small>' +
       seg('lang', LANGS.map(function (l) { return [l, LANG[l].short]; }), settings.lang) + '</div>' +
       '<div class="card setting"><b>Apparence</b><small>Le mode sombre repose les yeux la nuit.</small>' +
@@ -845,6 +848,29 @@
         $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', x === b); });
       });
     });
+    $$('#uilang button', view).forEach(function (b) {
+      b.addEventListener('click', function () { setUiLang(b.getAttribute('data-ui')); viewParametres(); });
+    });
+    var an = $('#askNotif');
+    if (an) an.addEventListener('click', function () { try { NATIVE.requestNotif(); } catch (e) {} setTimeout(viewParametres, 1500); });
+    $('#clearFav').addEventListener('click', function () {
+      if (!favs.length) { toast('Aucun favori'); return; }
+      openSheet('<b style="font-size:17px">Effacer tous les favoris ?</b><p class="muted">' + favs.length + ' cantique(s) seront retirés.</p><div class="stack"><button class="btn primary" id="okClear">Oui, effacer</button><button class="btn ghost" data-close>Annuler</button></div>');
+      $('#okClear').addEventListener('click', function () { favs = []; save('favs', favs); closeSheet(); viewParametres(); toast('Favoris effacés'); });
+    });
+  }
+
+  function viewPolices() {
+    setTab('menu');
+    setTop('Police d\'écriture', FONTS.length + ' polices', { back: true });
+    view.innerHTML = '<p class="muted" style="font-size:13.5px;margin:0 0 12px">S\'applique aux cantiques, à la Bible et à l\'application.</p><div class="fontlist" id="fontlist">' +
+      FONTS.map(function (f) {
+        var fam = f.content || f.stack;
+        return '<button data-f="' + f.key + '" class="' + (settings.font === f.key ? 'on' : '') + '"' + (fam ? '' : ' disabled') + '>' +
+          '<span class="fn" style="font-family:' + esc(fam || 'inherit') + '">' + esc(f.label) + (settings.font === f.key ? ' <span class="ck">Choisie</span>' : '') + '</span>' +
+          '<span class="fs" style="font-family:' + esc(fam || 'inherit') + '">Mikafu Mawu · Mi pa ‘klunọ · Louez le Seigneur</span>' +
+          '<span class="fnote">' + esc(f.note) + '</span></button>';
+      }).join('') + '</div>';
     $$('#fontlist button', view).forEach(function (b) {
       b.addEventListener('click', function () {
         settings.font = b.getAttribute('data-f'); save('settings', settings); applySettings();
@@ -855,13 +881,6 @@
         $('.fn', b).insertAdjacentHTML('beforeend', ' <span class="ck">Choisie</span>');
         toast('Police : ' + b.querySelector('.fn').firstChild.textContent.trim());
       });
-    });
-    var an = $('#askNotif');
-    if (an) an.addEventListener('click', function () { try { NATIVE.requestNotif(); } catch (e) {} setTimeout(viewParametres, 1500); });
-    $('#clearFav').addEventListener('click', function () {
-      if (!favs.length) { toast('Aucun favori'); return; }
-      openSheet('<b style="font-size:17px">Effacer tous les favoris ?</b><p class="muted">' + favs.length + ' cantique(s) seront retirés.</p><div class="stack"><button class="btn primary" id="okClear">Oui, effacer</button><button class="btn ghost" data-close>Annuler</button></div>');
-      $('#okClear').addEventListener('click', function () { favs = []; save('favs', favs); closeSheet(); viewParametres(); toast('Favoris effacés'); });
     });
   }
 
@@ -1477,6 +1496,7 @@
     else if ((m = hsh.match(/^livret-(.+)$/))) viewLivret(m[1]);
     else if ((m = hsh.match(/^oc-(.+)$/))) viewOrdreChap(m[1]);
     else if (hsh === 'goun') viewGounTomes();
+    else if (hsh === 'polices') viewPolices();
     else if (hsh === 'tome2') viewTome2();
     else if (hsh === 'recap') viewRecap();
     else if (hsh === 'livrets') viewLivrets();
