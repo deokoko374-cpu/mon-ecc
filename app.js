@@ -1,0 +1,1474 @@
+(function () {
+  'use strict';
+  var D = window.CANTIQUES;
+  var BIDX = window.BIBLE_INDEX;
+  var NATIVE = window.AndroidApp || null;
+  var BY_ID = {};
+  var LANGS = ['ewe', 'fr', 'goun', 'yo', 'en'];
+  var BOOK = { ewe: [], fr: [], goun: [], yo: [], en: [] };
+  D.hymns.forEach(function (h) { BY_ID[h.id] = h; BOOK[h.lang].push(h); });
+  var LANG = {
+    ewe: { short: 'EƲE', name: 'Eʋe', adj: 'eʋe' },
+    fr: { short: 'FR', name: 'Français', adj: 'française' },
+    goun: { short: 'GOUN', name: 'Goun', adj: 'goun' },
+    yo: { short: 'YO', name: 'Yoruba', adj: 'yoruba' },
+    en: { short: 'EN', name: 'English', adj: 'anglaise' }
+  };
+  var FONTS = [
+    { key: 'andika', label: 'Andika', note: 'Par défaut · conçue pour les langues africaines', content: "'Andika', Roboto, sans-serif", ui: null },
+    { key: 'roboto', label: 'Roboto', note: 'La police d’Android', stack: "Roboto, 'RobotoW', 'Andika', sans-serif" },
+    { key: 'helvetica', label: 'Helvetica', note: 'Sur Android : Arimo, son équivalent libre', stack: "'Helvetica Neue', Helvetica, 'ArimoW', 'Andika', sans-serif" },
+    { key: 'systeme', label: 'Police du téléphone', note: 'Celle des réglages du téléphone (sur Samsung : SamsungOne en général)', stack: "system-ui, sans-serif" },
+    { key: 'krugla', label: 'Krugla', note: 'Bientôt : le fichier de la police doit encore être ajouté', stack: null },
+    { key: 'notosans', label: 'Noto Sans', note: 'Très lisible, toutes les langues', stack: "'Noto Sans W', 'Andika', sans-serif" },
+    { key: 'notoserif', label: 'Noto Serif', note: 'Avec empattements, style livre', stack: "'Noto Serif W', 'Andika', serif" },
+    { key: 'inter', label: 'Inter', note: 'Moderne et nette', stack: "'Inter W', 'Andika', sans-serif" },
+    { key: 'firasans', label: 'Fira Sans', note: 'Douce et lisible', stack: "'Fira Sans W', 'Andika', sans-serif" },
+    { key: 'montserrat', label: 'Montserrat', note: 'Géométrique, style affiche', stack: "'Montserrat W', 'Andika', sans-serif" },
+    { key: 'merriweather', label: 'Merriweather', note: 'Confortable pour la lecture', stack: "'Merriweather W', 'Andika', serif" },
+    { key: 'charis', label: 'Charis SIL', note: 'Classique, faite pour les langues africaines', stack: "'Charis SIL W', 'Andika', serif" },
+    { key: 'gentium', label: 'Gentium Book Plus', note: 'Élégante, style recueil', stack: "'Gentium Book Plus W', 'Andika', serif" },
+    { key: 'garamond', label: 'EB Garamond', note: 'Style Bible ancienne', stack: "'EB Garamond W', 'Andika', serif" },
+    { key: 'sourcesans', label: 'Source Sans 3', note: 'Simple et claire', stack: "'Source Sans 3 W', 'Andika', sans-serif" }
+  ];
+  var SIZES = [
+    { key: 'petit', label: 'Petit', px: 15 },
+    { key: 'normal', label: 'Normal', px: 18 },
+    { key: 'grand', label: 'Grand', px: 22 },
+    { key: 'xgrand', label: 'Plus grand', px: 27 }
+  ];
+
+  // ---------- stockage ----------
+  function load(key, def) {
+    try { var v = localStorage.getItem('cc.' + key); return v ? JSON.parse(v) : def; } catch (e) { return def; }
+  }
+  function save(key, val) {
+    try { localStorage.setItem('cc.' + key, JSON.stringify(val)); } catch (e) {}
+    if (['favs', 'notes', 'settings', 'profile', 'lastRead'].indexOf(key) >= 0 && window.MonEccSync) window.MonEccSync.changed();
+  }
+  var settings = Object.assign({ size: 'normal', lang: 'ewe', theme: 'auto', font: 'andika' }, load('settings', {}));
+  if (LANGS.indexOf(settings.lang) < 0) settings.lang = 'ewe';
+  var favs = load('favs', []).filter(function (id) { return BY_ID[id]; });
+  var recent = load('recent', []);
+  var notes = load('notes', []);
+  var lastRead = load('lastRead', null);
+  var profile = load('profile', null);
+  var PAYS = window.PAYS || [];
+  function flag(cc) { return String.fromCodePoint.apply(null, cc.toUpperCase().split('').map(function (c) { return 127397 + c.charCodeAt(0); })); }
+  function paysOf(cc) { return PAYS.filter(function (p) { return p[0] === cc; })[0]; }
+
+  function applySettings() {
+    var s = SIZES.filter(function (x) { return x.key === settings.size; })[0] || SIZES[1];
+    document.documentElement.style.setProperty('--lyrics', s.px + 'px');
+    var f = FONTS.filter(function (x) { return x.key === settings.font && (x.stack || x.content); })[0] || FONTS[0];
+    document.documentElement.style.setProperty('--font', f.content || f.stack);
+    if (f.stack) document.documentElement.style.setProperty('--font-ui', f.stack);
+    else document.documentElement.style.removeProperty('--font-ui');
+    var dark = settings.theme === 'dark' || (settings.theme === 'auto' && window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches);
+    document.documentElement.classList.toggle('dark', dark);
+  }
+  applySettings();
+
+  // ---------- outils ----------
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  var view = $('#view');
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  var FOLD = { 'ɖ': 'd', 'ƒ': 'f', 'ɣ': 'g', 'ŋ': 'n', 'ɔ': 'o', 'ɛ': 'e', 'ʋ': 'v', 'œ': 'oe', 'æ': 'ae', '’': "'", '‘': "'" };
+  function fold(s) {
+    s = String(s).toLowerCase().replace(/[ɖƒɣŋɔɛʋœæ’‘]/g, function (c) { return FOLD[c]; });
+    return s.normalize ? s.normalize('NFD').replace(/[̀-ͯ]/g, '') : s;
+  }
+  D.hymns.forEach(function (h) { h._t = fold(h.title); h._x = fold(h.text.replace(/\n/g, ' ')); });
+  // Goun Tome 2 (Ohanwe Awetọ 2) : cantiques saisis en texte
+  var T2D = window.T2DATA || { hymns: [], sections: [], skips: [], max: 430 };
+  var T2LIST = T2D.hymns.map(function (x) {
+    var t1 = BY_ID['goun-' + x.n], ew = BY_ID['ewe-' + x.n], src = t1 || ew;
+    var eq = Object.assign({}, src && src.eq ? src.eq : {});
+    if (ew) eq.ewe = ew.id;
+    delete eq.goun;
+    var h = { id: 'goun2-' + String(x.label).replace(' bis', 'b'), lang: 'goun', n: x.n, label: String(x.label), title: x.title, sub: x.sub, note: x.note, text: x.text, tome2: true, eq: eq };
+    h._t = fold(h.title); h._x = fold(h.text.replace(/\n/g, ' '));
+    BY_ID[h.id] = h;
+    return h;
+  });
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2000);
+  }
+  favs = load('favs', []).filter(function (id) { return BY_ID[id]; });
+  function isFav(id) { return favs.indexOf(id) >= 0; }
+  function toggleFav(id) {
+    if (isFav(id)) { favs = favs.filter(function (x) { return x !== id; }); toast('Retiré des favoris'); }
+    else { favs.unshift(id); toast('Ajouté à tes favoris ♥'); }
+    save('favs', favs);
+    return isFav(id);
+  }
+  function addRecent(id) {
+    recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 8);
+    save('recent', recent);
+  }
+  function shareText(txt, title) {
+    if (NATIVE && NATIVE.share) { NATIVE.share(txt); return; }
+    if (navigator.share) { navigator.share({ title: title || 'Mon ECC', text: txt }).catch(function () {}); return; }
+    try { navigator.clipboard.writeText(txt).then(function () { toast('Texte copié'); }, function () { toast('Partage indisponible ici'); }); } catch (e) { toast('Partage indisponible ici'); }
+  }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  var MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+  var JOURS = ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'];
+
+  var I = {
+    heart: '<svg viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg>',
+    text: '<svg viewBox="0 0 24 24"><path d="M4 18L9 6l5 12M5.8 14h6.4M15 18l3-7 3 7M15.9 16h4.2"/></svg>',
+    chev: '<svg class="chev" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg>',
+    search: '<svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg>',
+    x: '<svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+    plus: '<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    bell: '<svg viewBox="0 0 24 24" style="width:14px;height:14px"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15zM10 20a2 2 0 0 0 4 0"/></svg>',
+    cal: '<svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>',
+    book: '<svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M12 6.5v6M9.5 8.8h5"/></svg>',
+    music: '<svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg>',
+    star: '<svg viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9 6.8 19.6l1-5.8-4.3-4.1 5.9-.9z"/></svg>',
+    church: '<svg viewBox="0 0 24 24"><path d="M12 2.5v4M10 4.5h4M6 21V11l6-4.5 6 4.5v10M3 21h18M10 21v-4a2 2 0 0 1 4 0v4"/></svg>',
+    note: '<svg viewBox="0 0 24 24"><path d="M6 3h9l4 4v14H6z"/><path d="M15 3v4h4M9 12h7M9 16h5"/></svg>',
+    share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/></svg>',
+    chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
+    user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',
+    burger: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+  };
+  var THEME_ICONS = { flame: '🕯', church: '⛪', hands: '🙌', heart: '🤲', dove: '🕊', cross: '✝', shield: '🛡', leaf: '🌿', book: '📖', cup: '🍷', palm: '🌴', sun: '🌅', clock: '⏳', moon: '🌙', globe: '🌍', music: '🎵', pray: '🙏' };
+
+  function row(h, extra) {
+    return '<a class="row' + (h.univ ? ' univ' : '') + '" href="#h-' + h.id + '"><span class="num ' + (h.univ ? 'univ' : h.lang) + '">' + esc(h.label) + '</span>' +
+      '<span class="t"><b>' + esc(h.title) + (h.univ ? ' <span class="ubadge">Universel</span>' : '') + '</b><small>' + (extra || (h.univ ? 'Spécial universel · même texte dans tous les recueils' : LANG[h.lang].name + (h.tome2 ? ' · Tome 2' : ''))) + '</small></span>' +
+      (isFav(h.id) ? I.heart.replace('<svg ', '<svg class="fav" ') : '') + I.chev + '</a>';
+  }
+
+  // ---------- barre du haut ----------
+  function setTop(title, sub, opts) {
+    opts = opts || {};
+    $('#topTitle').textContent = title;
+    $('#topSub').textContent = sub || '';
+    $('#topSub').hidden = !sub;
+    $('#backBtn').hidden = !opts.back;
+    $('#homeBtn').hidden = !!opts.isHome;
+    $('#topActions').innerHTML = opts.actions || '';
+  }
+  $('#backBtn').addEventListener('click', function () {
+    if (history.length > 1) history.back(); else location.hash = '#accueil';
+  });
+  function setTab(name) {
+    $$('#tabbar a').forEach(function (a) { a.classList.toggle('active', a.getAttribute('data-tab') === name); });
+  }
+
+  // ---------- feuille du bas ----------
+  function openSheet(html) { $('#sheetBody').innerHTML = html; $('#sheet').hidden = false; }
+  function closeSheet() { $('#sheet').hidden = true; }
+  $('#sheet').addEventListener('click', function (e) { if (e.target.hasAttribute('data-close')) closeSheet(); });
+  function sizeSheet() {
+    openSheet('<b style="font-size:17px">Taille du texte</b><div class="seg" style="margin-top:14px">' +
+      SIZES.map(function (s) { return '<button data-size="' + s.key + '" class="' + (settings.size === s.key ? 'on' : '') + '">' + s.label + '</button>'; }).join('') +
+      '</div><button class="btn ghost" data-close>Fermer</button>');
+    $$('#sheetBody [data-size]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.size = b.getAttribute('data-size'); save('settings', settings); applySettings();
+        $$('#sheetBody [data-size]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+  }
+
+  // ================= ACCUEIL =================
+  var lastQuery = '';
+  function viewHome() {
+    setTab('home');
+    setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
+    view.innerHTML =
+      '<section class="hero"><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
+      '<label class="searchbox">' + I.search +
+      '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
+      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button></label></section>' +
+      bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+    var q = $('#q');
+    q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
+    $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') q.blur(); });
+    renderResults();
+    startBanner();
+  }
+
+  function langBtn(lang, h) {
+    if (!h) return '<button class="lang-btn ' + lang + '" disabled><span class="code">' + LANG[lang].short + '</span><span class="t">Pas de cantique à ce numéro</span></button>';
+    return '<button class="lang-btn ' + lang + '" data-go="' + h.id + '"><span class="code">' + LANG[lang].short + '</span><span class="t">' + esc(h.title) + '</span></button>';
+  }
+
+  function renderResults() {
+    var raw = lastQuery.trim();
+    var res = $('#results'), extra = $('#homeExtra');
+    if (!raw) { res.innerHTML = ''; extra.innerHTML = homeExtra(); return; }
+    extra.innerHTML = '';
+    var m = raw.match(/^(\d{1,3})\s*(bis)?$/i);
+    if (m) {
+      var label = String(parseInt(m[1], 10)) + (m[2] ? ' bis' : '');
+      var found = {};
+      LANGS.forEach(function (lg) { found[lg] = BOOK[lg].filter(function (h) { return h.label === label && !h.univ; })[0]; });
+      var uni = BOOK[settings.lang].filter(function (h) { return h.label === label && h.univ; })[0];
+      var html = '<div class="card choice"><div class="choice-title">Cantique<b>n° ' + esc(label) + '</b>Choisis la langue :</div><div class="lang-buttons">' +
+        LANGS.map(function (lg) { return langBtn(lg, found[lg]); }).join('') + '</div>';
+      var n0 = parseInt(m[1], 10);
+      if (!m[2] && t2Has(n0)) html += '<a class="lang-btn goun t2btn" href="#h-goun2-' + n0 + '"><span class="code">GOUN T2</span><span class="t">' + esc(BY_ID['goun2-' + n0].title) + '</span></a>';
+      var notes = [];
+      LANGS.forEach(function (lg) {
+        var h = found[lg]; if (!h || !h.eq) return;
+        var other = Object.keys(h.eq).filter(function (k) { return BY_ID[h.eq[k]] && BY_ID[h.eq[k]].label !== label; });
+        if (!other.length) return;
+        notes.push(LANG[lg].name + ' n°' + esc(h.label) + ' = ' + other.map(function (k) {
+          return '<a href="#h-' + h.eq[k] + '">' + LANG[k].name + ' n°' + esc(BY_ID[h.eq[k]].label) + '</a>';
+        }).join(', '));
+      });
+      if (notes.length) html += '<div class="eq-note"><b>Même cantique dans les autres recueils :</b><br>' + notes.join('<br>') + '</div>';
+      if (uni) html = '<a class="card unicard" href="#h-' + uni.id + '"><span class="ubadge big">Universel</span><b>N° ' + esc(uni.label) + ' — ' + esc(uni.title) + '</b><small>' + esc(uni.sub) + ' · même texte dans les 5 recueils</small></a>' + html;
+      res.innerHTML = html + '</div>';
+      $$('.lang-btn[data-go]', res).forEach(function (b) {
+        b.addEventListener('click', function () { location.hash = '#h-' + b.getAttribute('data-go'); });
+      });
+      return;
+    }
+    var f = fold(raw);
+    if (f.length < 2) { res.innerHTML = ''; return; }
+    var words = f.split(/\s+/).filter(Boolean);
+    var order = [settings.lang].concat(LANGS.filter(function (l) { return l !== settings.lang; }));
+    var hits = [];
+    order.forEach(function (lg) {
+      (lg === 'goun' ? BOOK.goun.concat(T2LIST) : BOOK[lg]).forEach(function (h) {
+        var inTitle = words.every(function (w) { return h._t.indexOf(w) >= 0; });
+        if (inTitle || words.every(function (w) { return h._x.indexOf(w) >= 0; })) hits.push({ h: h, score: inTitle ? 0 : 1 });
+      });
+    });
+    hits.sort(function (a, b) { return a.score - b.score; });
+    if (!hits.length) { res.innerHTML = '<div class="empty"><div class="ico">🔎</div><b>Aucun cantique trouvé</b>Essaie un autre mot ou un numéro.</div>'; return; }
+    res.innerHTML = '<h2 class="section">' + hits.length + ' résultat' + (hits.length > 1 ? 's' : '') + '</h2><div class="card list">' +
+      hits.slice(0, 80).map(function (x) {
+        var h = x.h, snippet = '';
+        if (x.score) {
+          var lines = h.text.split('\n');
+          for (var i = 0; i < lines.length; i++) { if (fold(lines[i]).indexOf(words[0]) >= 0) { snippet = lines[i]; break; } }
+        }
+        return row(h, '<span class="pill ' + h.lang + '">' + LANG[h.lang].short + '</span> ' + esc(snippet || LANG[h.lang].name));
+      }).join('') + '</div>';
+  }
+
+  function tile(href, color, icon, title, sub) {
+    return '<a class="card tile" href="' + href + '"><span class="ti" style="background:' + color + '">' + icon + '</span><span><b>' + title + '</b><small>' + sub + '</small></span></a>';
+  }
+
+  var VERSETS = [[43,3,16],[19,23,1],[50,4,13],[20,3,5],[23,41,10],[45,8,28],[24,29,11],[40,11,28],[6,1,9],[19,46,2],[40,6,33],[58,11,1],[45,12,12],[19,121,1],[62,4,8],[43,14,6],[19,27,1],[47,5,17],[49,2,8],[40,5,14],[19,91,1],[33,6,8],[19,37,5],[50,4,6],[45,5,8],[23,40,31],[43,15,13],[19,119,105],[60,5,7],[20,16,3],[66,21,4],[44,1,8],[40,28,20],[19,34,8],[54,4,12],[46,13,4],[51,3,23],[19,100,4],[59,1,5],[43,8,32]];
+  function dayIndex() { var d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) + d.getFullYear() * 400; }
+  function verseOfDay() { return VERSETS[dayIndex() % VERSETS.length]; }
+  function hymnOfDay() { var b = BOOK[settings.lang] || BOOK.fr; return b[(dayIndex() * 7) % b.length]; }
+  function greeting() {
+    var h = new Date().getHours();
+    var w = h < 12 ? 'Bonjour' : (h < 18 ? 'Bon après-midi' : 'Bonsoir');
+    var first = profile && profile.nom ? profile.nom.trim().split(/\s+/)[0] : '';
+    return w + (first ? ', ' + first : '');
+  }
+  function homeExtra() {
+    var v = verseOfDay(), hod = hymnOfDay();
+    var lj = lectureDuJour(), cj = cantiqueDuJour();
+    var html = '';
+    if (lj) {
+      var s0 = lj.x.d.s[0];
+      html += '<div class="daycards"><a class="card daycard" href="#bible-' + s0.r1.b + '-' + s0.r1.c + '-' + s0.r1.v + '"><span class="dk">' + (lj.today ? 'Lecture du jour' : (lj.diff === 1 ? 'Lecture de demain' : 'Prochaine lecture')) + '</span><span class="dv">' + esc(lj.x.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('\n')) + '</span><span class="dr">' + esc(lj.x.d.fr + ' ' + isoDate(lj.x.d.date).getDate() + ' ' + MOIS[isoDate(lj.x.d.date).getMonth()]) + ' · ' + esc(lj.x.w.theme) + '</span></a>';
+    } else {
+      html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>';
+    }
+    if (cj && cj.href) {
+      var ch = cj.href.indexOf('#h-') === 0 ? BY_ID[cj.href.slice(3)] : null;
+      html += '<a class="card daycard alt" href="' + cj.href + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(ch ? ch.title : 'Goun Tome 2 n°' + cj.num) + '</span><span class="dr">' + (ch ? LANG[ch.lang].name + (ch.tome2 ? ' T2' : '') + ' n°' + esc(ch.label) : '') + ' · programme ' + (cj.country === 'nigeria' ? 'Nigeria' : 'Bénin') + ' n°' + cj.num + '</span></a></div>';
+    } else {
+      html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
+    }
+    if (lj || cj) html += '<a class="progline" href="#programme-ecc">' + I.church + '<span>Programme ECC de la semaine' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
+    if (false) html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>' +
+      '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
+    if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
+    html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
+      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small>' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
+    }).join('') + '</div>';
+    html += '<h2 class="section">Mon espace</h2><div class="tiles">' +
+      tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b)) + ' ' + lastRead.c : 'Louis Segond 1910') +
+      tile('#programme', '#E5A800', I.church, 'Programme', 'Fêtes et programme ECC') +
+      tile('#agenda', '#6A2FD8', I.cal, 'Agenda', notes.length ? notes.length + ' note' + (notes.length > 1 ? 's' : '') : 'Notes et rappels') +
+      tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') + '</div>' +
+      '<h2 class="section">Découvrir</h2>' + miniTiles();
+    var up = upcoming().slice(0, 3);
+    if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
+    var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
+    if (rec.length) html += '<h2 class="section">Consultés récemment</h2><div class="card list">' + rec.slice(0, 5).map(function (h) { return row(h); }).join('') + '</div>';
+    return html;
+  }
+
+  function viewBook(lang) {
+    setTab('themes');
+    setTop('Recueil ' + LANG[lang].name, BOOK[lang].filter(function (h) { return !h.univ; }).length + ' cantiques + le n°5 universel', { back: true });
+    view.innerHTML = '<div class="card list">' + BOOK[lang].map(function (h) { return row(h); }).join('') + '</div>';
+  }
+
+  // ================= CANTIQUE =================
+  function renderLyrics(text) {
+    var TAG = /^(refrain|gbugbɔgadzi|gbugbɔ gadzi|chœur|choeur|bẹji|solo|chorus)\s*:?/i;
+    return text.split(/\n\s*\n/).map(function (st) {
+      var lines = st.split('\n');
+      var isRef = TAG.test(lines[0].trim());
+      var out = lines.map(function (l) {
+        var t = l.trim();
+        if (!t) return '';
+        if (/^(refrain|gbugbɔgadzi|gbugbɔ gadzi|chœur|choeur|bẹji|solo|chorus)\s*:?\s*$/i.test(t)) return '<span class="line tag">' + esc(t.replace(/:$/, '')) + '</span>';
+        var tm = t.match(/^(bẹji|refrain|gbugbɔgadzi|chœur|choeur|chorus)\s*:\s*(.+)$/i);
+        if (tm) return '<span class="line tag">' + esc(tm[1]) + '</span><span class="line">' + esc(tm[2]) + '</span>';
+        if (/^(amen|amin|niṣẹ)\b/i.test(t)) return '<span class="line amen">' + esc(t) + '</span>';
+        if (/^(bis|ter|\/\/:?|:\/\/)$/i.test(t)) return '<span class="line rep">' + esc(t) + '</span>';
+        var vm = t.match(/^(\d{1,2})\s*[.\-–]\s*(.*)$/);
+        var body = esc(vm ? vm[2] : t).replace(/\((bis|ter|x\s?\d|\d\s?x|\d+ fois)\)/gi, '<span class="rep">($1)</span>');
+        return '<span class="line">' + (vm ? '<span class="vn">' + vm[1] + '</span>' : '') + body + '</span>';
+      }).join('');
+      return '<div class="stanza' + (isRef ? ' refrain' : '') + '">' + out + '</div>';
+    }).join('');
+  }
+
+  function viewHymn(id) {
+    var h = BY_ID[id];
+    if (!h) { location.replace('#accueil'); return; }
+    addRecent(id);
+    setTab('themes');
+    var list = h.tome2 ? T2LIST : BOOK[h.lang], idx = list.indexOf(h);
+    var prev = list[idx - 1], next = list[idx + 1];
+    setTop((h.univ ? 'Universel' : LANG[h.lang].name + (h.tome2 ? ' T2' : '')) + ' n°' + h.label, h.univ ? 'Spécial universel' : (h.tome2 ? 'Goun · Tome 2 (Ohanwe Awetọ 2)' : 'Recueil ' + LANG[h.lang].name + (h.lang === 'goun' ? ' · Tome 1' : '')), {
+      back: true,
+      actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' +
+        '<button class="icon-btn' + (isFav(id) ? ' on' : '') + '" id="favTop" aria-label="Favori">' + I.heart + '</button>'
+    });
+    var seg = '<div class="seg">' + LANGS.map(function (lg) {
+      var target = lg === h.lang ? h.id : (h.eq && h.eq[lg]);
+      return '<button class="' + (lg === h.lang ? 'on' : '') + '" data-go="' + (target || '') + '"' + (target ? '' : ' disabled') + '>' + LANG[lg].short + '</button>';
+    }).join('') + '</div>';
+    if (h.univ) seg = '<div class="unibanner"><span class="ubadge big">Universel</span>Ce cantique se chante de la même façon dans les 5 recueils (Eʋe, Français, Goun, Yoruba, English).</div>';
+    var missing = h.univ ? [] : LANGS.filter(function (lg) { return lg !== h.lang && !(h.eq && h.eq[lg]); });
+    var noeq = missing.length ? '<div class="noeq">Pas encore lié en : ' + missing.map(function (l) { return LANG[l].short; }).join(', ') + '</div>' : '';
+    view.innerHTML = seg + noeq +
+      '<div class="card hymn-head"><div class="meta">' + (h.univ ? '<span class="ubadge">Universel</span>' : '<span class="pill ' + h.lang + '">' + LANG[h.lang].short + '</span>') + '<span class="bignum">N° ' + esc(h.label) + '</span></div>' +
+      '<h1>' + esc(h.title) + '</h1>' + (h.sub ? '<div class="sub">' + esc(h.sub) + '</div>' : '') + (h.ref ? '<div class="ref">' + (h.univ ? '' : 'Référence : ') + esc(h.ref) + '</div>' : '') +
+      '<div class="likebar"><button class="like' + (isFav(id) ? ' on' : '') + '" id="likeBtn">' + I.heart + '<span>' + (isFav(id) ? 'Dans mes favoris' : 'J\'aime') + '</span></button>' +
+      '<button class="like ghost" id="shareHymn">' + I.share + '<span>Partager</span></button></div></div>' +
+      (h.lang === 'goun' && !h.univ && !h.tome2 && t2Has(parseInt(h.label, 10)) ? '<a class="progline" href="#h-goun2-' + parseInt(h.label, 10) + '">📖<span>Voir la version du Tome 2</span>' + I.chev + '</a>' : '') +
+      (h.tome2 && BY_ID['goun-' + h.n] ? '<a class="progline" href="#h-goun-' + h.n + '">📖<span>Voir la version du Tome 1</span>' + I.chev + '</a>' : '') +
+      (h.note ? '<div class="banner warn">⚠ ' + esc(h.note) + '</div>' : '') +
+      '<article class="card lyrics">' + renderLyrics(h.text) + '</article>' +
+      '<div class="hymn-nav"><button id="prevBtn"' + (prev ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prev ? 'N° ' + esc(prev.label) + (prev.univ ? ' · Universel' : '') : '—') + '</b></button>' +
+      '<button id="nextBtn"' + (next ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (next ? 'N° ' + esc(next.label) + (next.univ ? ' · Universel' : '') : '—') + '</b></button></div>';
+    $$('.seg button', view).forEach(function (b) {
+      b.addEventListener('click', function () { var g = b.getAttribute('data-go'); if (g && g !== h.id) location.replace('#h-' + g); });
+    });
+    function refreshFav() {
+      var on = isFav(id);
+      $('#favTop').classList.toggle('on', on);
+      $('#likeBtn').classList.toggle('on', on);
+      $('#likeBtn span').textContent = on ? 'Dans mes favoris' : 'J\'aime';
+    }
+    function popEl(el) { el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); }
+    $('#favTop').addEventListener('click', function () { toggleFav(id); refreshFav(); popEl($('#favTop')); popEl($('#likeBtn')); });
+    $('#likeBtn').addEventListener('click', function () { toggleFav(id); refreshFav(); popEl($('#likeBtn')); popEl($('#favTop')); });
+    $('#sizeBtn').addEventListener('click', sizeSheet);
+    $('#shareHymn').addEventListener('click', function () { shareText(h.title + ' — ' + LANG[h.lang].name + ' n°' + h.label + '\n\n' + h.text + '\n\n— Mon ECC', h.title); });
+    if (prev) $('#prevBtn').addEventListener('click', function () { location.replace('#h-' + prev.id); });
+    if (next) $('#nextBtn').addEventListener('click', function () { location.replace('#h-' + next.id); });
+    swipe(function (dir) { var t = dir > 0 ? prev : next; if (t) location.replace('#h-' + t.id); });
+  }
+
+  var swipeHandler = null;
+  function swipe(fn) { swipeHandler = fn; }
+  (function () {
+    var x0 = null, y0, t0;
+    view.addEventListener('touchstart', function (e) { if (!swipeHandler) return; var t = e.touches[0]; x0 = t.clientX; y0 = t.clientY; t0 = Date.now(); }, { passive: true });
+    view.addEventListener('touchend', function (e) {
+      if (!swipeHandler || x0 == null) return;
+      var t = e.changedTouches[0], dx = t.clientX - x0, dy = t.clientY - y0;
+      if (Math.abs(dx) > 80 && Math.abs(dy) < 50 && Date.now() - t0 < 600) swipeHandler(dx > 0 ? 1 : -1);
+      x0 = null;
+    }, { passive: true });
+  })();
+
+  // ================= THÈMES & FAVORIS =================
+  var themeLang = settings.lang;
+  function viewThemes() {
+    setTab('themes');
+    setTop('Cantiques', 'Classés par thème', { back: true });
+    var th = D.themes[themeLang];
+    view.innerHTML =
+      '<a class="card tile" href="#favoris" style="margin-bottom:14px"><span class="ti" style="background:#E11D48">' + I.heart + '</span><span><b>Mes favoris</b><small>' + (favs.length ? favs.length + ' cantique' + (favs.length > 1 ? 's' : '') + ' aimé' + (favs.length > 1 ? 's' : '') : 'Touche ♥ sur un cantique pour l\'ajouter') + '</small></span></a>' +
+      '<div class="seg small">' + LANGS.map(function (lg) { return '<button data-l="' + lg + '" class="' + (themeLang === lg ? 'on' : '') + '">' + LANG[lg].short + '</button>'; }).join('') + '</div>' +
+      '<div class="card list">' + th.map(function (t) {
+        return '<a class="row theme-row" href="#theme-' + t.id + '"><span class="ico">' + (THEME_ICONS[t.icon] || '🎵') + '</span><span class="t"><b>' + esc(t.name) + '</b><small>' + t.ids.length + ' cantiques' + (themeLang !== 'fr' ? ' · ' + esc(t.book) : '') + '</small></span>' + I.chev + '</a>';
+      }).join('') + '</div>' +
+      '<a class="btn ghost" style="margin-top:14px" href="#livre-' + themeLang + '">Voir tout le recueil ' + LANG[themeLang].name + '</a>';
+    $$('.seg button', view).forEach(function (b) {
+      b.addEventListener('click', function () { themeLang = b.getAttribute('data-l'); viewThemes(); });
+    });
+  }
+  function viewTheme(tid) {
+    var all = [].concat.apply([], LANGS.map(function (l) { return D.themes[l]; }));
+    var t = all.filter(function (x) { return x.id === tid; })[0];
+    if (!t) { location.replace('#themes'); return; }
+    setTab('themes');
+    setTop(t.name, t.ids.length + ' cantiques', { back: true });
+    view.innerHTML = '<div class="card list">' + t.ids.map(function (id) { return row(BY_ID[id]); }).join('') + '</div>';
+  }
+  function viewFavs() {
+    setTab('themes');
+    setTop('Favoris', favs.length ? favs.length + ' cantique' + (favs.length > 1 ? 's' : '') : 'Tes cantiques aimés', { back: true });
+    var items = favs.map(function (id) { return BY_ID[id]; }).filter(Boolean);
+    if (!items.length) {
+      view.innerHTML = '<div class="empty"><div class="ico" style="color:#E11D48">♥</div><b>Aucun favori pour l\'instant</b>Ouvre un cantique et touche « J\'aime » ou le cœur en haut : il apparaîtra ici automatiquement.</div>';
+      return;
+    }
+    var html = '';
+    LANGS.forEach(function (lg) {
+      var g = items.filter(function (h) { return h.lang === lg; });
+      if (g.length) html += '<h2 class="section">' + LANG[lg].name + '</h2><div class="card list">' + g.map(function (h) { return row(h); }).join('') + '</div>';
+    });
+    view.innerHTML = html;
+  }
+
+  // ================= BIBLE =================
+  var BCACHE = {}, BWAIT = {};
+  window.BIBLE_BOOK = function (n, chapters) {
+    BCACHE[n] = chapters;
+    (BWAIT[n] || []).forEach(function (fn) { fn(chapters); });
+    delete BWAIT[n];
+  };
+  function loadBook(n, cb) {
+    if (BCACHE[n]) { cb(BCACHE[n]); return; }
+    if (BWAIT[n]) { BWAIT[n].push(cb); return; }
+    BWAIT[n] = [cb];
+    var s = document.createElement('script');
+    s.src = 'bible/b' + pad(n) + '.js';
+    s.onerror = function () { delete BWAIT[n]; view.innerHTML = '<div class="empty"><b>Livre introuvable</b>Le fichier de ce livre n\'a pas pu être chargé.</div>'; };
+    document.head.appendChild(s);
+  }
+  function bookName(n) { var b = BIDX.books[n - 1]; return b ? b.name : ''; }
+  var bibleTab = 'at';
+  var BOOK_ALIAS = {};
+  BIDX.books.forEach(function (b) {
+    var k = fold(b.name).replace(/[^a-z0-9]/g, '');
+    BOOK_ALIAS[k] = b.n;
+  });
+  Object.assign(BOOK_ALIAS, { gen: 1, ex: 2, lev: 3, nb: 4, deut: 5, dt: 5, jos: 6, jg: 7, ps: 19, psaume: 19, prov: 20, pr: 20, ecc: 21, ecclesiaste: 21, cantique: 22, esaie: 23, isaie: 23, es: 23, jer: 24, ez: 26, dan: 27, mt: 40, matt: 40, mc: 41, lc: 42, jn: 43, act: 44, ac: 44, rom: 45, rm: 45, '1co': 46, '2co': 47, gal: 48, eph: 49, phil: 50, col: 51, heb: 58, jac: 59, apo: 66, ap: 66 });
+  function parseRef(s) {
+    var m = fold(s).replace(/\s+/g, ' ').trim().match(/^([1-3]?\s?[a-z]+)\.?\s*(\d+)?(?:\s*[:,. ]\s*(\d+))?$/);
+    if (!m) return null;
+    var key = m[1].replace(/\s/g, '');
+    var n = BOOK_ALIAS[key];
+    if (!n) {
+      var cands = BIDX.books.filter(function (b) { return fold(b.name).replace(/[^a-z0-9]/g, '').indexOf(key) === 0; });
+      if (cands.length) n = cands[0].n;
+    }
+    if (!n) return null;
+    return { b: n, c: m[2] ? parseInt(m[2], 10) : null, v: m[3] ? parseInt(m[3], 10) : null };
+  }
+
+  function viewBible() {
+    setTab('bible');
+    setTop('La Sainte Bible', 'Louis Segond 1910', { back: true });
+    var books = BIDX.books.filter(function (b) { return bibleTab === 'nt' ? b.nt : !b.nt; });
+    view.innerHTML =
+      '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="bq" type="search" autocomplete="off" placeholder="Ex. Jean 3:16 ou Psaumes 23"></label>' +
+      (lastRead ? '<a class="card tile" style="margin-bottom:14px" href="#bible-' + lastRead.b + '-' + lastRead.c + '"><span class="ti" style="background:#2F55E0">' + I.book + '</span><span><b>Reprendre la lecture</b><small>' + esc(bookName(lastRead.b)) + ' ' + lastRead.c + '</small></span></a>' : '') +
+      '<div class="seg"><button data-t="at" class="' + (bibleTab === 'at' ? 'on' : '') + '">Ancien Testament</button><button data-t="nt" class="' + (bibleTab === 'nt' ? 'on' : '') + '">Nouveau Testament</button></div>' +
+      '<div class="bookgrid">' + books.map(function (b) {
+        return '<a class="card book" href="#bible-' + b.n + '"><b>' + esc(b.name) + '</b><small>' + b.ch + ' ch.</small></a>';
+      }).join('') + '</div>';
+    $$('.seg button', view).forEach(function (b) { b.addEventListener('click', function () { bibleTab = b.getAttribute('data-t'); viewBible(); }); });
+    var bq = $('#bq');
+    bq.addEventListener('keydown', function (e) {
+      if (e.key !== 'Enter') return;
+      var r = parseRef(bq.value);
+      if (!r) { toast('Référence non reconnue. Ex. : Jean 3:16'); return; }
+      var maxc = BIDX.books[r.b - 1].ch;
+      if (r.c && r.c > maxc) { toast(bookName(r.b) + ' compte ' + maxc + ' chapitres'); return; }
+      location.hash = '#bible-' + r.b + (r.c ? '-' + r.c + (r.v ? '-' + r.v : '') : '');
+    });
+  }
+  function viewBibleBook(n) {
+    var b = BIDX.books[n - 1];
+    if (!b) { location.replace('#bible'); return; }
+    setTab('bible');
+    setTop(b.name, b.ch + ' chapitres · ' + (b.nt ? 'Nouveau' : 'Ancien') + ' Testament', { back: true });
+    var html = '<div class="chapgrid">';
+    for (var c = 1; c <= b.ch; c++) html += '<a href="#bible-' + n + '-' + c + '">' + c + '</a>';
+    view.innerHTML = html + '</div>';
+  }
+  function viewChapter(n, c, v) {
+    var b = BIDX.books[n - 1];
+    if (!b || c < 1 || c > b.ch) { location.replace('#bible'); return; }
+    setTab('bible');
+    setTop(b.name + ' ' + c, 'Louis Segond 1910', { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' });
+    $('#sizeBtn').addEventListener('click', sizeSheet);
+    view.innerHTML = '<div class="loading">Chargement…</div>';
+    var token = location.hash;
+    loadBook(n, function (chapters) {
+      if (location.hash !== token) return;
+      lastRead = { b: n, c: c }; save('lastRead', lastRead);
+      var verses = chapters[c - 1] || [];
+      var prevC = c > 1 ? [n, c - 1] : (n > 1 ? [n - 1, BIDX.books[n - 2].ch] : null);
+      var nextC = c < b.ch ? [n, c + 1] : (n < 66 ? [n + 1, 1] : null);
+      view.innerHTML = '<article class="card scripture">' + verses.map(function (t, i) {
+        return '<p id="v' + (i + 1) + '"' + (v === i + 1 ? ' class="hl"' : '') + '><sup>' + (i + 1) + '</sup>' + esc(t) + '</p>';
+      }).join('') + '</article>' +
+        '<div class="hymn-nav"><button id="prevBtn"' + (prevC ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prevC ? esc(bookName(prevC[0])) + ' ' + prevC[1] : '—') + '</b></button>' +
+        '<button id="nextBtn"' + (nextC ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (nextC ? esc(bookName(nextC[0])) + ' ' + nextC[1] : '—') + '</b></button></div>';
+      if (prevC) $('#prevBtn').addEventListener('click', function () { location.replace('#bible-' + prevC[0] + '-' + prevC[1]); });
+      if (nextC) $('#nextBtn').addEventListener('click', function () { location.replace('#bible-' + nextC[0] + '-' + nextC[1]); });
+      swipe(function (dir) { var t = dir > 0 ? prevC : nextC; if (t) location.replace('#bible-' + t[0] + '-' + t[1]); });
+      $$('.scripture p', view).forEach(function (p, i) {
+        p.addEventListener('click', function () {
+          var ref = b.name + ' ' + c + ':' + (i + 1), txt = verses[i];
+          openSheet('<b style="font-size:17px">' + esc(ref) + '</b><p class="scripture" style="padding:12px 0;margin:0">' + esc(txt) + '</p><div class="stack"><button class="btn primary" id="shV">Partager ce verset</button><button class="btn ghost" data-close>Fermer</button></div>');
+          $('#shV').addEventListener('click', function () { shareText('« ' + txt + ' »\n— ' + ref + ' (Louis Segond 1910)', ref); closeSheet(); });
+        });
+      });
+      if (v) { var el = $('#v' + v); if (el) el.scrollIntoView({ block: 'center' }); }
+    });
+  }
+
+  // ================= PROGRAMME =================
+  var FETES = [
+    { m: 'Février 2027', ev: [['10', 'Mer.', 'Mercredi des Cendres', 'Début du carême']] },
+    { m: 'Mars 2027', ev: [['21', 'Dim.', 'Fête des Rameaux', 'Thème « Fête des Rameaux »'], ['26', 'Ven.', 'Vendredi saint', ''], ['28', 'Dim.', 'Pâques — Résurrection', 'Thème « Pâques, résurrection et ascension »']] },
+    { m: 'Mai 2027', ev: [['6', 'Jeu.', 'Ascension', ''], ['16', 'Dim.', 'Pentecôte', 'Thème « Force du Saint-Esprit »']] },
+    { m: 'Septembre 2027', ev: [['29', 'Mer.', 'Anniversaire de l\'Église', 'Fondée le 29 septembre 1947']] },
+    { m: 'Décembre 2027', ev: [['25', 'Sam.', 'Noël', '']] }
+  ];
+  function viewProgramme() {
+    setTab('menu');
+    setTop('Programme', 'Fêtes et activités de l\'année', { back: true });
+    view.innerHTML = '<div class="bigcards">' +
+      '<a class="bigcard" href="#programme-ecc" style="background:linear-gradient(130deg,#6A2FD8D9,#2F55E0D9)"><span class="bi">' + I.church + '</span><span><b>Programme de l\'année ECC</b><small>Décembre 2026 : lectures et cantiques de chaque culte</small></span></a>' +
+      '<a class="bigcard" href="#recap" style="background:linear-gradient(130deg,#0EA5A0D9,#2F55E0D9)"><span class="bi">' + I.cal + '</span><span><b>Jours de culte et fêtes</b><small>Récapitulatif de l\'année · Noël, 24 et 25 décembre</small></span></a>' +
+      '<a class="bigcard" href="#fetes" style="background:linear-gradient(130deg,#E5A800D9,#F97316D9)"><span class="bi">' + I.star + '</span><span><b>Fêtes chrétiennes</b><small>Rameaux, Pâques, Pentecôte, Noël… en 2027</small></span></a>' +
+      '</div>';
+  }
+  function viewFetes() {
+    setTab('menu');
+    setTop('Fêtes chrétiennes', '2027', { back: true });
+    view.innerHTML = FETES.map(function (mo) {
+      return '<div class="card month"><h2 class="section" style="margin:4px 0 6px">' + mo.m + '</h2>' + mo.ev.map(function (e) {
+        return '<div class="ev"><div class="d"><b>' + e[0] + '</b><small>' + e[1] + '</small></div><div><b>' + esc(e[2]) + '</b>' + (e[3] ? '<div class="muted" style="font-size:13.5px">' + esc(e[3]) + '</div>' : '') + '</div></div>';
+      }).join('') + '</div>';
+    }).join('');
+  }
+  // ================= AGENDA / BLOC-NOTES =================
+  var CATS = ['Église', 'Prière', 'Personnel', 'Autre'];
+  var RAPPELS = [['none', 'Pas de rappel'], ['0', 'À l\'heure prévue'], ['15', '15 minutes avant'], ['60', '1 heure avant'], ['1440', '1 jour avant']];
+  function noteWhen(n) {
+    if (!n.date) return null;
+    var p = n.date.split('-'), t = (n.time || '08:00').split(':');
+    return new Date(+p[0], +p[1] - 1, +p[2], +t[0], +t[1]).getTime();
+  }
+  function remindAt(n) {
+    var w = noteWhen(n);
+    if (w == null || n.remind === 'none' || n.remind == null) return null;
+    return w - parseInt(n.remind, 10) * 60000;
+  }
+  function fmtDate(n) {
+    var w = noteWhen(n); if (w == null) return '';
+    var d = new Date(w);
+    return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()] + (n.time ? ' à ' + n.time.replace(':', 'h') : '');
+  }
+  function upcoming() {
+    var now = Date.now();
+    return notes.filter(function (n) { var w = noteWhen(n); return w != null && w >= now - 3600000; })
+      .sort(function (a, b) { return noteWhen(a) - noteWhen(b); });
+  }
+  function noteCard(n) {
+    var w = noteWhen(n), past = w != null && w < Date.now();
+    var r = remindAt(n);
+    return '<a class="card note" href="#note-' + n.id + '"><div class="top"><span class="chip">' + esc(n.cat || 'Autre') + '</span>' +
+      (w != null ? '<span class="chip' + (past ? ' past' : '') + '">' + I.cal.replace('<svg ', '<svg style="width:14px;height:14px" ') + ' ' + esc(fmtDate(n)) + '</span>' : '') +
+      (r != null && r > Date.now() ? '<span class="chip bell">' + I.bell + ' Rappel</span>' : '') + '</div>' +
+      '<b>' + esc(n.title || 'Sans titre') + '</b>' + (n.body ? '<p>' + esc(n.body) + '</p>' : '') + '</a>';
+  }
+  function scheduleNative(n) {
+    if (!NATIVE || !NATIVE.schedule) return false;
+    try {
+      NATIVE.cancel(n.nid);
+      var r = remindAt(n);
+      if (r != null && r > Date.now()) {
+        NATIVE.schedule(n.nid, String(r), n.title || 'Rappel', (fmtDate(n) + (n.body ? ' — ' + n.body : '')).slice(0, 180));
+        return true;
+      }
+    } catch (e) {}
+    return false;
+  }
+  function resyncReminders() { notes.forEach(scheduleNative); }
+
+  function viewAgenda() {
+    setTab('agenda');
+    setTop('Agenda', 'Bloc-notes et rappels', { back: true });
+    var up = upcoming();
+    var others = notes.filter(function (n) { return up.indexOf(n) < 0; }).sort(function (a, b) { return (b.updated || 0) - (a.updated || 0); });
+    var html = '';
+    if (!notes.length) {
+      html = '<div class="empty"><div class="ico">📝</div><b>Ton agenda est vide</b>Note les activités de l\'église, tes sujets de prière ou tout ce que tu veux. Ajoute une date pour recevoir un rappel.</div>';
+    } else {
+      if (up.length) html += '<h2 class="section">À venir</h2>' + up.map(noteCard).join('');
+      if (others.length) html += '<h2 class="section">Notes</h2>' + others.map(noteCard).join('');
+    }
+    view.innerHTML = html + '<div style="height:70px"></div><button class="fab" id="addNote">' + I.plus + 'Nouvelle note</button>';
+    $('#addNote').addEventListener('click', function () { location.hash = '#note-new'; });
+  }
+
+  function viewNote(id) {
+    var isNew = id === 'new';
+    var n = isNew ? { id: 'n' + Date.now(), nid: (load('nidSeq', 100) + 1), title: '', body: '', date: '', time: '', remind: '60', cat: 'Église' } :
+      notes.filter(function (x) { return x.id === id; })[0];
+    if (!n) { location.replace('#agenda'); return; }
+    setTab('agenda');
+    setTop(isNew ? 'Nouvelle note' : 'Modifier la note', 'Agenda', { back: true });
+    view.innerHTML = '<form class="card page form" id="nf" autocomplete="off">' +
+      '<label for="nt" style="margin-top:0">Titre</label><input id="nt" maxlength="80" placeholder="Ex. Veillée de prière" value="' + esc(n.title) + '">' +
+      '<label>Catégorie</label><div class="cats">' + CATS.map(function (c) { return '<button type="button" data-c="' + c + '" class="' + (n.cat === c ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div>' +
+      '<label for="nb">Note</label><textarea id="nb" placeholder="Écris ici…">' + esc(n.body) + '</textarea>' +
+      '<div class="two"><div><label for="nd">Date</label><input id="nd" type="date" value="' + esc(n.date) + '"></div>' +
+      '<div><label for="nh">Heure</label><input id="nh" type="time" value="' + esc(n.time) + '"></div></div>' +
+      '<label for="nr">Rappel</label><select id="nr">' + RAPPELS.map(function (r) { return '<option value="' + r[0] + '"' + (String(n.remind) === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
+      '<div class="hint">' + (NATIVE && NATIVE.schedule ? 'Une notification s\'affichera sur ton téléphone au moment du rappel.' : 'Les notifications de rappel fonctionnent dans l\'application Android.') + '</div>' +
+      '<div class="stack" style="margin-top:18px"><button class="btn primary" type="submit">Enregistrer</button>' +
+      (isNew ? '' : '<button class="btn danger" type="button" id="delNote">Supprimer la note</button>') + '</div></form>';
+    var cat = n.cat;
+    $$('.cats button', view).forEach(function (b) {
+      b.addEventListener('click', function () { cat = b.getAttribute('data-c'); $$('.cats button', view).forEach(function (x) { x.classList.toggle('on', x === b); }); });
+    });
+    $('#nf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var title = $('#nt').value.trim(), body = $('#nb').value.trim();
+      if (!title && !body) { toast('Écris au moins un titre ou une note'); return; }
+      n.title = title; n.body = body; n.date = $('#nd').value; n.time = $('#nh').value; n.remind = $('#nr').value; n.cat = cat; n.updated = Date.now();
+      if (isNew) { notes.push(n); save('nidSeq', n.nid); }
+      save('notes', notes);
+      var sched = scheduleNative(n);
+      var r = remindAt(n);
+      if (r != null && r > Date.now()) {
+        if (NATIVE && NATIVE.notifStatus && NATIVE.notifStatus() === 'denied' && NATIVE.requestNotif) NATIVE.requestNotif();
+        toast(sched ? 'Note enregistrée · rappel programmé' : 'Note enregistrée');
+      } else if (n.date && n.remind !== 'none' && r != null) {
+        toast('Note enregistrée (date passée : pas de rappel)');
+      } else toast('Note enregistrée');
+      history.length > 1 ? history.back() : (location.hash = '#agenda');
+    });
+    if (!isNew) $('#delNote').addEventListener('click', function () {
+      openSheet('<b style="font-size:17px">Supprimer cette note ?</b><p class="muted">« ' + esc(n.title || 'Sans titre') + ' » sera supprimée de ton agenda.</p><div class="stack"><button class="btn primary" id="okDel">Oui, supprimer</button><button class="btn ghost" data-close>Annuler</button></div>');
+      $('#okDel').addEventListener('click', function () {
+        try { if (NATIVE && NATIVE.cancel) NATIVE.cancel(n.nid); } catch (e) {}
+        notes = notes.filter(function (x) { return x.id !== n.id; }); save('notes', notes);
+        closeSheet(); toast('Note supprimée'); location.replace('#agenda');
+      });
+    });
+  }
+
+  // ================= MENU & PAGES =================
+  function viewMenu() {
+    setTab('menu');
+    setTop('Plus', 'Mon ECC v' + D.version, { back: true });
+    var items = [
+      ['#favoris', 'Favoris', favs.length ? favs.length + ' cantique' + (favs.length > 1 ? 's' : '') : 'Cantiques aimés', 'c-rose', I.heart],
+      ['#themes', 'Cantiques par thème', 'Classés par occasion', 'c-teal', I.music],
+      ['#recap', 'Jours de culte', 'Cultes et fêtes de l’année', 'c-blue', I.cal],
+      ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star]
+    ];
+    view.innerHTML = '<div class="menu-grid">' + items.map(function (i) {
+      return '<a class="card menu-item" href="' + i[0] + '"><span class="mi ' + i[3] + '">' + i[4] + '</span><b>' + i[1] + '</b><small>' + i[2] + '</small></a>';
+    }).join('') + '</div>' +
+      '<button class="card tile" id="openDrawer2" style="width:100%;margin-top:12px;text-align:left"><span class="ti c-violet">' + I.burger + '</span><span><b>Profil, thème, paramètres…</b><small>Aussi avec le bouton ☰ en haut à droite</small></span></button>';
+    $('#openDrawer2').addEventListener('click', openDrawer);
+  }
+
+  var WA = 'https://wa.me/22898956954';
+  // Numéros qui recevront les dons : à renseigner (vides = « bientôt »)
+  var DONS = { mixx: '', flooz: '', mtn: '' };
+  var MOMO = [
+    { k: 'mixx', name: 'Mixx by Yas', pays: 'Togo', sub: 'ex T-Money · réseau Yas', cls: 'c-gold', menu: '*145#',
+      steps: ['Compose *145*1# (transfert d’argent)', 'Saisis le numéro du bénéficiaire', 'Saisis le montant', 'Valide avec ton code secret Mixx'],
+      dial: '*145*1#', note: 'Vérifie le nom affiché avant de valider. En cas d’erreur : *145*8*4# (annulation).' },
+    { k: 'flooz', name: 'Moov Money (Flooz)', pays: 'Togo', sub: 'réseau Moov Africa', cls: 'c-blue', menu: '*155#',
+      fast: '*155*1*1*NUMÉRO*MONTANT*CODE#', steps: ['Compose *155#', 'Choisis 1 (transfert), puis 1 (vers un numéro)', 'Saisis le numéro, le montant et ton code secret'],
+      dial: '*155*1*1#', note: 'Syntaxe rapide : *155*1*1*numéro*montant*code secret#' },
+    { k: 'mtn', name: 'MTN Mobile Money', pays: 'Bénin', sub: 'MoMo · réseau MTN', cls: 'c-yellow', menu: '*880#',
+      steps: ['Compose *880#', 'Choisis « Transfert d’argent »', 'Saisis le numéro du bénéficiaire et le montant', 'Valide avec ton code PIN MoMo'],
+      dial: '*880#', note: 'Vers un autre réseau ou une banque (interopérabilité PI-SPI) : *880# puis 8.' }
+  ];
+  function viewSoutenir() {
+    setTab('menu');
+    setTop('Soutenir', 'Aider le projet', { back: true });
+    view.innerHTML = '<div class="card page"><h3>Pourquoi soutenir ?</h3><p>Mon ECC est gratuite. Ton soutien aide à saisir les recueils, à ajouter la discussion entre fidèles et à garder l’application à jour.</p></div>' +
+      '<h2 class="section">Faire un don par Mobile Money</h2>' + MOMO.map(function (o) {
+        var num = DONS[o.k];
+        return '<div class="card momo"><div class="momo-h"><span class="mi ' + o.cls + '">💸</span><div><b>' + o.name + ' · ' + o.pays + '</b><small>' + o.sub + ' · menu ' + o.menu + '</small></div></div>' +
+          '<div class="momo-num">Numéro bénéficiaire : <b>' + (num ? esc(num) : 'bientôt disponible') + '</b></div>' +
+          '<ol>' + o.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('') + '</ol>' +
+          (o.fast ? '<div class="syntax"><code>' + esc(num ? o.fast.replace('NUMÉRO', num) : o.fast) + '</code></div>' : '') +
+          '<p class="muted" style="font-size:13px;margin:6px 0 10px">' + esc(o.note) + '</p>' +
+          '<div class="two-btn"><a class="btn primary" href="tel:' + o.dial.replace(/#/g, '%23') + '">Composer ' + esc(o.dial) + '</a><button class="btn ghost" data-copy="' + esc(num || o.dial) + '">Copier ' + (num ? 'le numéro' : 'le code') + '</button></div></div>';
+      }).join('') +
+      '<p class="muted" style="font-size:12.5px">Les codes peuvent changer selon l’opérateur. Ne communique jamais ton code secret à personne.</p>' +
+      '<div class="card page"><h3>Autres façons d’aider</h3><ul><li>Prier pour le projet.</li><li>Partager l’application avec ta paroisse.</li><li>Signaler une faute dans un cantique.</li></ul>' +
+      '<div class="stack"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Contacter sur WhatsApp</a><button class="btn ghost" id="shareBtn">Partager l’application</button></div></div>';
+    $$('[data-copy]', view).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var t = b.getAttribute('data-copy');
+        try { navigator.clipboard.writeText(t).then(function () { toast('Copié : ' + t); }, function () { toast(t); }); } catch (e) { toast(t); }
+      });
+    });
+    $('#shareBtn').addEventListener('click', function () { shareText('Mon ECC : les cantiques en Eʋe, Français, Goun, Yoruba et English, la Bible Louis Segond, le programme de l’ECC et un agenda, dans ton téléphone.'); });
+  }
+
+  function viewApropos() {
+    setTab('menu');
+    setTop('À propos', 'Mon ECC', { back: true });
+    view.innerHTML = '<div class="card about-head"><img src="logo.png" alt=""><h1>Mon ECC</h1><div class="muted">Version ' + D.version + '</div></div>' +
+      '<div class="card page" style="margin-top:12px"><h3>L\'application</h3><p>Les cantiques de l\'Église du Christianisme Céleste, la Bible et ton agenda d\'église réunis dans ton téléphone, utilisables sans connexion Internet.</p>' +
+      '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
+      '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
+      '<li><b>Goun</b> — Tome 1 (Ota ohan lẹ tọn) : ' + BOOK.goun.length + ' cantiques en texte ; Tome 2 (Ohanwe Awetọ 2, BNSC) : ' + T2LIST.length + ' cantiques saisis (saisie en cours).</li>' +
+      '<li><b>Ordre du culte</b> — Siège de Porto-Novo ; <b>Programme 2026</b> — livret « Textes bibliques & cantiques ».</li>' +
+      '<li><b>Bible</b> — Louis Segond 1910, Ancien et Nouveau Testament (domaine public).</li>' +
+      '<li><b>Yoruba</b> et <b>English</b> — CCC Hymn : ' + BOOK.yo.length + ' et ' + BOOK.en.length + ' cantiques.</li></ul>' +
+      '<p class="muted" style="font-size:13.5px">Eʋe et Goun suivent la numérotation Goun ; Yoruba et English suivent la numérotation Yoruba. Quand un cantique français indique sa référence Goun ou Yoruba, l\'application relie les versions.</p>' +
+      '<h3>Conception</h3><p>Déo Egno-N\'tor</p></div>';
+  }
+
+  function viewAide() {
+    setTab('menu');
+    setTop('Aide', 'Comment utiliser l\'application', { back: true });
+    var faq = [
+      ['Comment revenir à l\'accueil ?', 'Touche le logo en haut à gauche ou la petite maison en haut à droite. La flèche ‹ te ramène à l\'écran précédent.'],
+      ['Comment trouver un cantique par son numéro ?', 'Dans Accueil, tape le numéro (par exemple 12). Cinq boutons apparaissent : EƲE, FR, GOUN, YO et EN.'],
+      ['Pourquoi dois-je m\'inscrire ?', 'Ton nom et ton numéro servent à te saluer et prépareront la future discussion entre fidèles. Les autres informations sont facultatives. Pour l\'instant, elles restent uniquement sur ton téléphone. Tu peux les modifier dans Plus › Mon profil.'],
+      ['Pourquoi le n°12 Eʋe et le n°12 Français ne sont pas le même chant ?', 'Le recueil français a sa propre numérotation. Les recueils Eʋe et Goun suivent la même. Sous les boutons, l\'application indique la version correspondante.'],
+      ['Comment passer d\'une langue à l\'autre ?', 'Sur la page d\'un cantique, touche EƲE, FR ou GOUN en haut. Un bouton grisé veut dire que la traduction n\'est pas encore liée.'],
+      ['Comment ajouter un cantique à mes favoris ?', 'Touche « J\'aime » (le cœur) sur la page du cantique. Il apparaît aussitôt dans Favoris.'],
+      ['Comment lire la Bible ?', 'Onglet Bible : choisis Ancien ou Nouveau Testament, puis le livre et le chapitre. Tu peux aussi taper une référence comme « Jean 3:16 ».'],
+      ['Comment créer un rappel ?', 'Onglet Agenda › Nouvelle note : ajoute une date, une heure et choisis le rappel. Le téléphone affichera une notification. Autorise les notifications si Android le demande.'],
+      ['Comment agrandir le texte ?', 'Touche « Aa » en haut d\'un cantique ou d\'un chapitre, ou va dans Plus › Paramètres.'],
+      ['Faut-il Internet ?', 'Non. Les cantiques, la Bible et l\'agenda sont dans l\'application.']
+    ];
+    view.innerHTML = '<div class="card page faq">' + faq.map(function (f, i) {
+      return '<details' + (i === 0 ? ' open' : '') + '><summary>' + esc(f[0]) + '</summary><p>' + esc(f[1]) + '</p></details>';
+    }).join('') + '</div>' +
+      '<div class="stack" style="margin-top:14px"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Signaler un problème</a></div>';
+  }
+
+  function viewParametres() {
+    setTab('menu');
+    setTop('Paramètres', '', { back: true });
+    function seg(name, opts, cur) {
+      return '<div class="seg" data-set="' + name + '">' + opts.map(function (o) { return '<button data-v="' + o[0] + '" class="' + (cur === o[0] ? 'on' : '') + '">' + o[1] + '</button>'; }).join('') + '</div>';
+    }
+    var nstat = NATIVE && NATIVE.notifStatus ? NATIVE.notifStatus() : null;
+    view.innerHTML =
+      '<div class="card setting"><b>Taille du texte</b><small>Taille des paroles et des versets.</small>' +
+      seg('size', SIZES.map(function (s) { return [s.key, s.label]; }), settings.size) +
+      '<div class="size-preview" style="font-size:var(--lyrics)">Mikafu Mawu mi ame kɔkɔewo<br>Mi pa ‘klunọ ‘mẹwiwe lẹ<br>Louez le Seigneur, vous les saints</div></div>' +
+      '<div class="card setting"><b>Police d\'écriture</b><small>S\'applique aux cantiques, à la Bible et à l\'application.</small><div class="fontlist" id="fontlist">' +
+      FONTS.map(function (f) {
+        var fam = f.content || f.stack;
+        return '<button data-f="' + f.key + '" class="' + (settings.font === f.key ? 'on' : '') + '"' + (fam ? '' : ' disabled') + '>' +
+          '<span class="fn" style="font-family:' + esc(fam || 'inherit') + '">' + esc(f.label) + (settings.font === f.key ? ' <span class="ck">Choisie</span>' : '') + '</span>' +
+          '<span class="fs" style="font-family:' + esc(fam || 'inherit') + '">Mikafu Mawu · Mi pa ‘klunọ · Louez le Seigneur</span>' +
+          '<span class="fnote">' + esc(f.note) + '</span></button>';
+      }).join('') + '</div></div>' +
+      '<div class="card setting"><b>Langue principale</b><small>Ordre des résultats de recherche et langue des thèmes.</small>' +
+      seg('lang', LANGS.map(function (l) { return [l, LANG[l].short]; }), settings.lang) + '</div>' +
+      '<div class="card setting"><b>Apparence</b><small>Le mode sombre repose les yeux la nuit.</small>' +
+      seg('theme', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']], settings.theme) + '</div>' +
+      (nstat ? '<div class="card setting"><b>Notifications</b><small>' + (nstat === 'granted' ? 'Autorisées : tes rappels s\'afficheront.' : 'Pas encore autorisées : les rappels ne pourront pas s\'afficher.') + '</small>' +
+        (nstat === 'granted' ? '' : '<button class="btn primary" id="askNotif">Autoriser les notifications</button>') + '</div>' : '') +
+      '<div class="card setting"><b>Données</b><small>' + favs.length + ' favori(s) et ' + notes.length + ' note(s) enregistrés sur ce téléphone.</small>' +
+      '<button class="btn ghost" id="clearFav">Effacer les favoris</button></div>';
+    $$('[data-set] button', view).forEach(function (b) {
+      var key = b.parentNode.getAttribute('data-set'), v = b.getAttribute('data-v');
+      b.addEventListener('click', function () {
+        settings[key] = v; save('settings', settings); applySettings();
+        if (key === 'lang') themeLang = v;
+        $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+    $$('#fontlist button', view).forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.font = b.getAttribute('data-f'); save('settings', settings); applySettings();
+        $$('#fontlist button', view).forEach(function (x) {
+          x.classList.toggle('on', x === b);
+          var ck = $('.ck', x); if (ck) ck.remove();
+        });
+        $('.fn', b).insertAdjacentHTML('beforeend', ' <span class="ck">Choisie</span>');
+        toast('Police : ' + b.querySelector('.fn').firstChild.textContent.trim());
+      });
+    });
+    var an = $('#askNotif');
+    if (an) an.addEventListener('click', function () { try { NATIVE.requestNotif(); } catch (e) {} setTimeout(viewParametres, 1500); });
+    $('#clearFav').addEventListener('click', function () {
+      if (!favs.length) { toast('Aucun favori'); return; }
+      openSheet('<b style="font-size:17px">Effacer tous les favoris ?</b><p class="muted">' + favs.length + ' cantique(s) seront retirés.</p><div class="stack"><button class="btn primary" id="okClear">Oui, effacer</button><button class="btn ghost" data-close>Annuler</button></div>');
+      $('#okClear').addEventListener('click', function () { favs = []; save('favs', favs); closeSheet(); viewParametres(); toast('Favoris effacés'); });
+    });
+  }
+
+  // ================= SYNCHRONISATION (script Google de l'administrateur) =================
+  var SYNC_URL = ((window.MONECC_CONFIG || {}).syncUrl || '').trim();
+  var syncTimer = null;
+  function fullPhone(p) { return '+' + (p.indicatif || (paysOf(p.cc) || [0, 0, ''])[2]) + String(p.tel || '').replace(/^0+/, ''); }
+  function device() {
+    var ua = navigator.userAgent || '';
+    return (NATIVE ? 'Application Android' : (/iPhone|iPad/.test(ua) ? 'Web iPhone' : (/Android/.test(ua) ? 'Web Android' : 'Web ordinateur')));
+  }
+  function api(payload) {
+    // corps en texte simple : requête « simple » acceptée par Google Apps Script
+    return fetch(SYNC_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' })
+      .then(function (r) { return r.json(); });
+  }
+  function publicProfile(p) {
+    var o = {};
+    ['nom', 'cc', 'indicatif', 'tel', 'email', 'sexe', 'grade', 'paroisse', 'ville', 'pays', 'naissance', 'langue', 'inscrit'].forEach(function (k) { o[k] = p[k] || ''; });
+    o.paysNom = p.pays ? ((paysOf(p.pays) || [])[1] || p.pays) : '';
+    return o;
+  }
+  function snapshot() { return { favs: favs, notes: notes, settings: settings, lastRead: lastRead }; }
+  function restoreData(d) {
+    if (!d) return;
+    if (Array.isArray(d.favs)) { favs = d.favs.filter(function (id) { return BY_ID[id]; }); try { localStorage.setItem('cc.favs', JSON.stringify(favs)); } catch (e) {} }
+    if (Array.isArray(d.notes)) { notes = d.notes; try { localStorage.setItem('cc.notes', JSON.stringify(notes)); } catch (e) {} }
+    if (d.settings) { settings = Object.assign(settings, d.settings); try { localStorage.setItem('cc.settings', JSON.stringify(settings)); } catch (e) {} applySettings(); }
+    if (d.lastRead) { lastRead = d.lastRead; try { localStorage.setItem('cc.lastRead', JSON.stringify(lastRead)); } catch (e) {} }
+    resyncReminders();
+  }
+  function setSyncState(st) { try { localStorage.setItem('cc.syncState', JSON.stringify({ st: st, at: Date.now() })); } catch (e) {} }
+  function pushData() {
+    if (!SYNC_URL || !profile || !profile.code) return;
+    api({ action: 'save', phone: fullPhone(profile), code: profile.code, data: snapshot() })
+      .then(function (r) { setSyncState(r && r.ok ? 'ok' : 'err'); if (r && r.ok) save('syncPending', false); })
+      .catch(function () { setSyncState('wait'); try { localStorage.setItem('cc.syncPending', 'true'); } catch (e) {} });
+  }
+  function registerRemote(code) {
+    return api({ action: 'register', phone: fullPhone(profile), code: code || '', profile: publicProfile(profile), device: device(), version: D.version });
+  }
+  window.MonEccSync = {
+    changed: function () {
+      if (!SYNC_URL || !profile || !profile.code) return;
+      clearTimeout(syncTimer); syncTimer = setTimeout(pushData, 2500);
+    }
+  };
+  function retryPending() {
+    if (!SYNC_URL || !profile) return;
+    if (load('pendingReg', false)) {
+      registerRemote(profile.code).then(function (r) {
+        if (r && r.ok) { try { localStorage.setItem('cc.pendingReg', 'false'); } catch (e) {} setSyncState('ok'); }
+      }).catch(function () {});
+    } else if (load('syncPending', false)) pushData();
+  }
+  function askCodeSheet(onDone) {
+    openSheet('<b style="font-size:17px">Ce numéro est déjà inscrit</b><p class="muted" style="margin:8px 0 12px">Entre ton code secret pour retrouver tes favoris, tes notes et tes réglages.</p>' +
+      '<div class="form"><input id="cx" type="password" inputmode="numeric" maxlength="6" placeholder="Code secret"></div><div class="err" id="cxErr" hidden></div>' +
+      '<div class="stack" style="margin-top:12px"><button class="btn primary" id="cxOk">Récupérer mes données</button><button class="btn ghost" id="cxSkip">Continuer sans récupérer</button></div>');
+    $('#cxOk').addEventListener('click', function () {
+      var c = $('#cx').value.trim();
+      if (!/^\d{4,6}$/.test(c)) { $('#cxErr').textContent = 'Le code compte 4 à 6 chiffres.'; $('#cxErr').hidden = false; return; }
+      $('#cxOk').textContent = 'Vérification…';
+      registerRemote(c).then(function (r) {
+        if (r && r.status === 'restored') { profile.code = c; save('profile', profile); restoreData(r.data); closeSheet(); toast('Tes données ont été récupérées'); onDone(); }
+        else { $('#cxOk').textContent = 'Récupérer mes données'; $('#cxErr').textContent = 'Code incorrect.'; $('#cxErr').hidden = false; }
+      }).catch(function () { $('#cxOk').textContent = 'Récupérer mes données'; $('#cxErr').textContent = 'Pas de connexion Internet. Réessaie plus tard.'; $('#cxErr').hidden = false; });
+    });
+    $('#cxSkip').addEventListener('click', function () { closeSheet(); onDone(); });
+  }
+
+  // ================= INSCRIPTION / PROFIL =================
+  var GRADES = ['Membre', 'Choriste', 'Visionnaire', 'Prophète', 'Prophétesse', 'Leader', 'Senior Leader', 'Évangéliste', 'Senior Évangéliste', 'Wolijah', 'Pasteur', 'Mère / Maman'];
+  function viewInscription(editing) {
+    var p = Object.assign({ nom: '', cc: 'TG', tel: '', email: '', sexe: '', grade: '', paroisse: '', ville: '', pays: '', langue: settings.lang, naissance: '' }, profile || {});
+    setTab(editing ? 'menu' : null);
+    setTop(editing ? 'Mon profil' : 'Bienvenue', editing ? 'Modifier mes informations' : 'Inscription', { back: !!editing, isHome: !editing });
+    var pc = paysOf(p.cc) || ['TG', 'Togo', '228'];
+    var opt = '<span class="opt">facultatif</span>';
+    view.innerHTML = (editing ? '' : '<div class="welcome"><img src="logo.png" alt=""><h1>Mon ECC</h1><p>Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.</p></div>') +
+      '<form class="card page form" id="reg" autocomplete="on" novalidate>' +
+      '<label for="rn" style="margin-top:0">Nom et prénoms <span class="req">*</span></label><input id="rn" autocomplete="name" placeholder="Ex. Kodjo Mensah" value="' + esc(p.nom) + '">' +
+      '<label for="rt">Numéro de téléphone <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn"><span class="fl">' + flag(pc[0]) + '</span>+' + pc[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
+      '<div class="err" id="regErr" hidden></div>' +
+      '<h3 class="opt-title">Informations facultatives</h3><p class="hint" style="margin-top:0">Tu peux laisser ces champs vides.</p>' +
+      '<label for="re">E-mail ' + opt + '</label><input id="re" type="email" inputmode="email" autocomplete="email" placeholder="nom@exemple.com" value="' + esc(p.email) + '">' +
+      '<label>Sexe ' + opt + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
+      '<label for="rg">Grade dans l\'Église ' + opt + '</label><input id="rg" list="grades" placeholder="Ex. Leader, Choriste…" value="' + esc(p.grade) + '"><datalist id="grades">' + GRADES.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
+      '<label for="rp">Paroisse ' + opt + '</label><input id="rp" placeholder="Ex. Paroisse de Bè, Lomé" value="' + esc(p.paroisse) + '">' +
+      '<div class="two"><div><label for="rv">Ville ' + opt + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
+      '<div><label for="rpy">Pays ' + opt + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + (p.pays === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
+      '<label for="rb">Date de naissance ' + opt + '</label><input id="rb" type="date" value="' + esc(p.naissance) + '">' +
+      '<label>Langue de cantiques préférée ' + opt + '</label><div class="cats" id="lgs">' + LANGS.map(function (l) { return '<button type="button" data-v="' + l + '" class="' + (p.langue === l ? 'on' : '') + '">' + LANG[l].name + '</button>'; }).join('') + '</div>' +
+      '<label for="rc">Code secret ' + opt + '</label><input id="rc" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 à 6 chiffres" value="' + esc(p.code || '') + '">' +
+      '<p class="hint" style="margin-top:6px">Il te permettra de retrouver tes favoris et tes notes sur un autre téléphone, avec le même numéro.</p>' +
+      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'administrateur de Mon ECC (Déo Egno-N\'tor) pour gérer ton compte. Ton code secret n\'est jamais visible par l\'administrateur.</p>'
+        : '<p class="consent">🔒 Tes informations restent sur ton téléphone.</p>') +
+      (editing && SYNC_URL ? '<div class="syncbox" id="syncbox"></div>' : '') +
+      '<div class="stack" style="margin-top:14px"><button class="btn primary" type="submit">' + (editing ? 'Enregistrer' : 'Commencer') + '</button></div></form>';
+    var cc = pc[0];
+    function pickOne(sel, key) {
+      $$(sel + ' button', view).forEach(function (b) {
+        b.addEventListener('click', function () {
+          var on = !b.classList.contains('on');
+          $$(sel + ' button', view).forEach(function (x) { x.classList.remove('on'); });
+          if (on) b.classList.add('on');
+          p[key] = on ? b.getAttribute('data-v') : '';
+        });
+      });
+    }
+    pickOne('#sx', 'sexe'); pickOne('#lgs', 'langue');
+    var sb = $('#syncbox');
+    if (sb) {
+      var st = load('syncState', null);
+      var msg = !profile.code ? ['', 'Ajoute un code secret pour sauvegarder tes données en ligne.'] :
+        (st && st.st === 'ok' ? ['ok', 'Données sauvegardées en ligne'] : (st && st.st === 'wait' ? ['wait', 'En attente de connexion Internet'] : ['', 'Sauvegarde en ligne active']));
+      sb.innerHTML = '<span class="dotst ' + msg[0] + '"></span><span>' + msg[1] + (st && st.at ? ' · ' + new Date(st.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</span>';
+    }
+    $('#ccBtn').addEventListener('click', function () {
+      openSheet('<b style="font-size:17px">Choisis ton pays</b><label class="searchbox card" style="margin:12px 0;box-shadow:none">' + I.search + '<input id="ccq" type="search" placeholder="Rechercher un pays ou un indicatif"></label><div class="cclist" id="ccl"></div>');
+      function draw(q) {
+        var f = fold(q || '').replace(/^\+/, '');
+        var list = PAYS.filter(function (c) { return !f || fold(c[1]).indexOf(f) >= 0 || c[2].indexOf(f) === 0 || c[0].toLowerCase() === f; });
+        if (f) list.sort(function (x, y) {
+          var sx = (fold(x[1]).indexOf(f) === 0 || x[2] === f) ? 0 : 1, sy = (fold(y[1]).indexOf(f) === 0 || y[2] === f) ? 0 : 1;
+          return sx - sy;
+        });
+        var top = ['TG', 'BJ', 'GH', 'NG', 'CI', 'BF', 'ML', 'FR'];
+        if (!f) list = top.map(paysOf).filter(Boolean).concat([null], list);
+        $('#ccl').innerHTML = list.map(function (c) {
+          if (!c) return '<div class="ccsep">Tous les pays</div>';
+          return '<button type="button" data-c="' + c[0] + '"' + (c[0] === cc ? ' class="on"' : '') + '><span class="fl">' + flag(c[0]) + '</span><span class="nm">' + esc(c[1]) + '</span><span class="dc">+' + c[2] + '</span></button>';
+        }).join('') || '<div class="hint">Aucun pays trouvé.</div>';
+        $$('#ccl button').forEach(function (b) {
+          b.addEventListener('click', function () {
+            cc = b.getAttribute('data-c'); var c = paysOf(cc);
+            $('#ccBtn').innerHTML = '<span class="fl">' + flag(cc) + '</span>+' + c[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>';
+            if (!$('#rpy').value) $('#rpy').value = cc;
+            closeSheet(); $('#rt').focus();
+          });
+        });
+      }
+      draw('');
+      $('#ccq').addEventListener('input', function () { draw(this.value); });
+    });
+    $('#reg').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var nom = $('#rn').value.trim(), tel = $('#rt').value.replace(/[^\d]/g, '');
+      var err = '';
+      if (nom.length < 2) err = 'Écris ton nom.';
+      else if (tel.length < 6 || tel.length > 15) err = 'Écris un numéro de téléphone valide.';
+      var mail = $('#re').value.trim();
+      if (!err && mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) err = 'L\'e-mail ne semble pas valide (ou laisse-le vide).';
+      var code = $('#rc').value.trim();
+      if (!err && code && !/^\d{4,6}$/.test(code)) err = 'Le code secret doit compter 4 à 6 chiffres (ou laisse-le vide).';
+      if (err) { var el = $('#regErr'); el.textContent = err; el.hidden = false; el.scrollIntoView({ block: 'center' }); return; }
+      var isNew = !profile;
+      profile = { nom: nom, cc: cc, indicatif: paysOf(cc)[2], tel: tel, email: mail, sexe: p.sexe, grade: $('#rg').value.trim(), paroisse: $('#rp').value.trim(),
+        ville: $('#rv').value.trim(), pays: $('#rpy').value, naissance: $('#rb').value, langue: p.langue || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
+      save('profile', profile);
+      var go = function () {
+        if (isNew) { if (location.hash === '#accueil') route(); else location.hash = '#accueil'; }
+        else { if (history.length > 1) history.back(); else location.hash = '#accueil'; }
+      };
+      if (SYNC_URL) {
+        var btn = $('#reg button[type=submit]'); btn.textContent = 'Connexion…'; btn.disabled = true;
+        var req = isNew ? registerRemote(code) : api({ action: 'update', phone: fullPhone(profile), code: code, profile: publicProfile(profile), device: device(), version: D.version });
+        req.then(function (r) {
+          btn.disabled = false;
+          if (r && r.status === 'restored') { restoreData(r.data); setSyncState('ok'); toast('Bon retour, ' + nom.split(/\s+/)[0] + ' ! Tes données ont été récupérées'); go(); return; }
+          if (r && r.status === 'exists') { askCodeSheet(go); return; }
+          setSyncState(r && r.ok ? 'ok' : 'err');
+          if (r && r.ok && code) pushData();
+          toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré'); go();
+        }).catch(function () {
+          try { localStorage.setItem('cc.pendingReg', 'true'); } catch (e) {}
+          setSyncState('wait'); btn.disabled = false;
+          toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' ! (envoi dès qu\'Internet revient)' : 'Profil enregistré'); go();
+        });
+        return;
+      }
+      if (profile.langue && LANGS.indexOf(profile.langue) >= 0) { settings.lang = profile.langue; themeLang = profile.langue; save('settings', settings); }
+      toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré');
+      go();
+    });
+  }
+
+  function viewCommunaute() {
+    setTab('menu');
+    setTop('Communauté', 'Bientôt dans Mon ECC', { back: true });
+    view.innerHTML = '<div class="card page"><div class="soonbadge">En préparation</div><h3>Discuter entre fidèles</h3><p>Bientôt, les membres inscrits pourront échanger directement dans l\'application :</p>' +
+      '<ul><li>un salon général et un salon par paroisse ;</li><li>les sujets de prière partagés, avec « Je prie pour toi » ;</li><li>les annonces de la paroisse (veillées, convocations) ;</li><li>les messages privés entre membres.</li></ul>' +
+      '<p class="muted" style="font-size:13.5px">Cette partie demande un serveur en ligne : elle arrivera dans une prochaine version.</p></div>' +
+      '<div class="stack" style="margin-top:14px"><button class="btn ghost" id="shareApp">Inviter des fidèles à installer Mon ECC</button></div>';
+    $('#shareApp').addEventListener('click', function () { shareText('Rejoins-moi sur Mon ECC : cantiques en 5 langues, Bible Louis Segond et agenda de l\'église.'); });
+  }
+
+  // ================= v0.0.6 : PROGRAMME ECC, TOME 2, LIVRETS, DÉCOUVRIR =================
+  var E = window.ECC || { weeks: [], recap: [], annonces: [], actus: [], hist: [], bio: [], grades: { groups: [] }, quiz: [], gal: [], tome2: { index: {}, skips: [] }, livrets: [], prieres: [] };
+    function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+  function isoDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
+  function dateLabel(s) { var d = isoDate(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()]; }
+  var ALLDAYS = [];
+  E.weeks.forEach(function (w) { w.days.forEach(function (d) { ALLDAYS.push({ d: d, w: w }); }); });
+  function weekOf(iso) {
+    for (var i = 0; i < E.weeks.length; i++) {
+      var w = E.weeks[i], a = w.days[0].date, z = w.days[w.days.length - 1].date;
+      var start = isoDate(a); start.setDate(start.getDate() - ((start.getDay() + 4) % 7)); // semaine du mercredi au mardi
+      var end = new Date(start); end.setDate(end.getDate() + 6);
+      var t = isoDate(iso);
+      if (t >= start && t <= end) return { w: w, idx: Math.round((t - start) / 86400000) };
+    }
+    return null;
+  }
+  function lectureDuJour() {
+    var t = isoToday();
+    for (var i = 0; i < ALLDAYS.length; i++) {
+      if (ALLDAYS[i].d.date === t) return { x: ALLDAYS[i], today: true };
+      if (ALLDAYS[i].d.date > t) {
+        var diff = Math.round((isoDate(ALLDAYS[i].d.date) - isoDate(t)) / 86400000);
+        return diff <= 3 ? { x: ALLDAYS[i], today: false, diff: diff } : null;
+      }
+    }
+    return null;
+  }
+  function t2Has(n) { return !!BY_ID['goun2-' + n]; }
+  function t2Skip(n) { return (T2D.skips || []).filter(function (s) { return n >= s[0] && n <= s[1]; })[0]; }
+  // lien d'un numéro du programme vers le cantique dans une langue
+  function progTarget(country, num, lang) {
+    if (country === 'nigeria') {
+      var base = BY_ID['yo-' + num];
+      if (lang === 'yo' || lang === 'en') return BY_ID[lang + '-' + num] ? '#h-' + lang + '-' + num : null;
+      if (base && base.eq && base.eq[lang]) return '#h-' + base.eq[lang];
+      return null;
+    }
+    if (lang === 'goun') return BY_ID['goun-' + num] ? '#h-goun-' + num : (t2Has(num) ? '#h-goun2-' + num : null);
+    if (lang === 'ewe') return BY_ID['ewe-' + num] ? '#h-ewe-' + num : null;
+    var src = BY_ID['goun-' + num] || BY_ID['ewe-' + num];
+    if (src && src.eq && src.eq[lang]) return '#h-' + src.eq[lang];
+    return null;
+  }
+  function hymnPicker(country, num) {
+    var langs = country === 'nigeria' ? ['yo', 'en', 'fr', 'goun', 'ewe'] : ['goun', 'ewe', 'fr', 'yo', 'en'];
+    var btns = langs.map(function (lg) {
+      var href = progTarget(country, num, lg);
+      var h = href && href.indexOf('#h-') === 0 ? BY_ID[href.slice(3)] : null;
+      var label = href ? (h ? esc(h.title) : '') : 'Pas encore disponible';
+      return '<a class="lang-btn ' + lg + (href ? '' : ' off') + '"' + (href ? ' href="' + href + '"' : '') + '><span class="code">' + LANG[lg].short + '</span><span class="t">' + (h ? LANG[lg].name + (h.tome2 ? ' T2' : '') + ' n°' + esc(h.label) + ' · ' : '') + label + '</span></a>';
+    }).join('');
+    if (country === 'benin' && BY_ID['goun-' + num] && t2Has(num)) btns += '<a class="lang-btn goun" href="#h-goun2-' + num + '"><span class="code">T2</span><span class="t">Goun Tome 2 n°' + num + ' · ' + esc(BY_ID['goun2-' + num].title) + '</span></a>';
+    openSheet('<b style="font-size:17px">Cantique n°' + num + ' · numérotation ' + (country === 'nigeria' ? 'Nigeria' : 'Bénin') + '</b><p class="muted" style="margin:4px 0 12px;font-size:13.5px">' + (country === 'nigeria' ? 'Numéros du recueil yoruba / anglais.' : 'Numéros des recueils goun / eʋe.') + ' Choisis la langue :</p><div class="lang-buttons">' + btns + '</div><button class="btn ghost" data-close style="margin-top:10px">Fermer</button>');
+    $$('#sheetBody a[href]').forEach(function (a) { a.addEventListener('click', closeSheet); });
+  }
+  function bindPickers(root) {
+    $$('[data-pick]', root || view).forEach(function (b) {
+      b.addEventListener('click', function (e) { e.preventDefault(); var p = b.getAttribute('data-pick').split(':'); hymnPicker(p[0], +p[1]); });
+    });
+  }
+  function chips(country, list, hiIdx) {
+    return list.map(function (n, i) { return '<button class="hchip' + (i === hiIdx ? ' hi' : '') + '" data-pick="' + country + ':' + n + '">' + n + '</button>'; }).join('');
+  }
+  function refLink(r) { return '<a class="reflink" href="#bible-' + r.b + '-' + r.c + '-' + r.v + '">' + esc(r.label) + '</a>'; }
+  function cantiqueDuJour() {
+    var wk = weekOf(isoToday()); if (!wk) return null;
+    var country = (settings.lang === 'yo' || settings.lang === 'en') ? 'nigeria' : 'benin';
+    var list = wk.w.hymns[country], i = wk.idx % list.length, num = list[i];
+    var href = progTarget(country, num, settings.lang) || progTarget(country, num, country === 'nigeria' ? 'yo' : 'goun') || progTarget(country, num, 'ewe');
+    return { w: wk.w, country: country, num: num, href: href, idx: i };
+  }
+
+  // ---------- bannière d'annonces ----------
+  function annoncesActives() {
+    var t = isoToday();
+    return E.annonces.filter(function (a) { return a.from <= t && t <= a.to; });
+  }
+  function bannerHtml() {
+    var list = annoncesActives();
+    if (!list.length) list = [{ t: 'Programme de l’année ECC', d: 'Lectures bibliques et cantiques de chaque culte.', go: '#programme-ecc' }];
+    return '<div class="annonces" id="annonces">' + list.map(function (a, i) {
+      return '<a class="annonce' + (i === 0 ? ' on' : '') + '" href="' + a.go + '"><span class="ak">Annonce</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
+    }).join('') + (list.length > 1 ? '<div class="adots">' + list.map(function (a, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  var bannerTimer = null;
+  function startBanner() {
+    clearInterval(bannerTimer);
+    var box = $('#annonces'); if (!box) return;
+    var items = $$('.annonce', box), dots = $$('.adots i', box), k = 0;
+    if (items.length < 2) return;
+    bannerTimer = setInterval(function () {
+      if (!document.body.contains(box)) { clearInterval(bannerTimer); return; }
+      items[k].classList.remove('on'); dots[k].classList.remove('on');
+      k = (k + 1) % items.length;
+      items[k].classList.add('on'); dots[k].classList.add('on');
+    }, 4500);
+  }
+  var MINI = [
+    ['#livrets', '📜', 'Livrets', '#7C3AED'],
+    ['#histoire', '🏛', 'Historique', '#0EA5A0'], ['#ppf', '✝', 'Le PPF', '#4B2FD6'],
+    ['#grades', '🎖', 'Grades', '#E5A800'], ['#galerie', '🖼', 'Galerie', '#E11D48'],
+    ['#actualites', '📣', 'Actualités', '#F97316'], ['#quiz', '❓', 'Quiz', '#16A34A']
+  ];
+  function miniTiles() {
+    return '<div class="minitiles">' + MINI.map(function (m) {
+      return '<a class="mini" href="' + m[0] + '"><span style="background:' + m[3] + '1F;color:' + m[3] + '">' + m[1] + '</span><b>' + m[2] + '</b></a>';
+    }).join('') + '</div>';
+  }
+
+  // ---------- Goun : tomes ----------
+  function viewGounTomes() {
+    setTab('themes');
+    setTop('Recueil Goun', 'Choisis le tome', { back: true });
+    view.innerHTML = '<div class="bigcards">' +
+      '<a class="bigcard g-green" href="#livre-goun"><span class="bi"><b style="font-size:20px">T1</b></span><span><b>Tome 1</b><small>Ancien recueil · ' + BOOK.goun.filter(function (h) { return !h.univ; }).length + ' cantiques</small></span></a>' +
+      '<a class="bigcard g-violet" href="#tome2"><span class="bi"><b style="font-size:20px">T2</b></span><span><b>Tome 2 · Ohanwe Awetọ 2</b><small>Nouveau recueil · ' + T2LIST.length + ' cantiques saisis</small></span></a></div>';
+  }
+  function viewTome2() {
+    setTab('themes');
+    setTop('Goun · Tome 2', 'Ohanwe Awetọ 2 · ' + T2LIST.length + ' cantiques', { back: true });
+    var secs = T2D.sections || [];
+    var html = '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="t2q" type="number" inputmode="numeric" min="1" max="430" placeholder="Numéro du cantique (ex. 17)"></label><div id="t2r"></div>';
+    secs.forEach(function (s, i) {
+      var end = secs[i + 1] ? secs[i + 1][0] - 1 : (T2D.max || 430);
+      var hs = T2LIST.filter(function (h) { return h.n >= s[0] && h.n <= end; });
+      if (!hs.length) return;
+      html += '<h2 class="section">' + esc(s[1]) + '</h2><div class="card list">' + hs.map(function (h) { return row(h, 'Tome 2'); }).join('') + '</div>';
+    });
+    if (T2LIST.length < 370) html += '<div class="banner" style="margin-top:14px">Saisie du Tome 2 en cours : ' + T2LIST.length + ' cantiques saisis. Les suivants arrivent dans les prochaines versions.</div>';
+    view.innerHTML = html;
+    var q = $('#t2q');
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { var n = parseInt(q.value, 10); if (n) location.hash = '#t2-' + n; } });
+    q.addEventListener('input', function () {
+      var n = parseInt(q.value, 10), r = $('#t2r');
+      if (!n) { r.innerHTML = ''; return; }
+      var h = BY_ID['goun2-' + n];
+      r.innerHTML = h ? '<div class="card list" style="margin-bottom:14px">' + row(h, 'Tome 2') + '</div>' : '<div class="banner">' + t2Missing(n) + '</div>';
+    });
+  }
+  function t2Missing(n) {
+    var sk = t2Skip(n);
+    if (sk) return 'Le n°' + n + ' n’est pas dans le Tome 2 : le livre renvoie au Tome 1 pour les n°' + sk[0] + ' à ' + sk[1] + '.' + (BY_ID['goun-' + n] ? ' <a href="#h-goun-' + n + '">Ouvrir le Tome 1</a>' : '');
+    if (n > (T2D.max || 430)) return 'Le Tome 2 s’arrête au n°' + (T2D.max || 430) + '.';
+    if ((T2D.missing || []).indexOf(n) >= 0) return 'Le n°' + n + ' est sur une page qui manque dans le document reçu (pages 24 et 25 du livre).' + (BY_ID['goun-' + n] ? ' <a href="#h-goun-' + n + '">Ouvrir le Tome 1</a>' : '');
+    return 'Le n°' + n + ' n’est pas encore saisi.' + (BY_ID['goun-' + n] ? ' <a href="#h-goun-' + n + '">Ouvrir le Tome 1</a>' : '');
+  }
+  function viewT2Hymn(n) {
+    if (t2Has(n)) { location.replace('#h-goun2-' + n); return; }
+    setTab('themes');
+    setTop('Goun Tome 2', 'Cantique n°' + n, { back: true });
+    view.innerHTML = '<div class="empty"><div class="ico">📖</div><b>Cantique n°' + n + '</b>' + t2Missing(n) + '</div><a class="btn ghost" href="#tome2">Retour au Tome 2</a>';
+  }
+
+  // ---------- Programme ECC ----------
+  function viewProgrammeEcc() {
+    setTab('menu');
+    setTop('Programme ECC', 'Décembre 2026 · textes bibliques et cantiques', { back: true });
+    var t = isoToday(), wk = weekOf(t);
+    var html = '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' +
+      '<a class="card tile" href="#recap" style="margin-bottom:14px"><span class="ti" style="background:#E5A800">' + I.cal + '</span><span><b>Récapitulatif des jours de culte</b><small>Cultes de la semaine et dates des fêtes · 24 et 25 décembre</small></span></a>';
+    E.weeks.forEach(function (w) {
+      var cur = wk && wk.w === w;
+      html += '<div class="card week' + (cur ? ' current' : '') + '" id="wk' + w.n + '"><div class="wk-head"><span class="wk-n">Sem. ' + w.n + '</span>' + (cur ? '<span class="chip">Cette semaine</span>' : '') + '</div>' +
+        '<div class="wk-theme"><b>' + esc(w.theme) + '</b><small>' + esc(w.themeEn) + '</small></div>' +
+        '<div class="ptable"><div class="pt-h"><span>Jour</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div>';
+      w.days.forEach(function (d) {
+        var today = d.date === t;
+        html += '<div class="pt-day' + (today ? ' today' : '') + '"><div class="pt-d"><b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getMonth() === 0 ? ' janv.' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="pt-s">' +
+          d.s.map(function (s) { return '<div class="pt-row"><span class="pt-time">' + esc(s.h) + '</span><span>' + refLink(s.r1) + '</span><span>' + (s.r2 ? refLink(s.r2) : '<span class="muted">—</span>') + '</span></div>'; }).join('') + '</div></div>';
+      });
+      var hi = cur ? wk.idx % 7 : -1;
+      html += '</div><div class="wk-hymns"><div><small>Numérotation cantiques Nigeria</small><div class="hchips">' + chips('nigeria', w.hymns.nigeria, hi) + '</div></div>' +
+        '<div><small>Numérotation cantiques Bénin</small><div class="hchips">' + chips('benin', w.hymns.benin, hi) + '</div></div></div></div>';
+    });
+    html += '<p class="muted" style="font-size:12.5px;text-align:center">Conseil Supérieur de Transition · Supreme Transitional Council</p>' +
+      '<a class="btn ghost" href="#note-new">Noter une activité dans mon agenda</a>';
+    view.innerHTML = html;
+    bindPickers();
+    if (wk) setTimeout(function () { var el = $('#wk' + wk.w.n); if (el && wk.w !== E.weeks[0]) el.scrollIntoView({ block: 'start' }); }, 50);
+  }
+  function viewRecap() {
+    setTab('menu');
+    setTop('Jours de culte et fêtes', 'Récapitulatif de l’année', { back: true });
+    view.innerHTML = '<div class="noel card"><span>🎄</span><div><b>24 et 25 décembre · Pèlerinage</b><small>Plage de Sèmè / Imeko : culte à minuit (00h) le 24, puis Noël à la plage le 25 à 9h.</small></div></div>' +
+      '<div class="card recap">' + E.recap.map(function (r, i) {
+        var hot = /décembre/.test(r[0]);
+        return '<div class="rc' + (hot ? ' hot' : '') + '"><span class="rn">' + pad(i + 1) + '</span><div><b>' + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small></div><span class="rh">' + esc(r[2]) + '</span></div>';
+      }).join('') + '</div><p class="muted" style="font-size:12.5px;text-align:center;margin-top:10px">Summary of worship days, dates and important feasts · livret 2026</p>';
+  }
+
+  // ---------- Livrets & liturgie ----------
+  function viewLivrets() {
+    setTab('menu');
+    setTop('Livrets & liturgie', 'Ordre du culte', { back: true });
+    view.innerHTML = '<div class="bigcards">' + E.livrets.map(function (l) {
+      return '<a class="bigcard" href="#livret-' + l.id + '" style="background:linear-gradient(130deg,#4B2FD6D9,#2F55E0D9)"><span class="bi">📜</span><span><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + ' · ' + l.chapters.length + ' chapitres</small></span></a>';
+    }).join('') +
+      '</div>' +
+      '<div class="banner" style="margin-top:14px">D’autres livrets de l’ECC seront ajoutés ici dans les prochaines versions.</div>';
+  }
+  function viewLivret(id) {
+    var l = E.livrets.filter(function (x) { return x.id === id; })[0];
+    if (!l) { location.replace('#livrets'); return; }
+    setTab('menu');
+    setTop(l.title, l.sub, { back: true });
+    view.innerHTML = '<div class="card list">' + l.chapters.map(function (c, i) {
+      return '<a class="row theme-row" href="#oc-' + c.id + '"><span class="ico">' + (THEME_ICONS[c.icon] || '📜') + '</span><span class="t"><b>' + esc(c.title) + '</b><small>Chapitre ' + (i + 1) + '</small></span>' + I.chev + '</a>';
+    }).join('') + '</div>';
+  }
+  function proseHtml(text) {
+    return text.split(/\n\s*\n/).map(function (para) {
+      return para.split('\n').map(function (l) {
+        var t = l.trim(); if (!t) return '';
+        if (t.length < 70 && t === t.toUpperCase() && /[A-ZÉÈ]{3}/.test(t)) return '<h3>' + esc(t) + '</h3>';
+        return '<p>' + esc(t) + '</p>';
+      }).join('');
+    }).join('');
+  }
+  function viewOrdreChap(cid) {
+    var l = E.livrets[0], c = null, idx = -1;
+    E.livrets.forEach(function (lv) { lv.chapters.forEach(function (x, i) { if (x.id === cid) { c = x; l = lv; idx = i; } }); });
+    if (!c) { location.replace('#livrets'); return; }
+    setTab('menu');
+    setTop(c.title, l.title, { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' });
+    $('#sizeBtn').addEventListener('click', sizeSheet);
+    var prev = l.chapters[idx - 1], next = l.chapters[idx + 1];
+    view.innerHTML = '<article class="card page prose">' + proseHtml(c.text) + '</article>' +
+      '<div class="hymn-nav"><button id="prevBtn"' + (prev ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prev ? esc(prev.title) : '—') + '</b></button>' +
+      '<button id="nextBtn"' + (next ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (next ? esc(next.title) : '—') + '</b></button></div>';
+    if (prev) $('#prevBtn').addEventListener('click', function () { location.replace('#oc-' + prev.id); });
+    if (next) $('#nextBtn').addEventListener('click', function () { location.replace('#oc-' + next.id); });
+    swipe(function (dir) { var t = dir > 0 ? prev : next; if (t) location.replace('#oc-' + t.id); });
+  }
+  function viewPrieres() {
+    setTab('menu');
+    setTop('Prières & Psaumes', 'Tirés de l’Ordre du culte', { back: true });
+    var ico = { credo: '✝', gloria: '✨', pater: '🙏', ps51: '📖', ps24: '📖' };
+    view.innerHTML = '<div class="card list">' + E.prieres.map(function (p) {
+      return '<a class="row theme-row" href="#priere-' + p.id + '"><span class="ico">' + (ico[p.id] || '🙏') + '</span><span class="t"><b>' + esc(p.title) + '</b><small>' + esc(p.sub || '') + '</small></span>' + I.chev + '</a>';
+    }).join('') + '</div>';
+  }
+  function viewPriere(id) {
+    var p = E.prieres.filter(function (x) { return x.id === id; })[0];
+    if (!p) { location.replace('#prieres'); return; }
+    setTab('menu');
+    setTop(p.title, p.sub || 'Prière', { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button><button class="icon-btn" id="shP" aria-label="Partager">' + I.share + '</button>' });
+    $('#sizeBtn').addEventListener('click', sizeSheet);
+    $('#shP').addEventListener('click', function () { shareText(p.title + '\n\n' + p.text + '\n\n— Mon ECC', p.title); });
+    view.innerHTML = '<article class="card lyrics prayer">' + p.text.split(/\n\s*\n/).map(function (st) {
+      return '<div class="stanza">' + st.split('\n').map(function (l) { return l.trim() ? '<span class="line">' + esc(l.trim()) + '</span>' : ''; }).join('') + '</div>';
+    }).join('') + '</article>';
+  }
+
+  // ---------- Découvrir ----------
+  function viewDecouvrir() {
+    setTab('menu');
+    setTop('Découvrir l’ECC', 'Histoire, PPF, grades, quiz…', { back: true });
+    view.innerHTML = miniTiles();
+  }
+  function storyHtml(blocks) { return blocks.map(function (b) { return '<h3>' + esc(b[0]) + '</h3><p>' + esc(b[1]) + '</p>'; }).join(''); }
+  function viewHistoire() {
+    setTab('menu');
+    setTop('Historique de l’ECC', 'Depuis 1947', { back: true });
+    view.innerHTML = '<div class="card hero-ecc"><b>29 septembre 1947</b><small>Porto-Novo · naissance du Christianisme Céleste</small></div>' +
+      '<div class="card page timeline">' + storyHtml(E.hist) + '</div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : encyclopédies et travaux publiés sur l’ECC (Wikipédia, Dictionary of African Christian Biography). Les dates de la vie de l’Église sont celles retenues par la tradition céleste.</p>';
+  }
+  function viewPPF() {
+    setTab('menu');
+    setTop('Biographie du PPF', 'Prophète Pasteur Fondateur', { back: true });
+    view.innerHTML = '<div class="card ppf"><img src="galerie/ppf-oschoffa.jpg" alt="S.B.J. Oschoffa"><div><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985</small></div></div>' +
+      '<div class="card page timeline">' + storyHtml(E.bio) + '</div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : Wikipédia, Dictionary of African Christian Biography, récapitulatif des fêtes du livret 2026.</p>';
+  }
+  function viewGrades() {
+    setTab('menu');
+    setTop('Grades de l’ECC', 'Ordre du cortège au temple', { back: true });
+    var G = E.grades;
+    view.innerHTML = '<div class="card page"><p>' + esc(G.intro) + '</p></div>' +
+      G.groups.map(function (g, gi) {
+        return '<h2 class="section">' + esc(g[0]) + '</h2><div class="card grades"><div class="gsub">' + esc(g[1]) + '</div>' + g[2].map(function (x, i) {
+          return '<div class="gr"><span class="gl" style="--k:' + (gi * 8 + i) + '"></span>' + esc(x) + '</div>';
+        }).join('') + '</div>';
+      }).join('') +
+      '<div class="card page" style="margin-top:14px"><h3>Les femmes</h3><p>' + esc(G.women) + '</p></div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">Source : Ordre du culte, Siège de Porto-Novo (entrée et sortie du temple).</p>';
+  }
+  function viewGalerie() {
+    setTab('menu');
+    setTop('Galerie', 'Photos de l’ECC', { back: true });
+    view.innerHTML = '<div class="empty"><div class="ico">🖼</div><b>La galerie est vide pour le moment</b>Les photos des fêtes, pèlerinages et paroisses seront ajoutées ici.</div>';
+  }
+  function viewActus() {
+    setTab('menu');
+    setTop('Actualités', 'Vie de l’Église et des paroisses', { back: true });
+    var t = isoToday();
+    var list = E.actus.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    view.innerHTML = list.map(function (a) {
+      var past = a.date < t, today = a.date === t;
+      return '<div class="card actu' + (past ? ' past' : '') + '"><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p></div></div>';
+    }).join('') +
+      '<div class="card page" style="margin-top:14px"><h3>Fêtes de paroisse</h3><p>Moisson, anniversaire de paroisse, veillée spéciale… Envoie les annonces de ta paroisse pour qu’elles apparaissent ici et dans la bannière de l’accueil.</p><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Annoncer une fête de paroisse</a></div>';
+  }
+  function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  function viewQuiz() {
+    setTab('menu');
+    setTop('Quiz', 'L’ECC, les cantiques, les fêtes', { back: true });
+    var best = load('quizBest', 0);
+    view.innerHTML = '<div class="card quizstart"><div class="qi">❓</div><b>Teste tes connaissances</b><p class="muted">10 questions tirées au hasard parmi ' + E.quiz.length + ' : histoire de l’Église, le Prophète, l’ordre du culte, les cantiques et les fêtes.</p>' +
+      (best ? '<div class="chip">Meilleur score : ' + best + '/10</div>' : '') + '<button class="btn primary" id="qgo" style="margin-top:14px">Commencer</button></div>';
+    $('#qgo').addEventListener('click', function () { runQuiz(shuffle(E.quiz).slice(0, 10)); });
+  }
+  function runQuiz(qs) {
+    var i = 0, score = 0;
+    function show() {
+      if (i >= qs.length) {
+        var best = Math.max(load('quizBest', 0), score); save('quizBest', best);
+        var msg = score >= 9 ? 'Excellent ! Gloire à Dieu 🙌' : score >= 6 ? 'Très bien, continue !' : 'Bon début : relis l’Historique et le Programme.';
+        view.innerHTML = '<div class="card quizstart"><div class="qi">' + (score >= 6 ? '🏆' : '📖') + '</div><b>' + score + ' / ' + qs.length + '</b><p>' + msg + '</p><div class="chip">Meilleur score : ' + best + '/10</div>' +
+          '<div class="stack" style="margin-top:14px"><button class="btn primary" id="qre">Rejouer</button><button class="btn ghost" id="qsh">Partager mon score</button><a class="btn ghost" href="#histoire">Lire l’historique</a></div></div>';
+        $('#qre').addEventListener('click', function () { runQuiz(shuffle(E.quiz).slice(0, 10)); });
+        $('#qsh').addEventListener('click', function () { shareText('J’ai eu ' + score + '/10 au quiz de Mon ECC ! Et toi ?'); });
+        animateView(); return;
+      }
+      var q = qs[i], opts = shuffle(q[1].map(function (o, k) { return { o: o, ok: k === q[2] }; }));
+      view.innerHTML = '<div class="qprog"><span style="width:' + (i / qs.length * 100) + '%"></span></div><div class="muted" style="font-size:13px;margin:8px 0">Question ' + (i + 1) + ' / ' + qs.length + ' · score ' + score + '</div>' +
+        '<div class="card page qcard"><b>' + esc(q[0]) + '</b></div><div class="qopts">' + opts.map(function (o, k) { return '<button class="qopt" data-k="' + k + '">' + esc(o.o) + '</button>'; }).join('') + '</div><div id="qexp"></div>';
+      $$('.qopt', view).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (view.querySelector('.qopt.done')) return;
+          var k = +b.getAttribute('data-k'), good = opts[k].ok;
+          if (good) score++;
+          $$('.qopt', view).forEach(function (x, j) { x.classList.add('done'); if (opts[j].ok) x.classList.add('ok'); });
+          if (!good) b.classList.add('ko');
+          $('#qexp').innerHTML = '<div class="banner ' + (good ? 'good' : 'warn') + '"><b>' + (good ? 'Bonne réponse !' : 'Pas tout à fait.') + '</b> ' + esc(q[3]) + '</div><button class="btn primary" id="qnext">' + (i + 1 < qs.length ? 'Question suivante' : 'Voir mon score') + '</button>';
+          $('#qnext').addEventListener('click', function () { i++; show(); window.scrollTo(0, 0); });
+        });
+      });
+      animateView();
+    }
+    show();
+  }
+
+  // ================= MENU ☰ (tiroir) =================
+  var DRAWER = [
+    ['#profil', 'Mon profil', 'Tes informations', 'c-slate', I.user],
+    ['theme', 'Thème', 'Clair, sombre ou automatique', 'c-violet', '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'],
+    ['#parametres', 'Paramètres', 'Police, taille du texte, langue', 'c-indigo', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>'],
+    ['#apropos', 'À propos', 'L’application', 'c-blue', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'],
+    ['#aide', 'Aide', 'Comment ça marche', 'c-purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>'],
+    ['#soutenir', 'Soutenir', 'Faire un don, partager', 'c-orange', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9 11.5h6"/></svg>']
+  ];
+  function openDrawer() {
+    var d = $('#drawer');
+    $('#drawerBody').innerHTML = '<div class="dr-head"><img src="logo.png" alt=""><div><b>' + esc(profile && profile.nom ? profile.nom : 'Mon ECC') + '</b><small>Mon ECC · v' + D.version + '</small></div></div>' +
+      DRAWER.map(function (it, i) {
+        return '<a class="dr-item" style="--i:' + i + '" ' + (it[0].charAt(0) === '#' ? 'href="' + it[0] + '"' : 'href="#" data-act="' + it[0] + '"') + '><span class="mi ' + it[3] + '">' + it[4] + '</span><span><b>' + it[1] + '</b><small>' + it[2] + '</small></span>' + I.chev + '</a>';
+      }).join('');
+    d.hidden = false; void d.offsetWidth; d.classList.add('open');
+    $$('#drawerBody .dr-item').forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        if (a.getAttribute('data-act') === 'theme') { e.preventDefault(); closeDrawer(); themeSheet(); return; }
+        closeDrawer();
+      });
+    });
+  }
+  function closeDrawer() {
+    var d = $('#drawer'); if (d.hidden) return;
+    d.classList.remove('open'); setTimeout(function () { d.hidden = true; }, 260);
+  }
+  $('#menuBtn').addEventListener('click', openDrawer);
+  $('#drawer').addEventListener('click', function (e) { if (e.target.hasAttribute('data-dclose')) closeDrawer(); });
+  function themeSheet() {
+    var opts = [['auto', 'Automatique', 'Suit le réglage du téléphone'], ['light', 'Clair', 'Fond lumineux'], ['dark', 'Sombre', 'Repose les yeux le soir']];
+    openSheet('<b style="font-size:17px">Thème</b><div class="stack" style="margin-top:12px">' + opts.map(function (o) {
+      return '<button class="themeopt' + (settings.theme === o[0] ? ' on' : '') + '" data-th="' + o[0] + '"><b>' + o[1] + '</b><small>' + o[2] + '</small></button>';
+    }).join('') + '</div><button class="btn ghost" data-close style="margin-top:12px">Fermer</button>');
+    $$('#sheetBody [data-th]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        settings.theme = b.getAttribute('data-th'); save('settings', settings); applySettings();
+        $$('#sheetBody [data-th]').forEach(function (x) { x.classList.toggle('on', x === b); });
+      });
+    });
+  }
+  // effet d'onde et rebond au toucher
+  document.addEventListener('pointerdown', function (e) {
+    var el = e.target.closest && e.target.closest('.tile, .mini, .bigcard, .bk, .menu-item, .row, .hchip, .daycard, .annonce, .dr-item, .lang-btn, .btn, .qopt, .progline, .gitem, .themeopt, #tabbar a, .icon-btn');
+    if (!el || el.disabled) return;
+    var r = el.getBoundingClientRect(), sz = Math.max(r.width, r.height) * 1.6;
+    var w = document.createElement('span'); w.className = 'ripple';
+    w.style.width = w.style.height = sz + 'px';
+    w.style.left = (e.clientX - r.left - sz / 2) + 'px'; w.style.top = (e.clientY - r.top - sz / 2) + 'px';
+    if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+    el.style.overflow = el.style.overflow || 'hidden';
+    el.appendChild(w); setTimeout(function () { w.remove(); }, 600);
+    el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
+  }, { passive: true });
+
+  // ================= ROUTEUR =================
+  function route() {
+    closeSheet(); closeDrawer();
+    swipeHandler = null;
+    var hsh = (location.hash || '').replace(/^#\/?/, '');
+    var m;
+    document.body.classList.toggle('onboarding', !profile);
+    if (!profile) { viewInscription(false); window.scrollTo(0, 0); animateView(); return; }
+    if ((m = hsh.match(/^h-(.+)$/))) viewHymn(decodeURIComponent(m[1]));
+    else if ((m = hsh.match(/^livre-(ewe|fr|goun|yo|en)$/))) viewBook(m[1]);
+    else if ((m = hsh.match(/^theme-(.+)$/))) viewTheme(m[1]);
+    else if ((m = hsh.match(/^bible-(\d+)-(\d+)(?:-(\d+))?$/))) viewChapter(+m[1], +m[2], m[3] ? +m[3] : null);
+    else if ((m = hsh.match(/^bible-(\d+)$/))) viewBibleBook(+m[1]);
+    else if ((m = hsh.match(/^note-(.+)$/))) viewNote(m[1]);
+    else if ((m = hsh.match(/^t2-(\d+)$/))) viewT2Hymn(+m[1]);
+    else if ((m = hsh.match(/^livret-(.+)$/))) viewLivret(m[1]);
+    else if ((m = hsh.match(/^oc-(.+)$/))) viewOrdreChap(m[1]);
+    else if (hsh === 'goun') viewGounTomes();
+    else if (hsh === 'tome2') viewTome2();
+    else if (hsh === 'recap') viewRecap();
+    else if (hsh === 'livrets') viewLivrets();
+    else if (hsh === 'decouvrir') viewDecouvrir();
+    else if (hsh === 'histoire') viewHistoire();
+    else if (hsh === 'ppf') viewPPF();
+    else if (hsh === 'grades') viewGrades();
+    else if (hsh === 'galerie') viewGalerie();
+    else if (hsh === 'actualites') viewActus();
+    else if (hsh === 'quiz') viewQuiz();
+    else if (hsh === 'themes') viewThemes();
+    else if (hsh === 'favoris') viewFavs();
+    else if (hsh === 'bible') viewBible();
+    else if (hsh === 'agenda') viewAgenda();
+    else if (hsh === 'programme') viewProgramme();
+    else if (hsh === 'fetes') viewFetes();
+    else if (hsh === 'programme-ecc') viewProgrammeEcc();
+    else if (hsh === 'menu') viewMenu();
+    else if (hsh === 'soutenir') viewSoutenir();
+    else if (hsh === 'apropos') viewApropos();
+    else if (hsh === 'aide') viewAide();
+    else if (hsh === 'parametres') viewParametres();
+    else if (hsh === 'profil') viewInscription(true);
+    else if (hsh === 'communaute') viewCommunaute();
+    else viewHome();
+    if (!/^bible-\d+-\d+-\d+$/.test(hsh)) window.scrollTo(0, 0);
+    animateView();
+  }
+  function animateView() {
+    view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+  }
+  window.addEventListener('hashchange', route);
+  if (window.matchMedia) {
+    var mq = matchMedia('(prefers-color-scheme: dark)');
+    if (mq.addEventListener) mq.addEventListener('change', applySettings);
+  }
+  resyncReminders();
+  setTimeout(retryPending, 1500);
+  route();
+})();

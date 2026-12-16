@@ -1,0 +1,37 @@
+// Mon ECC — fonctionnement hors connexion (version web)
+const CACHE = 'mon-ecc-v0.0.7';
+const CORE = [
+  "./",
+  "app.js",
+  "bible/index.js",
+  "config.js",
+  "data.js",
+  "ecc.js",
+  "t2data.js",
+  "galerie/ppf-oschoffa.jpg",
+  "fonts/andika-400Regular.woff2",
+  "fonts/andika-400Regular_Italic.woff2",
+  "fonts/andika-700Bold.woff2",
+  "icon-192.png",
+  "icon-512.png",
+  "icon-maskable-512.png",
+  "index.html",
+  "logo.png",
+  "manifest.webmanifest",
+  "pays.js",
+  "style.css"
+];
+self.addEventListener('install', e => {
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+});
+// livres de la Bible, pages du Tome 2 et polices : mis en cache à la première utilisation
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(hit => hit || fetch(e.request).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  })));
+});

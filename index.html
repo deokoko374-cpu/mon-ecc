@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4B2FD6">
+<title>Mon ECC</title>
+<meta name="claude:search" content="Application mobile Mon ECC pour l'Église du Christianisme Céleste : cantiques en Eʋe, Français, Goun, Yoruba et anglais, Bible Louis Segond, favoris, programme de l'année et agenda avec rappels. On tape un numéro de cantique puis on choisit la langue, on lit la Bible par livre et chapitre, on note ses activités. Interface violet et bleu avec une icône en verre dépoli et une flamme jaune.">
+<link rel="icon" href="logo.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <button id="backBtn" class="icon-btn" aria-label="Retour" hidden>
+      <svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" /></svg>
+    </button>
+    <a href="#accueil" class="brand" id="brand" aria-label="Accueil">
+      <img src="logo.png" class="top-logo" alt="">
+    </a>
+    <div class="top-titles">
+      <div id="topTitle">Mon ECC</div>
+      <div id="topSub"></div>
+    </div>
+    <div id="topActions"></div>
+    <a href="#accueil" id="homeBtn" class="icon-btn" aria-label="Accueil" hidden>
+      <svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg>
+    </a>
+    <button id="menuBtn" class="icon-btn" aria-label="Menu">
+      <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+    </button>
+  </header>
+
+  <main id="view" tabindex="-1"></main>
+
+  <nav id="tabbar">
+    <a href="#accueil" data-tab="home"><svg viewBox="0 0 24 24"><path d="M4 11l8-7 8 7M6 9.5V20h4.5v-5.5h3V20H18V9.5"/></svg><span>Accueil</span></a>
+    <a href="#themes" data-tab="themes"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg><span>Cantiques</span></a>
+    <a href="#bible" data-tab="bible"><svg viewBox="0 0 24 24"><path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19M12 6.5v6M9.5 8.8h5"/></svg><span>Bible</span></a>
+    <a href="#agenda" data-tab="agenda"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2.5"/><path d="M4 10h16M9 3v4M15 3v4"/></svg><span>Agenda</span></a>
+    <a href="#menu" data-tab="menu"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg><span>Plus</span></a>
+  </nav>
+</div>
+
+<div id="sheet" class="sheet" hidden>
+  <div class="sheet-backdrop" data-close></div>
+  <div class="sheet-card" role="dialog" aria-modal="true">
+    <div class="sheet-grip"></div>
+    <div id="sheetBody"></div>
+  </div>
+</div>
+<div id="drawer" class="drawer" hidden>
+  <div class="drawer-backdrop" data-dclose></div>
+  <aside class="drawer-panel" role="dialog" aria-modal="true" aria-label="Menu">
+    <button class="icon-btn drawer-x" data-dclose aria-label="Fermer"><svg viewBox="0 0 24 24" data-dclose><path d="M6 6l12 12M18 6L6 18" data-dclose/></svg></button>
+    <div id="drawerBody"></div>
+  </aside>
+</div>
+<div id="bgblobs" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="toast" hidden></div>
+
+<script src="data.js"></script>
+<script src="bible/index.js"></script>
+<script src="pays.js"></script>
+<script src="config.js"></script>
+<script src="ecc.js"></script>
+<script src="t2data.js"></script>
+<script src="app.js"></script>
+<script>
+  if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('sw.js').catch(function () {}); });
+  }
+</script>
+</body>
+</html>
