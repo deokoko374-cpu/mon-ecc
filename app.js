@@ -295,7 +295,7 @@
       return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small>' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
     }).join('') + '</div>';
     html += '<h2 class="section">Mon espace</h2><div class="tiles">' +
-      tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b)) + ' ' + lastRead.c : 'Louis Segond 1910') +
+      tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c : 'Eʋe, Français, English, Yoruba') +
       tile('#programme', '#E5A800', I.church, 'Programme', 'Fêtes et programme ECC') +
       tile('#agenda', '#6A2FD8', I.cal, 'Agenda', notes.length ? notes.length + ' note' + (notes.length > 1 ? 's' : '') : 'Notes et rappels') +
       tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') + '</div>' +
@@ -438,105 +438,149 @@
     view.innerHTML = html;
   }
 
-  // ================= BIBLE =================
+  // ================= BIBLE (plusieurs langues) =================
+  var BV = {}; (window.BIBLES || []).forEach(function (x) { BV[x.id] = x; });
+  var bibleV = load('bibleV', 'fr'); if (!BV[bibleV] || BV[bibleV].off) bibleV = 'fr';
   var BCACHE = {}, BWAIT = {};
-  window.BIBLE_BOOK = function (n, chapters) {
-    BCACHE[n] = chapters;
-    (BWAIT[n] || []).forEach(function (fn) { fn(chapters); });
-    delete BWAIT[n];
-  };
-  function loadBook(n, cb) {
-    if (BCACHE[n]) { cb(BCACHE[n]); return; }
-    if (BWAIT[n]) { BWAIT[n].push(cb); return; }
-    BWAIT[n] = [cb];
+  function bdone(key, chapters) {
+    BCACHE[key] = chapters;
+    (BWAIT[key] || []).forEach(function (fn) { fn(chapters); });
+    delete BWAIT[key];
+  }
+  window.BIBLE_BOOK = function (n, chapters) { bdone('fr:' + n, chapters); };
+  window.BIBLE_BOOK2 = function (v, n, chapters) { bdone(v + ':' + n, chapters); };
+  function loadBook(n, cb, v) {
+    v = v || 'fr';
+    var key = v + ':' + n;
+    if (BCACHE[key]) { cb(BCACHE[key]); return; }
+    if (BWAIT[key]) { BWAIT[key].push(cb); return; }
+    BWAIT[key] = [cb];
     var s = document.createElement('script');
-    s.src = 'bible/b' + pad(n) + '.js';
-    s.onerror = function () { delete BWAIT[n]; view.innerHTML = '<div class="empty"><b>Livre introuvable</b>Le fichier de ce livre n\'a pas pu être chargé.</div>'; };
+    s.src = BV[v].dir + '/b' + pad(n) + '.js';
+    s.onerror = function () { delete BWAIT[key]; view.innerHTML = '<div class="empty"><b>Livre introuvable</b>Le fichier de ce livre n\'a pas pu être chargé.</div>'; };
     document.head.appendChild(s);
   }
-  function bookName(n) { var b = BIDX.books[n - 1]; return b ? b.name : ''; }
+  function bookName(n, v) { var x = BV[v || 'fr']; return x && x.names ? x.names[n - 1] : ''; }
   var bibleTab = 'at';
   var BOOK_ALIAS = {};
-  BIDX.books.forEach(function (b) {
-    var k = fold(b.name).replace(/[^a-z0-9]/g, '');
-    BOOK_ALIAS[k] = b.n;
+  (window.BIBLES || []).forEach(function (x) {
+    (x.names || []).forEach(function (nm, i) { var k = fold(nm).replace(/[^a-z0-9]/g, ''); if (!BOOK_ALIAS[k]) BOOK_ALIAS[k] = i + 1; });
   });
-  Object.assign(BOOK_ALIAS, { gen: 1, ex: 2, lev: 3, nb: 4, deut: 5, dt: 5, jos: 6, jg: 7, ps: 19, psaume: 19, prov: 20, pr: 20, ecc: 21, ecclesiaste: 21, cantique: 22, esaie: 23, isaie: 23, es: 23, jer: 24, ez: 26, dan: 27, mt: 40, matt: 40, mc: 41, lc: 42, jn: 43, act: 44, ac: 44, rom: 45, rm: 45, '1co': 46, '2co': 47, gal: 48, eph: 49, phil: 50, col: 51, heb: 58, jac: 59, apo: 66, ap: 66 });
+  Object.assign(BOOK_ALIAS, { gen: 1, ex: 2, lev: 3, nb: 4, deut: 5, dt: 5, jos: 6, jg: 7, ps: 19, psaume: 19, psalm: 19, prov: 20, pr: 20, ecc: 21, ecclesiaste: 21, cantique: 22, esaie: 23, isaie: 23, es: 23, jer: 24, ez: 26, dan: 27, mt: 40, matt: 40, mc: 41, lc: 42, jn: 43, act: 44, ac: 44, rom: 45, rm: 45, '1co': 46, '2co': 47, gal: 48, eph: 49, phil: 50, col: 51, heb: 58, jac: 59, apo: 66, ap: 66, rev: 66 });
   function parseRef(s) {
-    var m = fold(s).replace(/\s+/g, ' ').trim().match(/^([1-3]?\s?[a-z]+)\.?\s*(\d+)?(?:\s*[:,. ]\s*(\d+))?$/);
+    var m = fold(s).replace(/\s+/g, ' ').trim().match(/^([1-3]?\s?[a-z]+(?:\s[a-z]+)*)\.?\s*(\d+)?(?:\s*[:,. ]\s*(\d+))?$/);
     if (!m) return null;
     var key = m[1].replace(/\s/g, '');
     var n = BOOK_ALIAS[key];
     if (!n) {
-      var cands = BIDX.books.filter(function (b) { return fold(b.name).replace(/[^a-z0-9]/g, '').indexOf(key) === 0; });
-      if (cands.length) n = cands[0].n;
+      var ks = Object.keys(BOOK_ALIAS).filter(function (k) { return k.indexOf(key) === 0; });
+      if (ks.length) n = BOOK_ALIAS[ks[0]];
     }
     if (!n) return null;
     return { b: n, c: m[2] ? parseInt(m[2], 10) : null, v: m[3] ? parseInt(m[3], 10) : null };
   }
-
-  function viewBible() {
-    setTab('bible');
-    setTop('La Sainte Bible', 'Louis Segond 1910', { back: true });
-    var books = BIDX.books.filter(function (b) { return bibleTab === 'nt' ? b.nt : !b.nt; });
-    view.innerHTML =
-      '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="bq" type="search" autocomplete="off" placeholder="Ex. Jean 3:16 ou Psaumes 23"></label>' +
-      (lastRead ? '<a class="card tile" style="margin-bottom:14px" href="#bible-' + lastRead.b + '-' + lastRead.c + '"><span class="ti" style="background:#2F55E0">' + I.book + '</span><span><b>Reprendre la lecture</b><small>' + esc(bookName(lastRead.b)) + ' ' + lastRead.c + '</small></span></a>' : '') +
-      '<div class="seg"><button data-t="at" class="' + (bibleTab === 'at' ? 'on' : '') + '">Ancien Testament</button><button data-t="nt" class="' + (bibleTab === 'nt' ? 'on' : '') + '">Nouveau Testament</button></div>' +
-      '<div class="bookgrid">' + books.map(function (b) {
-        return '<a class="card book" href="#bible-' + b.n + '"><b>' + esc(b.name) + '</b><small>' + b.ch + ' ch.</small></a>';
-      }).join('') + '</div>';
-    $$('.seg button', view).forEach(function (b) { b.addEventListener('click', function () { bibleTab = b.getAttribute('data-t'); viewBible(); }); });
-    var bq = $('#bq');
+  function bibleSearchBox() {
+    return '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="bq" type="search" autocomplete="off" placeholder="Ex. Jean 3:16, John 3:16, Psaumes 23"></label>';
+  }
+  function bindBibleSearch() {
+    var bq = $('#bq'); if (!bq) return;
     bq.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       var r = parseRef(bq.value);
       if (!r) { toast('Référence non reconnue. Ex. : Jean 3:16'); return; }
       var maxc = BIDX.books[r.b - 1].ch;
-      if (r.c && r.c > maxc) { toast(bookName(r.b) + ' compte ' + maxc + ' chapitres'); return; }
+      if (r.c && r.c > maxc) { toast(bookName(r.b, bibleV) + ' : ' + maxc + ' chapitres'); return; }
       location.hash = '#bible-' + r.b + (r.c ? '-' + r.c + (r.v ? '-' + r.v : '') : '');
+    });
+  }
+  function viewBible() {
+    setTab('bible');
+    setTop('La Sainte Bible', 'Choisis ta langue', { back: true });
+    view.innerHTML = bibleSearchBox() +
+      (lastRead ? '<a class="card tile" style="margin-bottom:14px" href="#bible-' + lastRead.b + '-' + lastRead.c + '"><span class="ti" style="background:#2F55E0">' + I.book + '</span><span><b>Reprendre la lecture</b><small>' + esc(BV[bibleV].name) + ' · ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c + '</small></span></a>' : '') +
+      '<div class="bibgrid">' + (window.BIBLES || []).map(function (x) {
+        return '<a class="bigcard bib' + (x.off ? ' off' : '') + (x.id === bibleV ? ' cur' : '') + '" ' + (x.off ? 'href="#" data-off="' + x.id + '"' : 'href="#bv-' + x.id + '"') + ' style="background:linear-gradient(140deg,' + x.color + 'E6,' + x.color + '99)"><span class="bl">' + esc(x.name) + '</span><b>' + esc(x.title) + '</b><small>' + (x.off ? 'Bientôt' : esc(x.ed)) + '</small></a>';
+      }).join('') + '</div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:12px">Dans un chapitre, tu peux passer d’une langue à l’autre avec les boutons du haut, sans perdre ta page.</p>';
+    $$('[data-off]', view).forEach(function (a) {
+      a.addEventListener('click', function (e) {
+        e.preventDefault(); var x = BV[a.getAttribute('data-off')];
+        openSheet('<b style="font-size:17px">Bible en ' + esc(x.name) + ' : bientôt</b><p style="margin:10px 0">' + esc(x.why) + '</p><p class="muted" style="font-size:13.5px">Dès que l’autorisation est obtenue, elle sera ajoutée ici.</p><button class="btn ghost" data-close>Fermer</button>');
+      });
+    });
+    bindBibleSearch();
+  }
+  function viewBibleVersion(id) {
+    if (!BV[id] || BV[id].off) { location.replace('#bible'); return; }
+    bibleV = id; save('bibleV', id);
+    var x = BV[id];
+    setTab('bible');
+    setTop(x.title, x.name + ' · ' + x.ed, { back: true });
+    var books = BIDX.books.filter(function (b) { return bibleTab === 'nt' ? b.nt : !b.nt; });
+    view.innerHTML = bibleSearchBox() +
+      '<div class="seg"><button data-t="at" class="' + (bibleTab === 'at' ? 'on' : '') + '">Ancien Testament</button><button data-t="nt" class="' + (bibleTab === 'nt' ? 'on' : '') + '">Nouveau Testament</button></div>' +
+      '<div class="bookgrid">' + books.map(function (b) {
+        return '<a class="card book" href="#bible-' + b.n + '"><b>' + esc(bookName(b.n, id)) + '</b><small>' + (id !== 'fr' ? esc(b.name) + ' · ' : '') + b.ch + ' ch.</small></a>';
+      }).join('') + '</div>' +
+      '<p class="muted" style="font-size:12px;margin-top:14px">' + esc(x.copy) + '</p>';
+    $$('.seg button', view).forEach(function (b) { b.addEventListener('click', function () { bibleTab = b.getAttribute('data-t'); viewBibleVersion(id); }); });
+    bindBibleSearch();
+  }
+  function verSeg() {
+    return '<div class="seg verseg">' + (window.BIBLES || []).filter(function (x) { return !x.off; }).map(function (x) {
+      return '<button data-v="' + x.id + '" class="' + (x.id === bibleV ? 'on' : '') + '">' + esc(x.name) + '</button>';
+    }).join('') + '</div>';
+  }
+  function bindVerSeg(rerender) {
+    $$('.verseg button', view).forEach(function (b) {
+      b.addEventListener('click', function () { bibleV = b.getAttribute('data-v'); save('bibleV', bibleV); rerender(); });
     });
   }
   function viewBibleBook(n) {
     var b = BIDX.books[n - 1];
     if (!b) { location.replace('#bible'); return; }
     setTab('bible');
-    setTop(b.name, b.ch + ' chapitres · ' + (b.nt ? 'Nouveau' : 'Ancien') + ' Testament', { back: true });
-    var html = '<div class="chapgrid">';
+    setTop(bookName(n, bibleV), b.ch + ' chapitres · ' + BV[bibleV].name, { back: true });
+    var html = verSeg() + '<div class="chapgrid">';
     for (var c = 1; c <= b.ch; c++) html += '<a href="#bible-' + n + '-' + c + '">' + c + '</a>';
     view.innerHTML = html + '</div>';
+    bindVerSeg(function () { viewBibleBook(n); });
   }
   function viewChapter(n, c, v) {
     var b = BIDX.books[n - 1];
     if (!b || c < 1 || c > b.ch) { location.replace('#bible'); return; }
+    var ver = bibleV, X = BV[ver];
     setTab('bible');
-    setTop(b.name + ' ' + c, 'Louis Segond 1910', { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' });
+    setTop(bookName(n, ver) + ' ' + c, X.name + ' · ' + X.ed, { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' });
     $('#sizeBtn').addEventListener('click', sizeSheet);
     view.innerHTML = '<div class="loading">Chargement…</div>';
     var token = location.hash;
     loadBook(n, function (chapters) {
-      if (location.hash !== token) return;
+      if (location.hash !== token || ver !== bibleV) return;
       lastRead = { b: n, c: c }; save('lastRead', lastRead);
       var verses = chapters[c - 1] || [];
       var prevC = c > 1 ? [n, c - 1] : (n > 1 ? [n - 1, BIDX.books[n - 2].ch] : null);
       var nextC = c < b.ch ? [n, c + 1] : (n < 66 ? [n + 1, 1] : null);
-      view.innerHTML = '<article class="card scripture">' + verses.map(function (t, i) {
-        return '<p id="v' + (i + 1) + '"' + (v === i + 1 ? ' class="hl"' : '') + '><sup>' + (i + 1) + '</sup>' + esc(t) + '</p>';
+      view.innerHTML = verSeg() + '<article class="card scripture" lang="' + ver + '">' + verses.map(function (t, i) {
+        return t ? '<p id="v' + (i + 1) + '"' + (v === i + 1 ? ' class="hl"' : '') + '><sup>' + (i + 1) + '</sup>' + esc(t) + '</p>' : '';
       }).join('') + '</article>' +
-        '<div class="hymn-nav"><button id="prevBtn"' + (prevC ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prevC ? esc(bookName(prevC[0])) + ' ' + prevC[1] : '—') + '</b></button>' +
-        '<button id="nextBtn"' + (nextC ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (nextC ? esc(bookName(nextC[0])) + ' ' + nextC[1] : '—') + '</b></button></div>';
+        '<div class="hymn-nav"><button id="prevBtn"' + (prevC ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prevC ? esc(bookName(prevC[0], ver)) + ' ' + prevC[1] : '—') + '</b></button>' +
+        '<button id="nextBtn"' + (nextC ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (nextC ? esc(bookName(nextC[0], ver)) + ' ' + nextC[1] : '—') + '</b></button></div>' +
+        '<p class="muted" style="font-size:11.5px;margin-top:10px">' + esc(X.copy) + '</p>';
+      bindVerSeg(function () { viewChapter(n, c, v); });
       if (prevC) $('#prevBtn').addEventListener('click', function () { location.replace('#bible-' + prevC[0] + '-' + prevC[1]); });
       if (nextC) $('#nextBtn').addEventListener('click', function () { location.replace('#bible-' + nextC[0] + '-' + nextC[1]); });
       swipe(function (dir) { var t = dir > 0 ? prevC : nextC; if (t) location.replace('#bible-' + t[0] + '-' + t[1]); });
-      $$('.scripture p', view).forEach(function (p, i) {
+      $$('.scripture p', view).forEach(function (p) {
+        var i = parseInt(p.id.slice(1), 10) - 1;
         p.addEventListener('click', function () {
-          var ref = b.name + ' ' + c + ':' + (i + 1), txt = verses[i];
+          var ref = bookName(n, ver) + ' ' + c + ':' + (i + 1), txt = verses[i];
           openSheet('<b style="font-size:17px">' + esc(ref) + '</b><p class="scripture" style="padding:12px 0;margin:0">' + esc(txt) + '</p><div class="stack"><button class="btn primary" id="shV">Partager ce verset</button><button class="btn ghost" data-close>Fermer</button></div>');
-          $('#shV').addEventListener('click', function () { shareText('« ' + txt + ' »\n— ' + ref + ' (Louis Segond 1910)', ref); closeSheet(); });
+          $('#shV').addEventListener('click', function () { shareText('« ' + txt + ' »\n— ' + ref + ' (' + X.ed + ')', ref); closeSheet(); });
         });
       });
       if (v) { var el = $('#v' + v); if (el) el.scrollIntoView({ block: 'center' }); }
-    });
+    }, ver);
   }
 
   // ================= PROGRAMME =================
@@ -1429,6 +1473,7 @@
     else if ((m = hsh.match(/^bible-(\d+)$/))) viewBibleBook(+m[1]);
     else if ((m = hsh.match(/^note-(.+)$/))) viewNote(m[1]);
     else if ((m = hsh.match(/^t2-(\d+)$/))) viewT2Hymn(+m[1]);
+    else if ((m = hsh.match(/^bv-([a-z]+)$/))) viewBibleVersion(m[1]);
     else if ((m = hsh.match(/^livret-(.+)$/))) viewLivret(m[1]);
     else if ((m = hsh.match(/^oc-(.+)$/))) viewOrdreChap(m[1]);
     else if (hsh === 'goun') viewGounTomes();
