@@ -193,11 +193,11 @@
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML =
-      '<section class="hero hero-img"><img class="hero-pic" src="img/choriste-1.webp" alt=""><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
+      '<section class="hero"><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
       '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
-      bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+      '<div id="liveBox">' + liveCardHtml() + '</div>' + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -208,6 +208,7 @@
     });
     renderResults();
     startBanner();
+    clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
   }
 
   function langBtn(lang, h) {
@@ -306,13 +307,14 @@
       '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
     html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
-      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small>' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
+      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
     }).join('') + '</div>';
     html += '<h2 class="section">Mon espace</h2><div class="tiles">' +
       tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c : 'Eʋe, Français, English, Yoruba') +
       tile('#programme', '#E5A800', I.church, 'Programme', 'Fêtes et programme ECC') +
       tile('#agenda', '#6A2FD8', I.cal, 'Agenda', notes.length ? notes.length + ' note' + (notes.length > 1 ? 's' : '') : 'Notes et rappels') +
       tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') +
+      tile('#culte', '#16A34A', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>', 'Culte en direct', 'Suivre l’ordre du culte') +
       tile('#boutique', '#E11D48', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>', 'Boutique', 'Parfums, encens, tissus…') + '</div>' +
       '<h2 class="section">Découvrir</h2>' + decouvrirHtml();
     var up = upcoming().slice(0, 3);
@@ -1130,10 +1132,10 @@
     var d = tzMinutes() - (src == null ? SRC_TZ : src);
     if (!d) return str;
     function f(tot, two) { tot = ((tot % 1440) + 1440) % 1440; var H = Math.floor(tot / 60), M = tot % 60; return (two && H < 10 ? '0' : '') + H + 'h' + (M ? (M < 10 ? '0' : '') + M : ''); }
-    return str.replace(/(^|[^\w:])(\d{1,2})h(\d{2})?(?![\w])/g, function (m, pre, H, M) {
+    return str.replace(/[Mm]inuit \(00h\)/g, '00h').replace(/(^|[^\w:])(\d{1,2})h(\d{2})?(?![\w])/g, function (m, pre, H, M) {
       var h = +H; if (h > 24) return m;
       return pre + f(h * 60 + (+M || 0) + d, H.length === 2);
-    }).replace(/\bminuit\b/g, function () { return f(d, false); });
+    }).replace(/\b([Mm])inuit\b/g, function () { return f(d, false); });
   }
   function hDeep(o, src) {
     if (typeof o === 'string') return hShift(o, src);
@@ -1146,7 +1148,10 @@
     var m = tzMinutes();
     return '<a class="tznote" href="#parametres">🕑 Heures affichées à l’heure de ton pays (' + tzLabel(m) + ')' + (m !== SRC_TZ ? ' · le livret officiel est à l’heure du Bénin (GMT+1)' : '') + ' ›</a>';
   }
-  function applyTz() { ['weeks', 'recap', 'annonces', 'actus', 'quiz'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); }); }
+  function applyTz() {
+    ['weeks', 'recap', 'annonces', 'actus', 'quiz'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); });
+    ALLDAYS = []; E.weeks.forEach(function (w) { w.days.forEach(function (d) { ALLDAYS.push({ d: d, w: w }); }); });
+  }
   applyTz();
     function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function isoDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
@@ -1305,7 +1310,7 @@
     setTab('menu');
     setTop('Programme ECC', 'Décembre 2026 · textes bibliques et cantiques', { back: true });
     var t = isoToday(), wk = weekOf(t);
-    var html = '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' + tzNote() +
+    var html = nextCulteHtml() + '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' + tzNote() +
       '<a class="card tile" href="#recap" style="margin-bottom:14px"><span class="ti" style="background:#E5A800">' + I.cal + '</span><span><b>Récapitulatif des jours de culte</b><small>Cultes de la semaine et dates des fêtes · 24 et 25 décembre</small></span></a>';
     E.weeks.forEach(function (w) {
       var cur = wk && wk.w === w;
@@ -1314,7 +1319,7 @@
         '<div class="ptable"><div class="pt-h"><span>Jour</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div>';
       w.days.forEach(function (d) {
         var today = d.date === t;
-        html += '<div class="pt-day' + (today ? ' today' : '') + '"><div class="pt-d"><b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getMonth() === 0 ? ' janv.' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="pt-s">' +
+        html += '<div class="pt-day' + (today ? ' today' : '') + '"><div class="pt-d">' + (today ? '<span class="todaybadge">Aujourd’hui</span>' : '') + '<b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getMonth() === 0 ? ' janv.' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="pt-s">' +
           d.s.map(function (s) { return '<div class="pt-row"><span class="pt-time">' + esc(s.h) + '</span><span>' + refLink(s.r1) + '</span><span>' + (s.r2 ? refLink(s.r2) : '<span class="muted">—</span>') + '</span></div>'; }).join('') + '</div></div>';
       });
       var hi = cur ? wk.idx % 7 : -1;
@@ -1325,6 +1330,7 @@
       '<a class="btn ghost" href="#note-new">Noter une activité dans mon agenda</a>';
     view.innerHTML = html;
     bindPickers();
+    clearInterval(liveTimer); liveTimer = setInterval(function () { var b = $('#nextCulte'); if (b) b.outerHTML = nextCulteHtml(); }, 30000);
     if (wk) setTimeout(function () { var el = $('#wk' + wk.w.n); if (el && wk.w !== E.weeks[0]) el.scrollIntoView({ block: 'start' }); }, 50);
   }
   function viewRecap() {
@@ -1373,7 +1379,8 @@
     setTop(c.title, l.title, { back: true, actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' });
     $('#sizeBtn').addEventListener('click', sizeSheet);
     var prev = l.chapters[idx - 1], next = l.chapters[idx + 1];
-    view.innerHTML = '<article class="card page prose">' + proseHtml(c.text) + '</article>' +
+    var liveC = (typeof CULTES !== 'undefined') ? CULTES.filter(function (x) { return x.oc === c.id; })[0] : null;
+    view.innerHTML = (liveC ? '<a class="card livecta" href="#culte-' + liveC.id + '"><span class="lk"><i></i>Direct</span><b>Suivre ce culte en direct</b><small>L’étape en cours selon l’heure</small></a>' : '') + '<article class="card page prose">' + proseHtml(c.text) + '</article>' +
       '<div class="hymn-nav"><button id="prevBtn"' + (prev ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prev ? esc(prev.title) : '—') + '</b></button>' +
       '<button id="nextBtn"' + (next ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (next ? esc(next.title) : '—') + '</b></button></div>';
     if (prev) $('#prevBtn').addEventListener('click', function () { location.replace('#oc-' + prev.id); });
@@ -1909,10 +1916,249 @@
     setTimeout(function () { $$('#intro .islide')[0].classList.add('on'); }, 30);
   }
 
+
+  // ================= CULTE EN DIRECT (suivi de l'ordre du culte selon l'heure) =================
+  // Heures de départ écrites à l'heure du Bénin (comme le livret), converties pour chaque pays.
+  // Durées en minutes : estimations, le fidèle peut avancer à son rythme.
+  var CULTES = [
+    { id: 'dimanche', titre: 'Culte du dimanche matin', court: 'Culte dominical', h: 10 * 60, jours: [0], oc: 'oc10', icone: '⛪', steps: [
+      ['priere', 'Signe de croix et prière à l’entrée', 'Le conducteur, en tête des fidèles : « Gloire soit au Père… ». Courte prière pendant que le Maître d’Autel attend avec l’encensoir.', 3],
+      ['procession', 'Entrée au temple', 'Procession de la cour vers l’Église avec YARA SARAH. L’encenseur et la chorale marchent devant, suivis du conducteur.', 5],
+      ['bougie', 'Encensement et allumage des bougies', 'Encensement de l’Autel, puis allumage des bougies avec MI FLO MIYON (« Allumez le feu sacré »).', 5],
+      ['chant', 'Chant à genoux', 'YAH RAMAH I YAH RAMAH (2 fois), WAMIYI OKLUNODE (1 fois).', 3],
+      ['cloche', 'Clochette : Saint, Saint, Saint', 'Trois coups de clochette, réponse : « Saint, Saint, Saint est l’Éternel des Armées ». Le conducteur dit EYIBA, les fidèles répondent « Saint ».', 2],
+      ['lecture', 'Psaume 51 puis Psaume 24 · Gloria', 'Le Psaume 24 suit immédiatement le Psaume 51. La chorale entonne ensuite le Gloria.', 6, [[19, 51, 'Psaume 51'], [19, 24, 'Psaume 24']]],
+      ['priere', 'Rémission des péchés · Notre Père', 'Prière pour la rémission des péchés, la sanctification et la repentance, puis le Notre Père.', 5],
+      ['chant', 'Chant', 'Chant entonné par la chorale ou le conducteur.', 3],
+      ['priere', 'ELIE YAH · Psaume 27, 118 ou 136', 'Tout le monde s’agenouille. Saint nom ELIE YAH (3 fois), psaume, Gloria, puis prière d’action de grâce et demande de la force du Saint-Esprit.', 7, [[19, 27, 'Ps 27'], [19, 118, 'Ps 118'], [19, 136, 'Ps 136']]],
+      ['chant', 'Chant debout', 'Chant entonné par la chorale ou le conducteur.', 3],
+      ['priere', 'JEHOVAH LASS · Psaume 72 · trois prières', 'Saint nom JEHOVAH LASS (3 fois), Psaume 72. Trois prières : un homme (force du Saint-Esprit, l’Église et le pays), une femme (prière de combat), un homme (bénédiction divine).', 10, [[19, 72, 'Psaume 72']]],
+      ['chant', 'Chant', 'Chant entonné par la chorale ou le conducteur.', 3],
+      ['priere', 'Prière silencieuse · Psaume 20', 'Prière silencieuse de toute l’assemblée, Saint nom ELIE BAMA-YABA (3 fois), Psaume 20 et courte prière.', 5, [[19, 20, 'Psaume 20']]],
+      ['chant', 'Chant · les fidèles s’asseyent', 'Après ce chant, les fidèles s’asseyent et le conducteur s’assied à l’Autel.', 3],
+      ['lecture', 'Première lecture biblique', 'Lue par un ou deux fidèles selon les langues du milieu, puis Gloria et chant.', 6, 'r1'],
+      ['lecture', 'Deuxième lecture biblique', 'Lue par un ou deux fidèles, puis Gloria et chant.', 6, 'r2'],
+      ['annonce', 'Annonces', 'Les annonces de la paroisse par le Secrétaire.', 8],
+      ['priere', 'Credo', 'Récité par le conducteur et répété par les fidèles. Courte prière du prédicateur à sa place.', 3],
+      ['predication', 'Prédication', 'Le message du jour.', 30],
+      ['priere', 'Méditation et prière sur la prédication', 'Tout le monde s’agenouille : 1 à 2 minutes de méditation, puis prière sur la prédication.', 4],
+      ['quete', 'Quête', 'Chant DONA NO WE OKLUNO ou un autre chant. Les quêteurs partent avec une bougie allumée, puis prière sur la quête.', 10],
+      ['quete', 'Dîme et autres collectes', 'Dîme hebdomadaire ou mensuelle et aide financière selon les besoins (sans bougies).', 5],
+      ['joie', 'Action de grâce', 'Les personnes qui veulent remercier l’Éternel se présentent. Prière, 7 Alléluia, prosternation, puis retour en chantant.', 10],
+      ['chant', 'Chant de clôture', 'Entonné par la chorale ou le conducteur.', 3],
+      ['priere', 'Prière de clôture · Notre Père · bénédiction', 'Prière d’une devancière, Notre Père, Gloria, puis bénédiction par le chargé spirituel ou le devancier le plus gradé.', 6],
+      ['joie', 'Alléluia 7 fois · prosternation', 'Alléluia sept fois vers les quatre points cardinaux, prosternation, puis tout le monde reste debout.', 2],
+      ['procession', 'Sortie du temple · JERI MOYAMA', 'La chorale en tête, puis le conducteur et les fidèles par ordre hiérarchique.', 4],
+      ['priere', 'Bénédiction dans la cour · dispersion', 'Courte prière et bénédiction dans la cour, Alléluia 7 fois, prière de congrégation et dispersion.', 5]
+    ] },
+    { id: 'soir', titre: 'Culte du soir', court: 'Culte du soir', h: 19 * 60, jours: [0, 3, 5], oc: 'oc11', icone: '🌙', steps: [
+      ['priere', 'Signe de croix · prière dans la cour', '« Gloire au Père… ». Prière du conducteur dans la cour, le Maître d’Autel attend à l’entrée.', 3],
+      ['procession', 'Entrée à l’Église · YARA SARA', 'Le Maître d’Autel devant avec l’encensoir, puis la chorale, le conducteur et les fidèles.', 4],
+      ['bougie', 'Encensement et allumage des bougies', 'Encensement de l’Autel et allumage avec MI FLO MIYON WIWE LON METON.', 4],
+      ['chant', 'Chant à genoux', 'YAH RAMA (2 fois), WAMI YI (1 fois).', 2],
+      ['cloche', 'Clochette · EYIBA · Psaume 51', 'Trois fois trois coups de clochette, EYIBA, Psaume 51, prière de rémission des péchés et de sanctification.', 7, [[19, 51, 'Psaume 51']]],
+      ['chant', 'Chant', 'Par la chorale ou le conducteur.', 3],
+      ['priere', 'Action de grâce et avancement de l’Église', 'Prière du conducteur.', 4],
+      ['chant', 'Chant', 'Par la chorale ou le conducteur.', 3],
+      ['priere', 'Prière d’un fidèle', 'Une personne désignée par le conducteur prie selon l’inspiration du Saint-Esprit.', 4],
+      ['chant', 'Chant', 'Par la chorale ou le conducteur.', 3],
+      ['priere', 'Prière silencieuse', 'Prière silencieuse de l’assemblée, puis courte prière du conducteur.', 4],
+      ['chant', 'Chant', 'Par la chorale ou le conducteur.', 3],
+      ['lecture', 'Lecture biblique · Gloria', 'Lecture par un fidèle, puis Gloria.', 5, 'r1'],
+      ['annonce', 'Annonces', 'Par le Secrétaire.', 5],
+      ['priere', 'Credo', 'Récité ensemble par tous les fidèles. Prière du prédicateur à sa place.', 2],
+      ['predication', 'Prédication', 'Le message du soir.', 20],
+      ['priere', 'Méditation et prière sur la prédication', 'Prière silencieuse de tous, puis prière du conducteur ou d’un devancier.', 4],
+      ['quete', 'Quête', 'Chant DONA NO WE OKLUNO ou un autre chant, puis prière sur la quête.', 7],
+      ['joie', 'Action de grâce (s’il y a lieu)', 'Pour ceux qui veulent remercier l’Éternel.', 6],
+      ['chant', 'Chant de clôture', 'Par la chorale ou le conducteur.', 3],
+      ['priere', 'Prière de clôture · Notre Père · bénédiction', 'Prière d’une devancière, Notre Père, Gloria et bénédiction.', 5],
+      ['joie', 'Alléluia 7 fois · prosternation', 'Vers les quatre points cardinaux.', 2],
+      ['procession', 'Sortie · JERI MOYAMA', 'La chorale en tête, puis le conducteur et les fidèles par hiérarchie.', 3],
+      ['priere', 'Prière finale dans la cour · dispersion', 'Bénédiction, Alléluia 7 fois, prière de congrégation et dispersion.', 4]
+    ] },
+    { id: 'matin', titre: 'Prière du matin', court: 'Prière du matin', h: 6 * 60, jours: [0, 1, 2, 3, 4, 5, 6], oc: 'oc9', icone: '🌅', steps: [
+      ['cloche', 'Clochette : Saint, Saint, Saint', 'Tous à genoux. Trois fois trois coups de clochette, réponse : « Saint, Saint, Saint est l’Éternel des Armées ».', 2],
+      ['chant', 'Chant · signe de croix', '« Gloire soit au Père, au Fils et au Saint-Esprit… »', 3],
+      ['priere', 'Rémission des péchés · Notre Père', 'Prière à genoux du conducteur, puis le Notre Père.', 5],
+      ['chant', 'Chant', '', 3],
+      ['priere', 'Action de grâce, force et santé', 'Prière d’un fidèle.', 4],
+      ['chant', 'Chant', '', 3],
+      ['priere', 'Prière silencieuse', 'Tout le monde prie en silence, puis courte prière du conducteur.', 4],
+      ['chant', 'Chant', '', 3],
+      ['priere', 'Dernière prière', 'Par la devancière la plus gradée.', 3],
+      ['priere', 'Notre Père · Gloria', '', 2],
+      ['priere', 'Bénédiction', '« Que la grâce de notre Seigneur Jésus-Christ, l’amour de Dieu le Père et la communion du Saint-Esprit soient avec nous. Amen ! » (2 Corinthiens 13:13)', 1, [[47, 13, '2 Co 13:13']]],
+      ['joie', 'Alléluia 7 fois', 'Tous debout, vers l’autel.', 1]
+    ] }
+  ];
+  var STEP_ICO = { priere: '🙏', procession: '🚶', bougie: '🕯', chant: '🎵', cloche: '🔔', lecture: '📖', annonce: '📢', predication: '🗣', quete: '💛', joie: '🙌' };
+  var liveTimer = null;
+  function nextCulteHtml() {
+    var now = Date.now(), best = null;
+    CULTES.forEach(function (c) { var st = culteState(c, now), t = st.phase === 'live' ? now - 1 : culteNext(c, now); if (t != null && (!best || t < best.t)) best = { c: c, t: t, st: st }; });
+    if (!best) return '';
+    var c = best.c, st = best.st;
+    var txt = st.phase === 'live' ? '<span class="lk"><i></i>En direct</span><b>' + esc(c.titre) + '</b><small>' + STEP_ICO[c.steps[st.step][0]] + ' ' + esc(c.steps[st.step][1]) + '</small>'
+      : '<span class="chip">Prochain culte</span><b>' + esc(c.titre) + '</b><small>' + dayLabel(best.t) + ' à ' + hm(culteStartMin(c)) + ' · dans ' + inTxt((best.t - now) / 60000) + '</small>';
+    return '<a class="card nextculte" id="nextCulte" href="#culte-' + c.id + '"><span class="nci">' + c.icone + '</span><span class="nct">' + txt + '</span>' + I.chev + '</a>';
+  }
+  function culteTotal(c) { return c.steps.reduce(function (a, s) { return a + s[3]; }, 0); }
+  function culteStartMin(c) { return c.h + tzMinutes() - SRC_TZ; }
+  function hm(min) { min = ((Math.round(min) % 1440) + 1440) % 1440; var h = Math.floor(min / 60), m = min % 60; return h + 'h' + (m ? pad(m) : ''); }
+  function dayStart(d) { var x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  // occurrence d'un culte le jour donné (Date à minuit) -> timestamp de début, ou null
+  function culteAt(c, day) { return c.jours.indexOf(day.getDay()) >= 0 ? day.getTime() + culteStartMin(c) * 60000 : null; }
+  function culteNext(c, now) {
+    now = now || Date.now();
+    var d0 = dayStart(now);
+    for (var k = -1; k < 8; k++) {
+      var d = new Date(d0); d.setDate(d.getDate() + k);
+      var t = culteAt(c, d); if (t == null) continue;
+      if (t + culteTotal(c) * 60000 > now) return t;
+    }
+    return null;
+  }
+  function culteAnchor(c) {
+    var a = load('culteAnchor', null);
+    if (a && a.id === c.id && a.at > Date.now() - 6 * 3600000) return a;
+    return null;
+  }
+  // état courant : step, fraction dans l'étape, minutes restantes…
+  function culteState(c, now) {
+    now = now || Date.now();
+    var start = culteNext(c, now), a = culteAnchor(c), total = culteTotal(c);
+    var base, from = 0, manual = false;
+    if (a) { base = a.at; from = a.step; manual = true; }
+    else base = start;
+    if (base == null) return { phase: 'none' };
+    var el = (now - base) / 60000;
+    if (!manual && el < 0) return { phase: 'before', start: start, inMin: -el, total: total };
+    var i = from, acc = 0;
+    while (i < c.steps.length && el >= acc + c.steps[i][3]) { acc += c.steps[i][3]; i++; }
+    if (i >= c.steps.length) return manual ? { phase: 'live', step: c.steps.length - 1, frac: 1, left: 0, manual: true, start: base, end: true } : { phase: 'after', start: start };
+    var done = 0; for (var k = 0; k < i; k++) done += c.steps[k][3];
+    return { phase: 'live', step: i, frac: Math.min(1, (el - acc) / c.steps[i][3]), left: Math.max(0, acc + c.steps[i][3] - el), manual: manual, start: base,
+      overall: Math.min(1, (done + (el - acc)) / total), total: total };
+  }
+  function culteSetStep(c, i) {
+    i = Math.max(0, Math.min(c.steps.length - 1, i));
+    save('culteAnchor', { id: c.id, step: i, at: Date.now() });
+  }
+  function dayLabel(t) {
+    var d = dayStart(t), today = dayStart(Date.now()), diff = Math.round((d - today) / 86400000);
+    if (diff === 0) return 'aujourd’hui'; if (diff === 1) return 'demain';
+    return ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'][d.getDay()];
+  }
+  function inTxt(min) { min = Math.round(min); if (min < 60) return min + ' min'; var h = Math.floor(min / 60), m = min % 60; return h + ' h' + (m ? ' ' + pad(m) : ''); }
+  function stepReadings(c, s) {
+    var r = s[4];
+    if (Array.isArray(r)) return r.map(function (x) { return '<a class="reflink" href="#bible-' + x[0] + '-' + x[1] + '">' + esc(x[2]) + '</a>'; }).join(' ');
+    if (r === 'r1' || r === 'r2') {
+      var lj = lectureDuJour(); if (!lj || !lj.today) return '<span class="muted">Lecture du programme ECC du jour</span>';
+      var target = culteStartMin(c), best = null, bd = 1e9;
+      lj.x.d.s.forEach(function (x) { var m = /(\d{1,2})h(\d{2})?/.exec(x.h || ''); if (!m) return; var v = (+m[1]) * 60 + (+m[2] || 0); var dd = Math.abs(v - target); if (dd < bd) { bd = dd; best = x; } });
+      best = best || lj.x.d.s[0];
+      var ref = best[r] || best.r1;
+      return ref ? refLink(ref) : '';
+    }
+    return '';
+  }
+  // carte « en direct » pour l'accueil
+  function liveNow() {
+    var now = Date.now(), best = null;
+    CULTES.forEach(function (c) {
+      var st = culteState(c, now);
+      if (st.phase === 'live' && !st.end) { if (!best || best.st.phase !== 'live') best = { c: c, st: st }; }
+      else if (st.phase === 'before' && st.inMin <= 45 && (!best || (best.st.phase === 'before' && st.inMin < best.st.inMin))) best = { c: c, st: st };
+    });
+    return best;
+  }
+  function liveCardHtml() {
+    var b = liveNow(); if (!b) return '';
+    var c = b.c, st = b.st;
+    if (st.phase === 'before') return '<a class="card livecard soon" href="#culte-' + c.id + '"><span class="lk"><i></i>Bientôt</span><b>' + esc(c.titre) + '</b><small>Commence dans ' + inTxt(st.inMin) + ' (' + hm(culteStartMin(c)) + ') · touche pour suivre</small></a>';
+    var s = c.steps[st.step];
+    return '<a class="card livecard" href="#culte-' + c.id + '"><span class="lk"><i></i>En direct</span><b>' + STEP_ICO[s[0]] + ' ' + esc(s[1]) + '</b><small>' + esc(c.titre) + ' · étape ' + (st.step + 1) + '/' + c.steps.length + '</small><span class="lbar"><span style="width:' + Math.round((st.overall || 0) * 100) + '%"></span></span></a>';
+  }
+  function refreshLiveCard() {
+    var box = $('#liveBox'); if (!box) return;
+    box.innerHTML = liveCardHtml();
+  }
+  function viewCultes() {
+    setTab('menu');
+    setTop('Culte en direct', 'Suivre l’ordre du culte à l’heure', { back: true });
+    var now = Date.now();
+    view.innerHTML = '<div class="banner">Choisis un culte : l’application suit l’ordre du culte selon l’heure et montre l’étape en cours. Tu peux aussi avancer toi-même au rythme de ta paroisse.</div>' + tzNote() +
+      '<div class="cultes">' + CULTES.map(function (c) {
+        var st = culteState(c, now), t = culteNext(c, now);
+        var status = st.phase === 'live' ? '<span class="lk"><i></i>En direct</span>' : (t ? '<span class="chip">' + dayLabel(t) + ' · ' + hm(culteStartMin(c)) + '</span>' : '');
+        return '<a class="card cultecard ' + c.id + '" href="#culte-' + c.id + '"><span class="ci">' + c.icone + '</span><span class="ct"><b>' + esc(c.titre) + '</b><small>' + c.steps.length + ' étapes · environ ' + inTxt(culteTotal(c)) + '</small>' + status + '</span>' + I.chev + '</a>';
+      }).join('') + '</div>';
+    clearInterval(liveTimer); liveTimer = setInterval(function () { if (location.hash === '#culte') viewCultes(); }, 30000);
+  }
+  function viewCulte(id) {
+    var c = CULTES.filter(function (x) { return x.id === id; })[0];
+    if (!c) { location.replace('#culte'); return; }
+    setTab('menu');
+    setTop(c.titre, 'Suivi en direct de l’ordre du culte', { back: true });
+    var firstRender = true;
+    function render() {
+      var now = Date.now(), st = culteState(c, now), next = culteNext(c, now);
+      var startMin = culteStartMin(c), total = culteTotal(c);
+      var head, cur = -1;
+      if (st.phase === 'live') {
+        cur = st.step;
+        head = '<span class="lk"><i></i>' + (st.manual ? 'En direct · à ton rythme' : 'En direct') + '</span><b>' + esc(c.titre) + '</b><small>Étape ' + (st.step + 1) + ' sur ' + c.steps.length + (st.manual ? '' : ' · ' + hm(startMin) + ' – ' + hm(startMin + total)) + '</small>' +
+          '<span class="lbar big"><span style="width:' + Math.round((st.overall || 0) * 100) + '%"></span></span>';
+      } else if (st.phase === 'before') {
+        head = '<span class="chip">Prochain culte</span><b>' + esc(c.titre) + '</b><small>' + dayLabel(st.start) + ' à ' + hm(startMin) + ' · commence dans <span class="cd">' + inTxt(st.inMin) + '</span></small>';
+      } else {
+        head = '<span class="chip">Terminé</span><b>' + esc(c.titre) + '</b><small>' + (next ? 'Prochain : ' + dayLabel(next) + ' à ' + hm(startMin) : '') + '</small>';
+      }
+      var html = '<div class="card livehead ' + st.phase + '">' + head + '</div>';
+      if (st.phase === 'live') {
+        var s = c.steps[cur], nx = c.steps[cur + 1];
+        var R = 26, C = 2 * Math.PI * R;
+        html += '<div class="card nowcard t-' + s[0] + '"><div class="nowtop"><span class="nowico">' + STEP_ICO[s[0]] + '</span>' +
+          '<svg class="pring" viewBox="0 0 64 64"><circle cx="32" cy="32" r="' + R + '" class="rbg"/><circle cx="32" cy="32" r="' + R + '" class="rfg" style="stroke-dasharray:' + C.toFixed(1) + ';stroke-dashoffset:' + (C * (1 - st.frac)).toFixed(1) + '"/></svg>' +
+          '<span class="nowmeta"><small>Maintenant · étape ' + (cur + 1) + '</small><b>' + esc(s[1]) + '</b></span></div>' +
+          (s[2] ? '<p>' + esc(s[2]) + '</p>' : '') + (s[4] ? '<div class="nowrefs">' + stepReadings(c, s) + '</div>' : '') +
+          '<small class="nowleft">' + (st.end ? 'Dernière étape' : 'Encore environ ' + inTxt(Math.max(1, st.left))) + '</small></div>';
+        if (nx) html += '<div class="card nextcard"><small>Ensuite</small><b>' + STEP_ICO[nx[0]] + ' ' + esc(nx[1]) + '</b></div>';
+        html += '<div class="livectl"><button class="btn ghost" id="lvPrev"' + (cur ? '' : ' disabled') + '>‹ Précédente</button><button class="btn primary" id="lvNext"' + (cur < c.steps.length - 1 ? '' : ' disabled') + '>Étape suivante ›</button></div>' +
+          (st.manual ? '<button class="linkbtn2" id="lvAuto">Revenir à l’horaire prévu</button>' : '');
+      } else {
+        html += '<button class="btn primary" id="lvStart">▶ Le culte commence maintenant</button><p class="muted" style="font-size:12.5px;margin:6px 2px 0">Si le culte de ta paroisse commence à une autre heure, touche ce bouton au début : le suivi partira de maintenant.</p>';
+      }
+      // déroulé
+      var acc = 0, base = st.phase === 'live' ? null : startMin;
+      html += '<h2 class="section">Déroulé du culte</h2><div class="steps">' + c.steps.map(function (s, i) {
+        var t = base != null ? hm(base + acc) : '';
+        acc += s[3];
+        var stc = cur < 0 ? '' : (i < cur ? ' done' : (i === cur ? ' now' : ''));
+        return '<button class="step' + stc + '" data-i="' + i + '" style="--i:' + i + '"><span class="sdot">' + (i < cur ? '✓' : STEP_ICO[s[0]]) + '</span><span class="stx"><b>' + esc(s[1]) + '</b><small>' + (t ? t + ' · ' : '') + '≈ ' + s[3] + ' min</small></span></button>';
+      }).join('') + '</div>' +
+        '<p class="muted" style="font-size:12.5px;margin-top:10px">Les durées sont estimées : chaque paroisse a son rythme. Touche une étape ou « Étape suivante » pour suivre le vrai déroulé.</p>' +
+        '<a class="btn ghost" href="#oc-' + c.oc + '">Lire l’ordre du culte complet</a>';
+      view.innerHTML = html;
+      $$('.step', view).forEach(function (b) { b.addEventListener('click', function () { culteSetStep(c, +b.getAttribute('data-i')); render(); }); });
+      var p = $('#lvPrev'); if (p) p.addEventListener('click', function () { culteSetStep(c, cur - 1); render(); });
+      var n = $('#lvNext'); if (n) n.addEventListener('click', function () { culteSetStep(c, cur + 1); render(); var nc = $('.nowcard'); if (nc) { nc.classList.add('flip'); } });
+      var au = $('#lvAuto'); if (au) au.addEventListener('click', function () { save('culteAnchor', null); render(); });
+      var sb = $('#lvStart'); if (sb) sb.addEventListener('click', function () { culteSetStep(c, 0); render(); });
+      firstRender = false;
+    }
+    render();
+    clearInterval(liveTimer);
+    liveTimer = setInterval(function () { if (location.hash === '#culte-' + c.id) render(); else clearInterval(liveTimer); }, 20000);
+  }
+
   // ================= ROUTEUR =================
   function route() {
     closeSheet(); closeDrawer();
     swipeHandler = null;
+    clearInterval(liveTimer);
     var hsh = (location.hash || '').replace(/^#\/?/, '');
     var m;
     document.body.classList.toggle('onboarding', !profile);
@@ -1934,6 +2180,8 @@
     else if (hsh === 'sauvegarde') viewSauvegarde();
     else if (hsh === 'conditions') viewConditions();
     else if (hsh === 'boutique') viewBoutique();
+    else if (hsh === 'culte') viewCultes();
+    else if ((m = hsh.match(/^culte-(\w+)$/))) viewCulte(m[1]);
     else if (hsh === 'tome2') viewTome2();
     else if (hsh === 'recap') viewRecap();
     else if (hsh === 'livrets') viewLivrets();
@@ -1963,8 +2211,41 @@
     animateView();
     updateBell();
   }
+  // ---------- animations : apparition au défilement ----------
+  var RV_SEL = '.card, .pt-day, .rc, .gcard, .step, h2.section, a.section, .gtable tbody tr, .hchip, .cultecard, .row, .lang-btn, .timeline > *';
+  var rvObs = null, rvQueue = [], rvFlush = null;
+  var reduceMotion = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  function rvShow(list) {
+    list.forEach(function (el, i) { el.style.transitionDelay = Math.min(i * 55, 450) + 'ms'; el.classList.add('in'); });
+  }
+  function setupReveal() {
+    if (reduceMotion || !('IntersectionObserver' in window)) return;
+    if (rvObs) rvObs.disconnect();
+    rvObs = new IntersectionObserver(function (entries) {
+      var vis = entries.filter(function (e) { return e.isIntersecting; }).map(function (e) { rvObs.unobserve(e.target); return e.target; });
+      rvQueue = rvQueue.concat(vis);
+      clearTimeout(rvFlush); rvFlush = setTimeout(function () { rvShow(rvQueue); rvQueue = []; }, 16);
+    }, { rootMargin: '0px 0px -6% 0px', threshold: 0.06 });
+    var H = window.innerHeight, n = 0, pops = [];
+    $$(RV_SEL, view).forEach(function (el) {
+      if (n > 260 || el.closest('.lyrics, .scripture, #sheet, .drawer')) return;
+      var top = el.getBoundingClientRect().top;
+      if (top > H * 0.9) { el.style.animation = 'none'; el.classList.add('rv'); rvObs.observe(el); n++; }
+      else if (el.matches('.pt-day, .hchip, .step, .gcard, .rc, .gtable tbody tr, .cultecard')) pops.push(el);
+    });
+    pops.forEach(function (el, i) { el.classList.add('pop'); el.style.animationDelay = (80 + Math.min(i * 45, 600)) + 'ms'; });
+  }
+  function countUp(root) {
+    if (reduceMotion) return;
+    $$('[data-count]', root || view).forEach(function (el) {
+      var to = +el.getAttribute('data-count'), t0 = null, dur = 900;
+      function f(t) { if (!t0) t0 = t; var p = Math.min(1, (t - t0) / dur); el.textContent = Math.round(to * (1 - Math.pow(1 - p, 3))); if (p < 1) requestAnimationFrame(f); }
+      requestAnimationFrame(f);
+    });
+  }
   function animateView() {
     view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
+    setTimeout(function () { setupReveal(); countUp(); }, 0);
   }
   window.addEventListener('hashchange', route);
   if (window.matchMedia) {
