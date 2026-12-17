@@ -4,6 +4,41 @@
 (function () {
   'use strict';
   var EN = {
+    // v0.0.10
+    'Notifications': 'Notifications', 'Annonces, actualités et rappels': 'Notices, news and reminders', 'Nouveau': 'New', 'Aucune notification': 'No notifications',
+    'Les annonces de l’Église, les fêtes à venir et tes rappels apparaîtront ici.': 'Church notices, upcoming feasts and your reminders will appear here.',
+    'Rappel': 'Reminder', 'Actualité': 'News', 'Consultés récemment': 'Recently viewed', 'Effacer l’historique': 'Clear history',
+    'Aucun cantique consulté': 'No hymns viewed yet', 'Les cantiques que tu ouvres apparaîtront ici.': 'Hymns you open will appear here.',
+    'Fêtes et annonces': 'Feasts and notices', 'Boutique': 'Shop', 'Parfums, encens, tissus…': 'Perfumes, incense, fabrics…',
+    'Articles d’église près de chez toi': 'Church items near you', 'Tout': 'All', 'Parfums': 'Perfumes', 'Encens': 'Incense', 'Tissus & soutanes': 'Fabrics & robes',
+    'Bougies': 'Candles', 'Accessoires': 'Accessories', 'Livres & recueils': 'Books & hymnals', 'Toutes les localités': 'All places', 'Commander': 'Order',
+    'La boutique ouvre bientôt': 'The shop opens soon',
+    'Parfums, encens, tissus, bougies, accessoires… Les vendeurs de chaque localité pourront présenter leurs articles ici. La commande se fera directement avec le vendeur par WhatsApp.': 'Perfumes, incense, fabrics, candles, accessories… Sellers from each area will be able to show their items here. You will order directly from the seller on WhatsApp.',
+    'Tu vends des articles d’église ?': 'Do you sell church items?', 'Envoie le nom de l’article, le prix, une photo, ta paroisse et ta ville : ton article sera ajouté à la boutique pour tous les fidèles.': 'Send the item name, price, a photo, your parish and your city: your item will be added to the shop for all members.',
+    'Devenir vendeur': 'Become a seller', 'Mon ECC met en relation : la commande, le paiement et la livraison se font avec le vendeur.': 'Mon ECC connects you: ordering, payment and delivery are arranged with the seller.',
+    '🎤 Recherche vocale': '🎤 Voice search', 'Choisis la langue dans laquelle tu vas parler, puis dis le numéro ou les mots du cantique.': 'Choose the language you will speak, then say the hymn number or words.',
+    'Eʋe, Goun et Fon ne sont pas encore reconnus par la reconnaissance vocale du téléphone : dis le numéro en français.': 'Eʋe, Goun and Fon are not yet recognised by the phone’s voice recognition: say the number in French or English.',
+    'La recherche vocale n’est pas disponible sur cet appareil.': 'Voice search is not available on this device.', 'Parle maintenant…': 'Speak now…', 'Je n’ai rien entendu. Réessaie.': 'I didn’t hear anything. Try again.',
+    'Micro indisponible ou refusé.': 'Microphone unavailable or refused.', 'Recherche vocale indisponible.': 'Voice search unavailable.',
+    'Entre ton code': 'Enter your code', 'Code oublié ?': 'Forgot code?', 'Code supprimé': 'Code removed', 'Numéro incorrect': 'Wrong number', 'Choisis un code à 4 chiffres': 'Choose a 4-digit code',
+    'Confirme le code': 'Confirm the code', 'Valider': 'Confirm', '4 chiffres': '4 digits', 'Les codes ne correspondent pas': 'The codes don’t match', 'Code activé': 'Code turned on', 'Code désactivé': 'Code turned off',
+    'Code de verrouillage': 'Lock code', 'Activé : l\'application demande ton code à l\'ouverture.': 'On: the app asks for your code when it opens.',
+    'Facultatif : protège l\'ouverture de l\'application par un code à 4 chiffres.': 'Optional: protect opening the app with a 4-digit code.', 'Changer le code': 'Change code', 'Désactiver': 'Turn off', 'Activer un code': 'Set a code',
+    'Sauvegarde': 'Backup', 'Sauvegarde et restauration': 'Backup and restore', 'Retrouver tes données sur un autre téléphone': 'Get your data back on another phone',
+    'Garder tes données en cas de changement de téléphone': 'Keep your data when you change phones', 'Comment ça marche': 'How it works', '1. Créer une copie': '1. Create a copy', 'Envoyer la copie': 'Send the copy', 'Copier': 'Copy',
+    '2. Restaurer': '2. Restore', 'Colle ici le texte de ta copie de sauvegarde.': 'Paste the text of your backup copy here.', 'Restaurer mes données': 'Restore my data',
+    'Bientôt : la sauvegarde automatique en ligne avec ton numéro de téléphone (et ton e-mail si tu le souhaites).': 'Coming soon: automatic online backup with your phone number (and your email if you wish).',
+    'Copie de sauvegarde copiée': 'Backup copy copied', 'Copie impossible : utilise « Envoyer »': 'Can’t copy: use “Send”', 'Copie de sauvegarde non reconnue': 'Backup copy not recognised', 'Copie de sauvegarde abîmée': 'Backup copy damaged',
+    'Restaurer cette sauvegarde ?': 'Restore this backup?', 'Oui, restaurer': 'Yes, restore',
+    'Conditions': 'Terms', 'Utilisation et confidentialité': 'Use and privacy', 'Conditions et confidentialité': 'Terms and privacy', 'Conditions d\'utilisation et confidentialité ›': 'Terms of use and privacy ›',
+    'L’application et son concepteur': 'The app and its designer', 'Conception et réalisation': 'Design and development', 'Graphiste · entrepreneur · agripreneur · Togo': 'Graphic designer · entrepreneur · agripreneur · Togo',
+    'Collaborateurs': 'Contributors', 'Merci': 'Thank you', 'WhatsApp': 'WhatsApp',
+    'Sonnerie du rappel': 'Reminder sound', '⏰ Sonner comme un réveil': '⏰ Ring like an alarm', '🔔 Notification simple': '🔔 Simple notification',
+    'Le téléphone sonne avec la sonnerie d\'alarme jusqu\'à ce que tu touches la notification.': 'The phone rings with the alarm tone until you tap the notification.',
+    'Les rappels qui sonnent fonctionnent dans l\'application Android.': 'Ringing reminders work in the Android app.',
+    '🛠 Cette partie sera corrigée et complétée prochainement, avec l’aide des responsables de l’Église.': '🛠 This section will be corrected and completed soon, with the help of Church leaders.',
+    'Tes favoris, ton agenda, tes réglages et ton profil sont gardés dans le téléphone. Crée une copie de sauvegarde et envoie-la où tu veux : Google Drive, WhatsApp (à toi-même), e-mail… Sur le nouveau téléphone, colle-la ici pour tout retrouver.': 'Your favourites, diary, settings and profile are kept on the phone. Create a backup copy and send it wherever you like: Google Drive, WhatsApp (to yourself), email… On the new phone, paste it here to get everything back.',
+    'Tout voir': 'See all', 'Écris le numéro de téléphone de ton inscription :': 'Type the phone number you registered with:', 'Enlever le code': 'Remove the code',
     // navigation
     'Accueil': 'Home', 'Cantiques': 'Hymns', 'Bible': 'Bible', 'Agenda': 'Diary', 'Plus': 'More', 'Menu': 'Menu',
     'Retour': 'Back', 'Fermer': 'Close', 'Enregistrer': 'Save', 'Effacer': 'Delete', 'Partager': 'Share', 'Annuler': 'Cancel',
@@ -212,7 +247,8 @@
     [/^Copié : (.+)$/, 'Copied: $1'], [/^Police : (.+)$/, 'Font: $1'], [/^Bon retour, (.+)$/, 'Welcome back, $1'],
     [/^Composer (.+)$/, 'Dial $1'], [/^Version (.+)$/, 'Version $1'], [/^(.+) · (\d+) cantiques$/, '$1 · $2 hymns'],
     [/^Mon ECC v(.+)$/, 'Mon ECC v$1'], [/^Mon ECC · v(.+)$/, 'Mon ECC · v$1'],
-    [/^(\d+) cantique(s?)$/, '$1 hymn$2']
+    [/^(\d+) cantique(s?)$/, '$1 hymn$2'], [/^Tout voir \((\d+)\) ›$/, 'See all ($1) ›'], [/^(\d+) favori\(s\), (\d+) note\(s\)\.$/, '$1 favourite(s), $2 note(s).'],
+    [/^Avec « Sonner comme un réveil », (.+)$/, function (m, r) { return 'With “Ring like an alarm”, ' + (EN['L' + r.slice(1)] || r); }]
   ];
   var SKIP = '.lyrics,.scripture,.prose,.timeline,.recap .rc small,.ptable,.wk-theme,.size-preview,.fs,.actu p,.ppf,.grades .gr,.qcard,.qopts,.momo ol li code,.syntax,.notr,input,textarea,.dv,[contenteditable]';
   function tr(t) {

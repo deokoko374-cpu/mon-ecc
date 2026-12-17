@@ -113,7 +113,7 @@
     return isFav(id);
   }
   function addRecent(id) {
-    recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 8);
+    recent = [id].concat(recent.filter(function (x) { return x !== id; })).slice(0, 30);
     save('recent', recent);
   }
   function shareText(txt, title) {
@@ -142,7 +142,8 @@
     share: '<svg viewBox="0 0 24 24"><circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/></svg>',
     chat: '<svg viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></svg>',
     user: '<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4.5 20a7.5 7.5 0 0 1 15 0"/></svg>',
-    burger: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>'
+    burger: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
+    mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>'
   };
   var THEME_ICONS = { flame: '🕯', church: '⛪', hands: '🙌', heart: '🤲', dove: '🕊', cross: '✝', shield: '🛡', leaf: '🌿', book: '📖', cup: '🍷', palm: '🌴', sun: '🌅', clock: '⏳', moon: '🌙', globe: '🌍', music: '🎵', pray: '🙏' };
 
@@ -194,12 +195,16 @@
       '<section class="hero"><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
-      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button></label></section>' +
+      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
       bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') q.blur(); });
+    $('#qmic').addEventListener('click', function (e) {
+      e.preventDefault();
+      voiceSearch(function (t) { var v = spokenToQuery(t); var qq = $('#q'); if (!qq) return; qq.value = v; lastQuery = v; $('#qclear').hidden = !v; renderResults(); });
+    });
     renderResults();
     startBanner();
   }
@@ -306,12 +311,13 @@
       tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c : 'Eʋe, Français, English, Yoruba') +
       tile('#programme', '#E5A800', I.church, 'Programme', 'Fêtes et programme ECC') +
       tile('#agenda', '#6A2FD8', I.cal, 'Agenda', notes.length ? notes.length + ' note' + (notes.length > 1 ? 's' : '') : 'Notes et rappels') +
-      tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') + '</div>' +
-      '<h2 class="section">Découvrir</h2>' + miniTiles();
+      tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') +
+      tile('#boutique', '#E11D48', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>', 'Boutique', 'Parfums, encens, tissus…') + '</div>' +
+      '<h2 class="section">Découvrir</h2>' + decouvrirHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
-    if (rec.length) html += '<h2 class="section">Consultés récemment</h2><div class="card list">' + rec.slice(0, 5).map(function (h) { return row(h); }).join('') + '</div>';
+    if (rec.length) html += '<a class="section seclink" href="#recents">Consultés récemment <span>Tout voir (' + rec.length + ') ›</span></a><div class="card list compact">' + rec.slice(0, 3).map(function (h) { return row(h); }).join('') + '</div>';
     return html;
   }
 
@@ -488,10 +494,18 @@
     return { b: n, c: m[2] ? parseInt(m[2], 10) : null, v: m[3] ? parseInt(m[3], 10) : null };
   }
   function bibleSearchBox() {
-    return '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="bq" type="search" autocomplete="off" placeholder="Ex. Jean 3:16, John 3:16, Psaumes 23"></label>';
+    return '<label class="searchbox card" style="margin-bottom:14px;box-shadow:none">' + I.search + '<input id="bq" type="search" autocomplete="off" placeholder="Ex. Jean 3:16, John 3:16, Psaumes 23"><button class="mic" id="bmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label>';
   }
   function bindBibleSearch() {
     var bq = $('#bq'); if (!bq) return;
+    var bm = $('#bmic');
+    if (bm) bm.addEventListener('click', function (e) {
+      e.preventDefault();
+      voiceSearch(function (t) {
+        var v = t.replace(/\bchapitre\b|\bchapter\b/gi, ' ').replace(/\bverset\b|\bverse\b/gi, ':').replace(/\s+:\s+/g, ':').trim();
+        bq.value = v; bq.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
+      });
+    });
     bq.addEventListener('keydown', function (e) {
       if (e.key !== 'Enter') return;
       var r = parseRef(bq.value);
@@ -654,7 +668,8 @@
       NATIVE.cancel(n.nid);
       var r = remindAt(n);
       if (r != null && r > Date.now()) {
-        NATIVE.schedule(n.nid, String(r), n.title || 'Rappel', (fmtDate(n) + (n.body ? ' — ' + n.body : '')).slice(0, 180));
+        var fn = (n.ring !== 'notif' && NATIVE.scheduleAlarm) ? 'scheduleAlarm' : 'schedule';
+        NATIVE[fn](n.nid, String(r), (n.ring !== 'notif' ? '⏰ ' : '') + (n.title || 'Rappel'), (fmtDate(n) + (n.body ? ' — ' + n.body : '')).slice(0, 180));
         return true;
       }
     } catch (e) {}
@@ -692,18 +707,22 @@
       '<div class="two"><div><label for="nd">Date</label><input id="nd" type="date" value="' + esc(n.date) + '"></div>' +
       '<div><label for="nh">Heure</label><input id="nh" type="time" value="' + esc(n.time) + '"></div></div>' +
       '<label for="nr">Rappel</label><select id="nr">' + RAPPELS.map(function (r) { return '<option value="' + r[0] + '"' + (String(n.remind) === r[0] ? ' selected' : '') + '>' + r[1] + '</option>'; }).join('') + '</select>' +
-      '<div class="hint">' + (NATIVE && NATIVE.schedule ? 'Une notification s\'affichera sur ton téléphone au moment du rappel.' : 'Les notifications de rappel fonctionnent dans l\'application Android.') + '</div>' +
+      '<label>Sonnerie du rappel</label><div class="cats" id="ring"><button type="button" data-r="alarm" class="' + (n.ring !== 'notif' ? 'on' : '') + '">⏰ Sonner comme un réveil</button><button type="button" data-r="notif" class="' + (n.ring === 'notif' ? 'on' : '') + '">🔔 Notification simple</button></div>' +
+      '<div class="hint">' + (NATIVE && NATIVE.scheduleAlarm ? 'Avec « Sonner comme un réveil », le téléphone sonne avec la sonnerie d\'alarme jusqu\'à ce que tu touches la notification.' : (NATIVE && NATIVE.schedule ? 'Une notification s\'affichera sur ton téléphone au moment du rappel.' : 'Les rappels qui sonnent fonctionnent dans l\'application Android.')) + '</div>' +
       '<div class="stack" style="margin-top:18px"><button class="btn primary" type="submit">Enregistrer</button>' +
       (isNew ? '' : '<button class="btn danger" type="button" id="delNote">Supprimer la note</button>') + '</div></form>';
-    var cat = n.cat;
-    $$('.cats button', view).forEach(function (b) {
-      b.addEventListener('click', function () { cat = b.getAttribute('data-c'); $$('.cats button', view).forEach(function (x) { x.classList.toggle('on', x === b); }); });
+    var cat = n.cat, ring = n.ring || 'alarm';
+    $$('.cats button[data-c]', view).forEach(function (b) {
+      b.addEventListener('click', function () { cat = b.getAttribute('data-c'); $$('.cats button[data-c]', view).forEach(function (x) { x.classList.toggle('on', x === b); }); });
+    });
+    $$('#ring button', view).forEach(function (b) {
+      b.addEventListener('click', function () { ring = b.getAttribute('data-r'); $$('#ring button', view).forEach(function (x) { x.classList.toggle('on', x === b); }); });
     });
     $('#nf').addEventListener('submit', function (e) {
       e.preventDefault();
       var title = $('#nt').value.trim(), body = $('#nb').value.trim();
       if (!title && !body) { toast('Écris au moins un titre ou une note'); return; }
-      n.title = title; n.body = body; n.date = $('#nd').value; n.time = $('#nh').value; n.remind = $('#nr').value; n.cat = cat; n.updated = Date.now();
+      n.title = title; n.body = body; n.date = $('#nd').value; n.time = $('#nh').value; n.remind = $('#nr').value; n.cat = cat; n.ring = ring; n.updated = Date.now();
       if (isNew) { notes.push(n); save('nidSeq', n.nid); }
       save('notes', notes);
       var sched = scheduleNative(n);
@@ -794,7 +813,15 @@
       '<li><b>Bible</b> — Louis Segond 1910, Ancien et Nouveau Testament (domaine public).</li>' +
       '<li><b>Yoruba</b> et <b>English</b> — CCC Hymn : ' + BOOK.yo.length + ' et ' + BOOK.en.length + ' cantiques.</li></ul>' +
       '<p class="muted" style="font-size:13.5px">Eʋe et Goun suivent la numérotation Goun ; Yoruba et English suivent la numérotation Yoruba. Quand un cantique français indique sa référence Goun ou Yoruba, l\'application relie les versions.</p>' +
-      '<h3>Conception</h3><p>Déo Egno-N\'tor</p></div>';
+      '</div>' +
+      '<div class="card page designer" style="margin-top:12px"><h3>Conception et réalisation</h3>' +
+      '<div class="dhead"><span class="dav">DE</span><div><b>Déo Egno-N\'tor</b><small>Graphiste · entrepreneur · agripreneur · Togo</small></div></div>' +
+      '<p>Graphiste indépendant, Déo crée des identités visuelles, des logos, des affiches et des emballages (étiquettes de produits cosmétiques et agroalimentaires). Il accompagne aussi les marques sur les réseaux sociaux.</p>' +
+      '<p>Il a imaginé Mon ECC pour que chaque fidèle de l\'Église du Christianisme Céleste ait les cantiques, la Bible et la vie de l\'Église dans sa poche, dans sa langue.</p>' +
+      '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
+      '<h3>Collaborateurs</h3><p class="muted">Les noms des personnes qui participent au projet (saisie des cantiques, relecture, traduction) seront ajoutés ici.</p>' +
+      '<h3>Merci</h3><p class="muted">À l\'Église du Christianisme Céleste, au Siège de Porto-Novo et à tous les chorales et fidèles qui font vivre ces cantiques.</p>' +
+      '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>';
   }
 
   function viewAide() {
@@ -838,6 +865,9 @@
       seg('theme', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']], settings.theme) + '</div>' +
       (nstat ? '<div class="card setting"><b>Notifications</b><small>' + (nstat === 'granted' ? 'Autorisées : tes rappels s\'afficheront.' : 'Pas encore autorisées : les rappels ne pourront pas s\'afficher.') + '</small>' +
         (nstat === 'granted' ? '' : '<button class="btn primary" id="askNotif">Autoriser les notifications</button>') + '</div>' : '') +
+      '<div class="card setting"><b>Code de verrouillage</b><small>' + (lockOn() ? 'Activé : l\'application demande ton code à l\'ouverture.' : 'Facultatif : protège l\'ouverture de l\'application par un code à 4 chiffres.') + '</small>' +
+      (lockOn() ? '<div class="two-btn"><button class="btn ghost" id="pinChange">Changer le code</button><button class="btn ghost" id="pinOff">Désactiver</button></div>' : '<button class="btn primary" id="pinSet">Activer un code</button>') + '</div>' +
+      '<a class="card tile setrow" href="#sauvegarde"><span class="ti c-teal"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span><b>Sauvegarde et restauration</b><small>Retrouver tes données sur un autre téléphone</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Données</b><small>' + favs.length + ' favori(s) et ' + notes.length + ' note(s) enregistrés sur ce téléphone.</small>' +
       '<button class="btn ghost" id="clearFav">Effacer les favoris</button></div>';
     $$('[data-set] button', view).forEach(function (b) {
@@ -851,6 +881,9 @@
     $$('#uilang button', view).forEach(function (b) {
       b.addEventListener('click', function () { setUiLang(b.getAttribute('data-ui')); viewParametres(); });
     });
+    var ps = $('#pinSet'); if (ps) ps.addEventListener('click', pinSheet);
+    var pc = $('#pinChange'); if (pc) pc.addEventListener('click', pinSheet);
+    var po = $('#pinOff'); if (po) po.addEventListener('click', function () { save('pin', null); toast('Code désactivé'); viewParametres(); });
     var an = $('#askNotif');
     if (an) an.addEventListener('click', function () { try { NATIVE.requestNotif(); } catch (e) {} setTimeout(viewParametres, 1500); });
     $('#clearFav').addEventListener('click', function () {
@@ -1157,9 +1190,10 @@
     return E.annonces.filter(function (a) { return a.from <= t && t <= a.to; });
   }
   function bannerHtml() {
-    var list = annoncesActives();
+    var list = allAnnonces();
     if (!list.length) list = [{ t: 'Programme de l’année ECC', d: 'Lectures bibliques et cantiques de chaque culte.', go: '#programme-ecc' }];
     return '<div class="annonces" id="annonces">' + list.map(function (a, i) {
+      if (a.img) return '<a class="annonce poster' + (i === 0 ? ' on' : '') + '" href="' + esc(a.go || '#notifications') + '"' + (/^https?:/.test(a.go || '') ? ' target="_blank" rel="noopener"' : '') + '><img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="var p=this.parentNode;p.classList.remove(\'poster\');this.outerHTML=\'<span class=ak>Annonce</span><b>' + esc(a.t).replace(/'/g, '&#39;') + '</b>\'"></a>';
       return '<a class="annonce' + (i === 0 ? ' on' : '') + '" href="' + a.go + '"><span class="ak">Annonce</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
     }).join('') + (list.length > 1 ? '<div class="adots">' + list.map(function (a, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
   }
@@ -1179,8 +1213,7 @@
   var MINI = [
     ['#livrets', '📜', 'Livrets', '#7C3AED'],
     ['#histoire', '🏛', 'Historique', '#0EA5A0'], ['#ppf', '✝', 'Le PPF', '#4B2FD6'],
-    ['#grades', '🎖', 'Grades', '#E5A800'], ['#galerie', '🖼', 'Galerie', '#E11D48'],
-    ['#actualites', '📣', 'Actualités', '#F97316'], ['#quiz', '❓', 'Quiz', '#16A34A']
+    ['#grades', '🎖', 'Grades', '#E5A800'], ['#galerie', '🖼', 'Galerie', '#E11D48']
   ];
   function miniTiles() {
     return '<div class="minitiles">' + MINI.map(function (m) {
@@ -1336,7 +1369,7 @@
   function viewDecouvrir() {
     setTab('menu');
     setTop('Découvrir l’ECC', 'Histoire, PPF, grades, quiz…', { back: true });
-    view.innerHTML = miniTiles();
+    view.innerHTML = decouvrirHtml();
   }
   function storyHtml(blocks) { return blocks.map(function (b) { return '<h3>' + esc(b[0]) + '</h3><p>' + esc(b[1]) + '</p>'; }).join(''); }
   function viewHistoire() {
@@ -1364,7 +1397,8 @@
         }).join('') + '</div>';
       }).join('') +
       '<div class="card page" style="margin-top:14px"><h3>Les femmes</h3><p>' + esc(G.women) + '</p></div>' +
-      '<p class="muted" style="font-size:12.5px;margin-top:10px">Source : Ordre du culte, Siège de Porto-Novo (entrée et sortie du temple).</p>';
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">Source : Ordre du culte, Siège de Porto-Novo (entrée et sortie du temple).</p>' +
+      '<div class="banner warn" style="margin-top:10px">🛠 Cette partie sera corrigée et complétée prochainement, avec l’aide des responsables de l’Église.</div>';
   }
   function viewGalerie() {
     setTab('menu');
@@ -1375,7 +1409,7 @@
     setTab('menu');
     setTop('Actualités', 'Vie de l’Église et des paroisses', { back: true });
     var t = isoToday();
-    var list = E.actus.slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var list = allActus().slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
     view.innerHTML = list.map(function (a) {
       var past = a.date < t, today = a.date === t;
       return '<div class="card actu' + (past ? ' past' : '') + '"><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p></div></div>';
@@ -1422,14 +1456,252 @@
     show();
   }
 
+  // ================= v0.0.10 : CONTENU EN LIGNE, NOTIFICATIONS, RÉCENTS, VOIX, VERROU, SAUVEGARDE, BOUTIQUE =================
+  var REMOTE_BASE = 'https://deokoko374-cpu.github.io/mon-ecc/';
+  var REMOTE = load('remote', null);
+  function remoteUrl(p) { return !p ? '' : (/^https?:/.test(p) ? p : REMOTE_BASE + p.replace(/^\//, '')); }
+  function fetchRemote() {
+    if (!window.fetch || (navigator.onLine === false)) return;
+    var done = false, ctl = window.AbortController ? new AbortController() : null;
+    setTimeout(function () { if (!done && ctl) ctl.abort(); }, 8000);
+    fetch(REMOTE_BASE + 'contenu.json?t=' + Date.now(), { cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (j) {
+        done = true; if (!j) return;
+        REMOTE = j; save('remote', j); save('remoteAt', Date.now());
+        updateBell();
+        var h = location.hash.replace('#', '');
+        if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } }
+        if (h === 'boutique' || h === 'notifications' || h === 'actualites') route();
+      }).catch(function () { done = true; });
+  }
+  function inDates(a, t) { return (!a.from || a.from <= t) && (!a.to || t <= a.to); }
+  function allAnnonces() {
+    var t = isoToday();
+    var rem = (REMOTE && REMOTE.annonces) || [];
+    var aff = ((REMOTE && REMOTE.affiches) || []).map(function (x) { return { id: x.id, from: x.from, to: x.to, t: x.titre || '', d: x.texte || '', go: x.lien || '', img: x.img }; });
+    return aff.concat(rem).concat(E.annonces).filter(function (a) { return inDates(a, t); });
+  }
+  function allActus() { return ((REMOTE && REMOTE.actus) || []).concat(E.actus); }
+
+  // ---------- notifications (cloche) ----------
+  var seenN = load('seenN', []);
+  function notifList() {
+    var t = isoToday(), out = [];
+    allAnnonces().forEach(function (a) { out.push({ id: 'a:' + (a.id || a.t), k: 'Annonce', t: a.t, d: a.d, go: a.go || '#accueil', img: a.img }); });
+    var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
+    allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Actualité', t: x.t, d: x.d, go: '#actualites', date: x.date }); });
+    var soon = Date.now() + 3 * 86400000;
+    notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
+    return out;
+  }
+  function updateBell() {
+    var b = $('#notifBadge'); if (!b) return;
+    var c = notifList().filter(function (x) { return seenN.indexOf(x.id) < 0; }).length;
+    b.textContent = c > 9 ? '9+' : String(c); b.hidden = !c;
+  }
+  function viewNotifications() {
+    setTab('home');
+    setTop('Notifications', 'Annonces, actualités et rappels', { back: true });
+    var list = notifList();
+    view.innerHTML = list.length ? list.map(function (x) {
+      var isNew = seenN.indexOf(x.id) < 0;
+      return '<a class="card notif' + (isNew ? ' new' : '') + '" href="' + x.go + '">' + (x.img ? '<img src="' + esc(remoteUrl(x.img)) + '" alt="">' : '') +
+        '<div><span class="chip">' + esc(x.k) + '</span>' + (isNew ? ' <span class="chip hot">Nouveau</span>' : '') + '<b>' + esc(x.t) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</div></a>';
+    }).join('') : '<div class="empty"><div class="ico">🔔</div><b>Aucune notification</b>Les annonces de l’Église, les fêtes à venir et tes rappels apparaîtront ici.</div>';
+    seenN = list.map(function (x) { return x.id; }); save('seenN', seenN); updateBell();
+  }
+
+  // ---------- consultés récemment ----------
+  function viewRecents() {
+    setTab('themes');
+    setTop('Consultés récemment', recent.length + ' cantique' + (recent.length > 1 ? 's' : ''), { back: true });
+    var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
+    view.innerHTML = rec.length ? '<div class="card list">' + rec.map(function (h) { return row(h); }).join('') + '</div><button class="btn ghost" id="clrRec" style="margin-top:12px">Effacer l’historique</button>'
+      : '<div class="empty"><div class="ico">🕘</div><b>Aucun cantique consulté</b>Les cantiques que tu ouvres apparaîtront ici.</div>';
+    var c = $('#clrRec'); if (c) c.addEventListener('click', function () { recent = []; save('recent', recent); viewRecents(); });
+  }
+
+  // ---------- découvrir ----------
+  function decouvrirHtml() {
+    return '<div class="disc2">' +
+      '<a class="bigcard disc g-quiz" href="#quiz"><span class="dico">❓</span><b>Quiz</b><small>Teste tes connaissances</small></a>' +
+      '<a class="bigcard disc g-news" href="#actualites"><span class="dico">📣</span><b>Actualités</b><small>Fêtes et annonces</small></a></div>' + miniTiles();
+  }
+
+  // ---------- recherche vocale ----------
+  var VOICE_LANGS = [['fr-FR', 'Français'], ['en-US', 'English'], ['yo-NG', 'Yoruba']];
+  var NUMW = { zero: 0, un: 1, une: 1, deux: 2, trois: 3, quatre: 4, cinq: 5, six: 6, sept: 7, huit: 8, neuf: 9, dix: 10, onze: 11, douze: 12, treize: 13, quatorze: 14, quinze: 15, seize: 16, vingt: 20, trente: 30, quarante: 40, cinquante: 50, soixante: 60, cent: 100, cents: 100,
+    one: 1, two: 2, three: 3, four: 4, five: 5, seven: 7, eight: 8, nine: 9, ten: 10, eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15, sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19, twenty: 20, thirty: 30, forty: 40, fifty: 50, sixty: 60, seventy: 70, eighty: 80, ninety: 90, hundred: 100, quatrevingt: 80 };
+  function spokenToQuery(s) {
+    var f = fold(s).replace(/[-]/g, ' ').replace(/quatre vingts?/g, 'quatrevingt').replace(/\b(cantique|numero|number|hymn|le|la|n|no|et|and)\b/g, ' ').trim();
+    var digits = f.match(/\d{1,3}/);
+    if (digits && f.replace(/\d+/g, '').trim().length < 3) return digits[0];
+    var words = f.split(/\s+/), total = 0, cur = 0, any = false, ok = true;
+    words.forEach(function (w) {
+      if (!w) return;
+      if (NUMW.hasOwnProperty(w)) { any = true; var v = NUMW[w]; if (v === 100) cur = (cur || 1) * 100; else cur += v; }
+      else ok = false;
+    });
+    if (any && ok) { total += cur; if (total > 0 && total < 1000) return String(total); }
+    return s.trim();
+  }
+  var voiceCb = null;
+  window.MonEccVoice = function (text) {
+    var cb = voiceCb; voiceCb = null;
+    if (!text) { toast('Je n’ai rien entendu. Réessaie.'); return; }
+    if (cb) cb(text);
+  };
+  function voiceSearch(onText) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!(NATIVE && NATIVE.listen) && !SR) { toast('La recherche vocale n’est pas disponible sur cet appareil.'); return; }
+    openSheet('<b style="font-size:17px">🎤 Recherche vocale</b><p class="muted" style="margin:6px 0 12px;font-size:13.5px">Choisis la langue dans laquelle tu vas parler, puis dis le numéro ou les mots du cantique.</p><div class="stack">' +
+      VOICE_LANGS.map(function (l) { return '<button class="themeopt" data-vl="' + l[0] + '"><b>' + l[1] + '</b></button>'; }).join('') +
+      '</div><p class="muted" style="font-size:12.5px;margin-top:10px">Eʋe, Goun et Fon ne sont pas encore reconnus par la reconnaissance vocale du téléphone : dis le numéro en français.</p><button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
+    $$('#sheetBody [data-vl]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var lg = b.getAttribute('data-vl'); closeSheet();
+        voiceCb = onText;
+        if (NATIVE && NATIVE.listen) { try { NATIVE.listen(lg); } catch (e) { toast('Recherche vocale indisponible.'); } return; }
+        try {
+          var r = new SR(); r.lang = lg; r.interimResults = false; r.maxAlternatives = 1;
+          r.onresult = function (ev) { window.MonEccVoice(ev.results[0][0].transcript); };
+          r.onerror = function () { voiceCb = null; toast('Micro indisponible ou refusé.'); };
+          r.start(); toast('Parle maintenant…');
+        } catch (e) { toast('Recherche vocale indisponible.'); }
+      });
+    });
+  }
+
+  // ---------- verrouillage par code ----------
+  function hashPin(p) { var h = 5381, s = 'monecc|' + p; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return String(h); }
+  function lockOn() { return !!load('pin', null); }
+  function showLock() {
+    var el = document.createElement('div'); el.id = 'lock';
+    el.innerHTML = '<div class="lock-box"><img src="logo.png" alt=""><b>Mon ECC</b><small>Entre ton code</small><div class="pinbox"><i></i><i></i><i></i><i></i></div><div class="pad">' +
+      [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return '<button ' + (k === '' ? 'disabled' : 'data-k="' + k + '"') + '>' + k + '</button>'; }).join('') +
+      '</div><button class="linkbtn" id="pinForgot">Code oublié ?</button><div id="pinRec" hidden><small>Écris le numéro de téléphone de ton inscription :</small><input id="pinTel" type="tel" inputmode="tel"><button class="btn primary" id="pinTelOk">Enlever le code</button></div></div>';
+    document.body.appendChild(el);
+    var val = '';
+    function paint() { $$('.pinbox i', el).forEach(function (d, i) { d.classList.toggle('on', i < val.length); }); }
+    $$('.pad [data-k]', el).forEach(function (b) {
+      b.addEventListener('click', function () {
+        var k = b.getAttribute('data-k');
+        if (k === '⌫') val = val.slice(0, -1); else if (val.length < 4) val += k;
+        paint();
+        if (val.length === 4) {
+          if (hashPin(val) === load('pin', null)) { el.classList.add('out'); setTimeout(function () { el.remove(); }, 300); }
+          else { el.querySelector('.pinbox').classList.add('shake'); setTimeout(function () { val = ''; paint(); el.querySelector('.pinbox').classList.remove('shake'); }, 450); }
+        }
+      });
+    });
+    $('#pinForgot', el).addEventListener('click', function () { $('#pinRec', el).hidden = false; $('#pinForgot', el).hidden = true; });
+    $('#pinTelOk', el).addEventListener('click', function () {
+      var t = $('#pinTel', el).value.replace(/\D/g, ''), mine = String((profile && profile.tel) || '').replace(/\D/g, '');
+      if (t && mine && (t === mine || t.slice(-8) === mine.slice(-8))) { save('pin', null); el.remove(); toast('Code supprimé'); }
+      else toast('Numéro incorrect');
+    });
+  }
+  function pinSheet() {
+    var step = 1, first = '';
+    function render() {
+      openSheet('<b style="font-size:17px">' + (step === 1 ? 'Choisis un code à 4 chiffres' : 'Confirme le code') + '</b><input id="pinIn" type="password" inputmode="numeric" maxlength="4" pattern="[0-9]*" class="pininput" autocomplete="off"><button class="btn primary" id="pinOk">Valider</button><button class="btn ghost" data-close style="margin-top:8px">Annuler</button>');
+      var i = $('#pinIn'); setTimeout(function () { i.focus(); }, 50);
+      $('#pinOk').addEventListener('click', function () {
+        var v = i.value.replace(/\D/g, '');
+        if (v.length !== 4) { toast('4 chiffres'); return; }
+        if (step === 1) { first = v; step = 2; render(); return; }
+        if (v !== first) { toast('Les codes ne correspondent pas'); step = 1; render(); return; }
+        save('pin', hashPin(v)); closeSheet(); toast('Code activé'); viewParametres();
+      });
+    }
+    render();
+  }
+
+  // ---------- sauvegarde ----------
+  function b64e(s) { return btoa(unescape(encodeURIComponent(s))); }
+  function b64d(s) { return decodeURIComponent(escape(atob(s))); }
+  function viewSauvegarde() {
+    setTab('menu');
+    setTop('Sauvegarde', 'Garder tes données en cas de changement de téléphone', { back: true });
+    view.innerHTML = '<div class="card page"><h3>Comment ça marche</h3><p>Tes favoris, ton agenda, tes réglages et ton profil sont gardés dans le téléphone. Crée une copie de sauvegarde et envoie-la où tu veux : Google Drive, WhatsApp (à toi-même), e-mail… Sur le nouveau téléphone, colle-la ici pour tout retrouver.</p></div>' +
+      '<div class="card setting"><b>1. Créer une copie</b><small>' + favs.length + ' favori(s), ' + notes.length + ' note(s).</small><div class="two-btn"><button class="btn primary" id="bkShare">Envoyer la copie</button><button class="btn ghost" id="bkCopy">Copier</button></div></div>' +
+      '<div class="card setting"><b>2. Restaurer</b><small>Colle ici le texte de ta copie de sauvegarde.</small><textarea id="bkIn" class="bkarea" placeholder="MONECC1:…"></textarea><button class="btn primary" id="bkRestore">Restaurer mes données</button></div>' +
+      '<p class="muted" style="font-size:12.5px">Bientôt : la sauvegarde automatique en ligne avec ton numéro de téléphone (et ton e-mail si tu le souhaites).</p>';
+    function code() { return 'MONECC1:' + b64e(JSON.stringify({ v: 1, at: Date.now(), profile: profile, favs: favs, notes: notes, settings: settings, lastRead: lastRead, recent: recent })); }
+    $('#bkShare').addEventListener('click', function () { shareText(code(), 'Sauvegarde Mon ECC'); });
+    $('#bkCopy').addEventListener('click', function () { var c = code(); try { navigator.clipboard.writeText(c).then(function () { toast('Copie de sauvegarde copiée'); }, function () { toast('Copie impossible : utilise « Envoyer »'); }); } catch (e) { toast('Copie impossible : utilise « Envoyer »'); } });
+    $('#bkRestore').addEventListener('click', function () {
+      var t = $('#bkIn').value.trim(), m = t.match(/MONECC1:([A-Za-z0-9+/=]+)/);
+      if (!m) { toast('Copie de sauvegarde non reconnue'); return; }
+      try {
+        var d = JSON.parse(b64d(m[1]));
+        openSheet('<b style="font-size:17px">Restaurer cette sauvegarde ?</b><p class="muted">' + (d.favs || []).length + ' favori(s) et ' + (d.notes || []).length + ' note(s). Les données actuelles de ce téléphone seront remplacées.</p><div class="stack"><button class="btn primary" id="okRest">Oui, restaurer</button><button class="btn ghost" data-close>Annuler</button></div>');
+        $('#okRest').addEventListener('click', function () {
+          if (d.profile) { profile = d.profile; save('profile', profile); }
+          favs = d.favs || []; save('favs', favs); notes = d.notes || []; save('notes', notes);
+          if (d.settings) { settings = d.settings; save('settings', settings); applySettings(); }
+          if (d.lastRead) { lastRead = d.lastRead; save('lastRead', lastRead); }
+          if (d.recent) { recent = d.recent; save('recent', recent); }
+          resyncReminders(); closeSheet(); toast('Tes données ont été récupérées'); location.hash = '#accueil';
+        });
+      } catch (e) { toast('Copie de sauvegarde abîmée'); }
+    });
+  }
+
+  // ---------- conditions ----------
+  function viewConditions() {
+    setTab('menu');
+    setTop('Conditions et confidentialité', 'Mon ECC', { back: true });
+    view.innerHTML = '<div class="card page">' +
+      '<h3>Utilisation</h3><p>Mon ECC est gratuite. Elle est faite pour la prière, le chant et la vie de l’Église du Christianisme Céleste. Merci de l’utiliser avec respect et de ne pas copier ses contenus pour les revendre.</p>' +
+      '<h3>Tes données</h3><p>Ton profil, tes favoris et ton agenda restent dans ton téléphone. Rien n’est vendu ni partagé avec des publicitaires. Si la sauvegarde en ligne est activée plus tard, seules les informations nécessaires seront envoyées, et tu pourras demander leur suppression.</p>' +
+      '<h3>Code de verrouillage</h3><p>Le code est facultatif. Il protège l’ouverture de l’application sur ce téléphone.</p>' +
+      '<h3>Boutique</h3><p>Les articles de la boutique sont proposés par les vendeurs eux-mêmes. La commande et le paiement se font directement avec le vendeur. Mon ECC met seulement en relation.</p>' +
+      '<h3>Contenus</h3><p>Les cantiques et les livrets appartiennent à l’Église du Christianisme Céleste et à leurs éditeurs. Les Bibles sont utilisées selon leur licence (indiquée sous chaque chapitre).</p>' +
+      '<h3>Contact</h3><p>Pour une question, une correction ou une demande de suppression : WhatsApp +228 98 95 69 54.</p></div>';
+  }
+
+  // ---------- boutique ----------
+  var SHOP_CATS = [['parfums', 'Parfums', '🌸'], ['encens', 'Encens', '🕯'], ['tissus', 'Tissus & soutanes', '🧵'], ['bougies', 'Bougies', '🕯'], ['accessoires', 'Accessoires', '📿'], ['livres', 'Livres & recueils', '📖']];
+  var shopCat = 'tout', shopVille = 'tout';
+  function viewBoutique() {
+    setTab('menu');
+    setTop('Boutique', 'Articles d’église près de chez toi', { back: true });
+    var S = (REMOTE && REMOTE.boutique) || { produits: [] };
+    var prods = (S.produits || []).filter(function (p) { return !p.masque; });
+    var villes = []; prods.forEach(function (p) { if (p.ville && villes.indexOf(p.ville) < 0) villes.push(p.ville); });
+    var list = prods.filter(function (p) { return (shopCat === 'tout' || p.cat === shopCat) && (shopVille === 'tout' || p.ville === shopVille); });
+    var html = '<div class="shopcats"><button data-c="tout" class="' + (shopCat === 'tout' ? 'on' : '') + '">Tout</button>' + SHOP_CATS.map(function (c) { return '<button data-c="' + c[0] + '" class="' + (shopCat === c[0] ? 'on' : '') + '">' + c[2] + ' ' + c[1] + '</button>'; }).join('') + '</div>';
+    if (villes.length > 1) html += '<select id="shopVille" class="shopville"><option value="tout">Toutes les localités</option>' + villes.map(function (v) { return '<option' + (shopVille === v ? ' selected' : '') + '>' + esc(v) + '</option>'; }).join('') + '</select>';
+    if (list.length) {
+      html += '<div class="shopgrid">' + list.map(function (p) {
+        var msg = encodeURIComponent('Bonjour, je vous contacte depuis Mon ECC pour l’article « ' + p.nom + ' »' + (p.prix ? ' (' + p.prix + ')' : '') + '.');
+        var tel = String(p.whatsapp || '').replace(/\D/g, '');
+        return '<div class="card prod">' + (p.photo ? '<img src="' + esc(remoteUrl(p.photo)) + '" alt="" loading="lazy">' : '<div class="noimg">' + ((SHOP_CATS.filter(function (c) { return c[0] === p.cat; })[0] || [0, 0, '🛍'])[2]) + '</div>') +
+          '<b>' + esc(p.nom) + '</b><span class="price">' + esc(p.prix || '') + '</span><small>' + esc(p.vendeur || '') + (p.ville ? ' · ' + esc(p.ville) : '') + '</small>' +
+          (tel ? '<a class="btn primary sm" href="https://wa.me/' + tel + '?text=' + msg + '" target="_blank" rel="noopener">Commander</a>' : '') + '</div>';
+      }).join('') + '</div>';
+    } else {
+      html += '<div class="empty"><div class="ico">🛍</div><b>La boutique ouvre bientôt</b>Parfums, encens, tissus, bougies, accessoires… Les vendeurs de chaque localité pourront présenter leurs articles ici. La commande se fera directement avec le vendeur par WhatsApp.</div>';
+    }
+    html += '<div class="card page" style="margin-top:14px"><h3>Tu vends des articles d’église ?</h3><p>Envoie le nom de l’article, le prix, une photo, ta paroisse et ta ville : ton article sera ajouté à la boutique pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux vendre des articles dans la boutique Mon ECC.') + '" target="_blank" rel="noopener">Devenir vendeur</a></div>' +
+      '<p class="muted" style="font-size:12px">Mon ECC met en relation : la commande, le paiement et la livraison se font avec le vendeur.</p>';
+    view.innerHTML = html;
+    $$('.shopcats button', view).forEach(function (b) { b.addEventListener('click', function () { shopCat = b.getAttribute('data-c'); viewBoutique(); }); });
+    var sv = $('#shopVille'); if (sv) sv.addEventListener('change', function () { shopVille = sv.value; viewBoutique(); });
+  }
+
   // ================= MENU ☰ (tiroir) =================
   var DRAWER = [
     ['#profil', 'Mon profil', 'Tes informations', 'c-slate', I.user],
     ['theme', 'Thème', 'Clair, sombre ou automatique', 'c-violet', '<svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>'],
     ['#parametres', 'Paramètres', 'Police, taille du texte, langue', 'c-indigo', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></svg>'],
-    ['#apropos', 'À propos', 'L’application', 'c-blue', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>'],
+    ['#sauvegarde', 'Sauvegarde', 'Retrouver tes données sur un autre téléphone', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>'],
     ['#aide', 'Aide', 'Comment ça marche', 'c-purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>'],
-    ['#soutenir', 'Soutenir', 'Faire un don, partager', 'c-orange', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9 11.5h6"/></svg>']
+    ['#soutenir', 'Soutenir', 'Faire un don, partager', 'c-orange', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9 11.5h6"/></svg>'],
+    ['#conditions', 'Conditions', 'Utilisation et confidentialité', 'c-slate', '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'],
+    ['#apropos', 'À propos', 'L’application et son concepteur', 'c-blue', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>']
   ];
   function openDrawer() {
     var d = $('#drawer');
@@ -1497,6 +1769,11 @@
     else if ((m = hsh.match(/^oc-(.+)$/))) viewOrdreChap(m[1]);
     else if (hsh === 'goun') viewGounTomes();
     else if (hsh === 'polices') viewPolices();
+    else if (hsh === 'notifications') viewNotifications();
+    else if (hsh === 'recents') viewRecents();
+    else if (hsh === 'sauvegarde') viewSauvegarde();
+    else if (hsh === 'conditions') viewConditions();
+    else if (hsh === 'boutique') viewBoutique();
     else if (hsh === 'tome2') viewTome2();
     else if (hsh === 'recap') viewRecap();
     else if (hsh === 'livrets') viewLivrets();
@@ -1524,6 +1801,7 @@
     else viewHome();
     if (!/^bible-\d+-\d+-\d+$/.test(hsh)) window.scrollTo(0, 0);
     animateView();
+    updateBell();
   }
   function animateView() {
     view.classList.remove('enter'); void view.offsetWidth; view.classList.add('enter');
@@ -1535,5 +1813,9 @@
   }
   resyncReminders();
   setTimeout(retryPending, 1500);
+  $('#notifBtn').addEventListener('click', function () { location.hash = '#notifications'; });
   route();
+  if (lockOn()) showLock();
+  setTimeout(fetchRemote, 600);
+  window.addEventListener('online', fetchRemote);
 })();

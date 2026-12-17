@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "maj": "2026-12-17",
+  "annonces": [
+    { "id": "bienvenue-v10", "from": "2026-12-17", "to": "2027-01-10", "t": "Nouveau : la cloche 🔔", "d": "Annonces, fêtes et rappels sont regroupés en haut à droite.", "go": "#notifications" }
+  ],
+  "affiches": [],
+  "actus": [],
+  "boutique": {
+    "produits": []
+  }
+}
