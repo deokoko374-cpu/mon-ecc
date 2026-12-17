@@ -159,6 +159,7 @@
     $('#topTitle').textContent = title;
     $('#topSub').textContent = sub || '';
     $('#topSub').hidden = !sub;
+    $('#topSub').classList.toggle('homesub', !!opts.isHome);
     $('#backBtn').hidden = !opts.back;
     $('#homeBtn').hidden = !!opts.isHome;
     $('#topActions').innerHTML = opts.actions || '';
@@ -203,7 +204,7 @@
     q.addEventListener('keydown', function (e) { if (e.key === 'Enter') q.blur(); });
     $('#qmic').addEventListener('click', function (e) {
       e.preventDefault();
-      voiceSearch(function (t) { var v = spokenToQuery(t); var qq = $('#q'); if (!qq) return; qq.value = v; lastQuery = v; $('#qclear').hidden = !v; renderResults(); });
+      voiceSearch(function (alts) { var v = null; alts.forEach(function (t) { var q = spokenToQuery(t); if (v == null && /^\d+$/.test(q)) v = q; }); if (v == null) v = spokenToQuery(alts[0]); var qq = $('#q'); if (!qq) return; qq.value = v; lastQuery = v; $('#qclear').hidden = !v; renderResults(); qq.blur(); });
     });
     renderResults();
     startBanner();
@@ -501,7 +502,7 @@
     var bm = $('#bmic');
     if (bm) bm.addEventListener('click', function (e) {
       e.preventDefault();
-      voiceSearch(function (t) {
+      voiceSearch(function (alts) { var t = alts[0];
         var v = t.replace(/\bchapitre\b|\bchapter\b/gi, ' ').replace(/\bverset\b|\bverse\b/gi, ':').replace(/\s+:\s+/g, ':').trim();
         bq.value = v; bq.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' }));
       });
@@ -861,6 +862,8 @@
       '<a class="card tile setrow" href="#polices"><span class="ti c-violet"><b style="font-family:' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).content || (FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).stack) + ';font-size:19px">Aa</b></span><span><b>Police d\'écriture</b><small>' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).label) + ' · ' + FONTS.length + ' polices au choix</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Langue principale</b><small>Ordre des résultats de recherche et langue des thèmes.</small>' +
       seg('lang', LANGS.map(function (l) { return [l, LANG[l].short]; }), settings.lang) + '</div>' +
+      '<div class="card setting"><b>Fuseau horaire</b><small>Les heures des cultes s’affichent à l’heure de ton pays. Automatique : heure du téléphone (' + tzLabel(-new Date().getTimezoneOffset()) + ').</small>' +
+      seg('tz', TZ_OPTS, settings.tz || 'auto') + '</div>' +
       '<div class="card setting"><b>Apparence</b><small>Le mode sombre repose les yeux la nuit.</small>' +
       seg('theme', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']], settings.theme) + '</div>' +
       (nstat ? '<div class="card setting"><b>Notifications</b><small>' + (nstat === 'granted' ? 'Autorisées : tes rappels s\'afficheront.' : 'Pas encore autorisées : les rappels ne pourront pas s\'afficher.') + '</small>' +
@@ -875,6 +878,7 @@
       b.addEventListener('click', function () {
         settings[key] = v; save('settings', settings); applySettings();
         if (key === 'lang') themeLang = v;
+        if (key === 'tz') { applyTz(); resyncReminders(); toast('Heures affichées : ' + tzLabel()); }
         $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', x === b); });
       });
     });
@@ -1113,6 +1117,35 @@
 
   // ================= v0.0.6 : PROGRAMME ECC, TOME 2, LIVRETS, DÉCOUVRIR =================
   var E = window.ECC || { weeks: [], recap: [], annonces: [], actus: [], hist: [], bio: [], grades: { groups: [] }, quiz: [], gal: [], tome2: { index: {}, skips: [] }, livrets: [], prieres: [] };
+
+  // ---------- heures : le programme officiel est écrit à l'heure du Bénin (GMT+1) ----------
+  var SRC_TZ = 60;
+  var TZ_OPTS = [['auto', 'Automatique'], ['gmt', 'Togo (GMT)'], ['gmt1', 'Bénin · Nigeria (GMT+1)']];
+  function tzMinutes() { if (settings.tz === 'gmt') return 0; if (settings.tz === 'gmt1') return 60; return -new Date().getTimezoneOffset(); }
+  function tzLabel(m) { if (m == null) m = tzMinutes(); var h = m / 60; return 'GMT' + (h ? (h > 0 ? '+' : '−') + Math.abs(h) : ''); }
+  function hShift(str, src) {
+    if (typeof str !== 'string' || !str) return str;
+    var d = tzMinutes() - (src == null ? SRC_TZ : src);
+    if (!d) return str;
+    function f(tot, two) { tot = ((tot % 1440) + 1440) % 1440; var H = Math.floor(tot / 60), M = tot % 60; return (two && H < 10 ? '0' : '') + H + 'h' + (M ? (M < 10 ? '0' : '') + M : ''); }
+    return str.replace(/(^|[^\w:])(\d{1,2})h(\d{2})?(?![\w])/g, function (m, pre, H, M) {
+      var h = +H; if (h > 24) return m;
+      return pre + f(h * 60 + (+M || 0) + d, H.length === 2);
+    }).replace(/\bminuit\b/g, function () { return f(d, false); });
+  }
+  function hDeep(o, src) {
+    if (typeof o === 'string') return hShift(o, src);
+    if (Array.isArray(o)) return o.map(function (x) { return hDeep(x, src); });
+    if (o && typeof o === 'object') { var r = {}; for (var k in o) r[k] = (k === 'r1' || k === 'r2' || k === 'label') ? o[k] : hDeep(o[k], src); return r; }
+    return o;
+  }
+  var E_SRC = JSON.parse(JSON.stringify({ weeks: E.weeks, recap: E.recap, annonces: E.annonces, actus: E.actus, quiz: E.quiz }));
+  function tzNote() {
+    var m = tzMinutes();
+    return '<a class="tznote" href="#parametres">🕑 Heures affichées à l’heure de ton pays (' + tzLabel(m) + ')' + (m !== SRC_TZ ? ' · le livret officiel est à l’heure du Bénin (GMT+1)' : '') + ' ›</a>';
+  }
+  function applyTz() { ['weeks', 'recap', 'annonces', 'actus', 'quiz'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); }); }
+  applyTz();
     function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
   function isoDate(s) { var p = s.split('-'); return new Date(+p[0], +p[1] - 1, +p[2]); }
   function dateLabel(s) { var d = isoDate(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()]; }
@@ -1270,7 +1303,7 @@
     setTab('menu');
     setTop('Programme ECC', 'Décembre 2026 · textes bibliques et cantiques', { back: true });
     var t = isoToday(), wk = weekOf(t);
-    var html = '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' +
+    var html = '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' + tzNote() +
       '<a class="card tile" href="#recap" style="margin-bottom:14px"><span class="ti" style="background:#E5A800">' + I.cal + '</span><span><b>Récapitulatif des jours de culte</b><small>Cultes de la semaine et dates des fêtes · 24 et 25 décembre</small></span></a>';
     E.weeks.forEach(function (w) {
       var cur = wk && wk.w === w;
@@ -1295,7 +1328,7 @@
   function viewRecap() {
     setTab('menu');
     setTop('Jours de culte et fêtes', 'Récapitulatif de l’année', { back: true });
-    view.innerHTML = '<div class="noel card"><span>🎄</span><div><b>24 et 25 décembre · Pèlerinage</b><small>Plage de Sèmè / Imeko : culte à minuit (00h) le 24, puis Noël à la plage le 25 à 9h.</small></div></div>' +
+    view.innerHTML = '<div class="noel card"><span>🎄</span><div><b>24 et 25 décembre · Pèlerinage</b><small>' + esc(hShift('Plage de Sèmè / Imeko : culte de la nuit du 24 au 25 à 00h, puis Noël à la plage le 25 à 9h.')) + '</small></div></div>' + tzNote() +
       '<div class="card recap">' + E.recap.map(function (r, i) {
         var hot = /décembre/.test(r[0]);
         return '<div class="rc' + (hot ? ' hot' : '') + '"><span class="rn">' + pad(i + 1) + '</span><div><b>' + esc(r[0]) + '</b><small>' + esc(r[1]) + '</small></div><span class="rh">' + esc(r[2]) + '</span></div>';
@@ -1478,11 +1511,17 @@
   function inDates(a, t) { return (!a.from || a.from <= t) && (!a.to || t <= a.to); }
   function allAnnonces() {
     var t = isoToday();
-    var rem = (REMOTE && REMOTE.annonces) || [];
-    var aff = ((REMOTE && REMOTE.affiches) || []).map(function (x) { return { id: x.id, from: x.from, to: x.to, t: x.titre || '', d: x.texte || '', go: x.lien || '', img: x.img }; });
+    var src = remoteTz();
+    var rem = ((REMOTE && REMOTE.annonces) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src), d: hShift(a.d, src) }); });
+    var aff = ((REMOTE && REMOTE.affiches) || []).map(function (x) { return { id: x.id, from: x.from, to: x.to, t: hShift(x.titre || '', src), d: hShift(x.texte || '', src), go: x.lien || '', img: x.img }; });
     return aff.concat(rem).concat(E.annonces).filter(function (a) { return inDates(a, t); });
   }
-  function allActus() { return ((REMOTE && REMOTE.actus) || []).concat(E.actus); }
+  function remoteTz() {
+    var z = String((REMOTE && REMOTE.fuseau) || 'GMT+1').replace(/\s/g, '').replace('−', '-').toUpperCase();
+    var m = z.match(/^GMT([+-]\d{1,2})?$/); if (!m) return SRC_TZ;
+    return m[1] ? parseInt(m[1], 10) * 60 : 0;
+  }
+  function allActus() { var src = remoteTz(); return ((REMOTE && REMOTE.actus) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src), d: hShift(a.d, src) }); }).concat(E.actus); }
 
   // ---------- notifications (cloche) ----------
   var seenN = load('seenN', []);
@@ -1499,6 +1538,7 @@
     var b = $('#notifBadge'); if (!b) return;
     var c = notifList().filter(function (x) { return seenN.indexOf(x.id) < 0; }).length;
     b.textContent = c > 9 ? '9+' : String(c); b.hidden = !c;
+    var nb = $('#notifBtn'); if (nb) { var was = nb.classList.contains('alert'); nb.classList.toggle('alert', !!c); if (c && !was) { nb.classList.remove('ring'); void nb.offsetWidth; nb.classList.add('ring'); } }
   }
   function viewNotifications() {
     setTab('home');
@@ -1546,31 +1586,85 @@
     if (any && ok) { total += cur; if (total > 0 && total < 1000) return String(total); }
     return s.trim();
   }
-  var voiceCb = null;
-  window.MonEccVoice = function (text) {
-    var cb = voiceCb; voiceCb = null;
-    if (!text) { toast('Je n’ai rien entendu. Réessaie.'); return; }
-    if (cb) cb(text);
+  // Recherche vocale DANS l'application (pas de redirection vers Google)
+  var vRec = null, vDone = false, vOnText = null, vLang = null;
+  var V_ERR = { 1: 'Pas de connexion : la recherche vocale a besoin d’Internet.', 2: 'Pas de connexion : la recherche vocale a besoin d’Internet.', 4: 'Pas de connexion : la recherche vocale a besoin d’Internet.',
+    3: 'Le micro ne répond pas. Réessaie.', 6: 'Je n’ai rien entendu. Touche « Réessayer » et parle.', 7: 'Je n’ai pas compris. Réessaie en parlant près du téléphone.',
+    8: 'Le micro est occupé. Réessaie dans un instant.', 9: 'Autorise le micro pour utiliser la recherche vocale.', 12: 'Cette langue n’est pas disponible sur ton téléphone. Choisis Français.', 13: 'Cette langue n’est pas disponible sur ton téléphone. Choisis Français.',
+    unavailable: 'La reconnaissance vocale n’est pas disponible sur ce téléphone.', denied: 'Micro refusé. Autorise le micro dans les réglages du téléphone (Applications › Mon ECC › Autorisations).' };
+  function vState(t, cls) {
+    var ov = $('#voice'); if (!ov) return;
+    $('#vState').textContent = t; ov.className = 'voice-ov ' + (cls || '');
+    $('#vRetry').hidden = cls !== 'err';
+  }
+  function vClose() {
+    var ov = $('#voice'); if (ov) { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 200); }
+    try { if (NATIVE && NATIVE.stopListen) NATIVE.stopListen(); } catch (e) {}
+    try { if (vRec) vRec.abort(); } catch (e) {}
+    vRec = null;
+  }
+  window.MonEccVoiceEvent = function (type, text) {
+    if (!$('#voice') || vDone) return;
+    if (vStart.ready && type !== 'perm') vStart.ready();
+    if (type === 'ready') vState('Je t’écoute… parle maintenant', 'on');
+    else if (type === 'begin') vState('Je t’écoute…', 'on talk');
+    else if (type === 'partial') { var p = String(text || '').split('\n')[0]; if (p) $('#vText').textContent = '« ' + p + ' »'; }
+    else if (type === 'end') vState('Je cherche…', 'on');
+    else if (type === 'perm') vState('Autorise le micro pour continuer', '');
+    else if (type === 'result') {
+      var alts = String(text || '').split('\n').filter(Boolean);
+      if (!alts.length) { vState(V_ERR[7], 'err'); return; }
+      vDone = true; $('#vText').textContent = '« ' + alts[0] + ' »'; vState('Trouvé !', 'ok');
+      setTimeout(function () { vClose(); if (vOnText) vOnText(alts); }, 350);
+    } else if (type === 'error' || type === 'denied') vState(V_ERR[type === 'denied' ? 'denied' : text] || 'Je n’ai pas compris. Réessaie.', 'err');
   };
+  function vStart() {
+    vDone = false; $('#vText').textContent = '';
+    $$('#voice [data-vl]').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-vl') === vLang); });
+    vState('Préparation du micro…', 'on');
+    var tok = vStart.tok = (vStart.tok || 0) + 1, ready = false;
+    vStart.ready = function () { ready = true; };
+    setTimeout(function () { if (tok === vStart.tok && !ready && !vDone && $('#voice') && !$('#voice').classList.contains('err')) vState(V_ERR[6], 'err'); }, 8000);
+    if (NATIVE && NATIVE.listen) { try { NATIVE.listen(vLang); } catch (e) { vState(V_ERR.unavailable, 'err'); } return; }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    try {
+      try { if (vRec) vRec.abort(); } catch (e) {}
+      var r = new SR(); vRec = r; r.lang = vLang; r.interimResults = true; r.continuous = false; r.maxAlternatives = 5;
+      var got = false, err = false;
+      r.onstart = function () { window.MonEccVoiceEvent('ready', ''); };
+      r.onspeechstart = function () { window.MonEccVoiceEvent('begin', ''); };
+      r.onresult = function (ev) {
+        var res = ev.results[ev.results.length - 1], alts = [];
+        for (var k = 0; k < res.length; k++) alts.push(res[k].transcript);
+        if (res.isFinal) { got = true; window.MonEccVoiceEvent('result', alts.join('\n')); } else window.MonEccVoiceEvent('partial', alts[0] || '');
+      };
+      r.onerror = function (ev) {
+        if (ev.error === 'aborted') return; err = true;
+        var c = { 'no-speech': 6, 'not-allowed': 9, 'service-not-allowed': 9, network: 2, 'language-not-supported': 12, 'audio-capture': 3 }[ev.error] || 7;
+        window.MonEccVoiceEvent('error', String(c));
+      };
+      r.onend = function () { if (!got && !err && r === vRec) window.MonEccVoiceEvent('error', '6'); };
+      r.start();
+    } catch (e) { vState(V_ERR.unavailable, 'err'); }
+  }
   function voiceSearch(onText) {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!(NATIVE && NATIVE.listen) && !SR) { toast('La recherche vocale n’est pas disponible sur cet appareil.'); return; }
-    openSheet('<b style="font-size:17px">🎤 Recherche vocale</b><p class="muted" style="margin:6px 0 12px;font-size:13.5px">Choisis la langue dans laquelle tu vas parler, puis dis le numéro ou les mots du cantique.</p><div class="stack">' +
-      VOICE_LANGS.map(function (l) { return '<button class="themeopt" data-vl="' + l[0] + '"><b>' + l[1] + '</b></button>'; }).join('') +
-      '</div><p class="muted" style="font-size:12.5px;margin-top:10px">Eʋe, Goun et Fon ne sont pas encore reconnus par la reconnaissance vocale du téléphone : dis le numéro en français.</p><button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
-    $$('#sheetBody [data-vl]').forEach(function (b) {
-      b.addEventListener('click', function () {
-        var lg = b.getAttribute('data-vl'); closeSheet();
-        voiceCb = onText;
-        if (NATIVE && NATIVE.listen) { try { NATIVE.listen(lg); } catch (e) { toast('Recherche vocale indisponible.'); } return; }
-        try {
-          var r = new SR(); r.lang = lg; r.interimResults = false; r.maxAlternatives = 1;
-          r.onresult = function (ev) { window.MonEccVoice(ev.results[0][0].transcript); };
-          r.onerror = function () { voiceCb = null; toast('Micro indisponible ou refusé.'); };
-          r.start(); toast('Parle maintenant…');
-        } catch (e) { toast('Recherche vocale indisponible.'); }
-      });
-    });
+    vOnText = onText;
+    vLang = load('voiceLang', null) || (uiLang === 'en' ? 'en-US' : 'fr-FR');
+    var old = $('#voice'); if (old) old.remove();
+    var ov = document.createElement('div'); ov.id = 'voice'; ov.className = 'voice-ov';
+    ov.innerHTML = '<div class="vbox"><div class="vmic"><i></i><i></i>' + I.mic + '</div><b id="vState"></b><div id="vText" class="vtext notr"></div>' +
+      '<div class="vlangs">' + VOICE_LANGS.map(function (l) { return '<button data-vl="' + l[0] + '">' + l[1] + '</button>'; }).join('') + '</div>' +
+      '<small>Dis le numéro (ex. « cent vingt-trois ») ou des mots du cantique. La recherche se fait dans l’application.</small>' +
+      '<small class="muted">Eʋe, Goun, Fon : dis le numéro en français.</small>' +
+      '<div class="two-btn"><button class="btn ghost" id="vCancel">Annuler</button><button class="btn primary" id="vRetry" hidden>Réessayer</button></div></div>';
+    document.body.appendChild(ov);
+    $('#vCancel').addEventListener('click', vClose);
+    $('#vRetry').addEventListener('click', vStart);
+    ov.addEventListener('click', function (e) { if (e.target === ov) vClose(); });
+    $$('#voice [data-vl]').forEach(function (b) { b.addEventListener('click', function () { vLang = b.getAttribute('data-vl'); save('voiceLang', vLang); vStart(); }); });
+    vStart();
   }
 
   // ---------- verrouillage par code ----------

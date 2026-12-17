@@ -38,6 +38,16 @@
     'Les rappels qui sonnent fonctionnent dans l\'application Android.': 'Ringing reminders work in the Android app.',
     '🛠 Cette partie sera corrigée et complétée prochainement, avec l’aide des responsables de l’Église.': '🛠 This section will be corrected and completed soon, with the help of Church leaders.',
     'Tes favoris, ton agenda, tes réglages et ton profil sont gardés dans le téléphone. Crée une copie de sauvegarde et envoie-la où tu veux : Google Drive, WhatsApp (à toi-même), e-mail… Sur le nouveau téléphone, colle-la ici pour tout retrouver.': 'Your favourites, diary, settings and profile are kept on the phone. Create a backup copy and send it wherever you like: Google Drive, WhatsApp (to yourself), email… On the new phone, paste it here to get everything back.',
+    'Pas de connexion : la recherche vocale a besoin d’Internet.': 'No connection: voice search needs the Internet.', 'Le micro ne répond pas. Réessaie.': 'The microphone isn’t responding. Try again.',
+    'Je n’ai rien entendu. Touche « Réessayer » et parle.': 'I didn’t hear anything. Tap “Try again” and speak.', 'Je n’ai pas compris. Réessaie en parlant près du téléphone.': 'I didn’t understand. Try again, speaking close to the phone.',
+    'Le micro est occupé. Réessaie dans un instant.': 'The microphone is busy. Try again in a moment.', 'Autorise le micro pour utiliser la recherche vocale.': 'Allow the microphone to use voice search.',
+    'Cette langue n’est pas disponible sur ton téléphone. Choisis Français.': 'This language isn’t available on your phone. Choose English or French.', 'La reconnaissance vocale n’est pas disponible sur ce téléphone.': 'Voice recognition isn’t available on this phone.',
+    'Micro refusé. Autorise le micro dans les réglages du téléphone (Applications › Mon ECC › Autorisations).': 'Microphone refused. Allow it in the phone settings (Apps › Mon ECC › Permissions).',
+    'Je t’écoute… parle maintenant': 'I’m listening… speak now', 'Je t’écoute…': 'I’m listening…', 'Je cherche…': 'Searching…', 'Autorise le micro pour continuer': 'Allow the microphone to continue', 'Trouvé !': 'Found!',
+    'Je n’ai pas compris. Réessaie.': 'I didn’t understand. Try again.', 'Préparation du micro…': 'Getting the microphone ready…', 'Réessayer': 'Try again', 'Annuler': 'Cancel',
+    'Dis le numéro (ex. « cent vingt-trois ») ou des mots du cantique. La recherche se fait dans l’application.': 'Say the number (e.g. “one hundred twenty-three”) or words from the hymn. The search happens inside the app.',
+    'Eʋe, Goun, Fon : dis le numéro en français.': 'Eʋe, Goun, Fon: say the number in French or English.',
+    'Fuseau horaire': 'Time zone', 'Automatique': 'Automatic', 'Togo (GMT)': 'Togo (GMT)', 'Bénin · Nigeria (GMT+1)': 'Benin · Nigeria (GMT+1)',
     'Tout voir': 'See all', 'Écris le numéro de téléphone de ton inscription :': 'Type the phone number you registered with:', 'Enlever le code': 'Remove the code',
     // navigation
     'Accueil': 'Home', 'Cantiques': 'Hymns', 'Bible': 'Bible', 'Agenda': 'Diary', 'Plus': 'More', 'Menu': 'Menu',
@@ -247,7 +257,10 @@
     [/^Copié : (.+)$/, 'Copied: $1'], [/^Police : (.+)$/, 'Font: $1'], [/^Bon retour, (.+)$/, 'Welcome back, $1'],
     [/^Composer (.+)$/, 'Dial $1'], [/^Version (.+)$/, 'Version $1'], [/^(.+) · (\d+) cantiques$/, '$1 · $2 hymns'],
     [/^Mon ECC v(.+)$/, 'Mon ECC v$1'], [/^Mon ECC · v(.+)$/, 'Mon ECC · v$1'],
-    [/^(\d+) cantique(s?)$/, '$1 hymn$2'], [/^Tout voir \((\d+)\) ›$/, 'See all ($1) ›'], [/^(\d+) favori\(s\), (\d+) note\(s\)\.$/, '$1 favourite(s), $2 note(s).'],
+    [/^(\d+) cantique(s?)$/, '$1 hymn$2'], [/^Tout voir \((\d+)\) ›$/, 'See all ($1) ›'],
+    [/^Les heures des cultes s’affichent à l’heure de ton pays\. Automatique : heure du téléphone \((.+)\)\.$/, 'Service times are shown in your country’s time. Automatic: phone time ($1).'],
+    [/^🕑 Heures affichées à l’heure de ton pays \((.+?)\)( · le livret officiel est à l’heure du Bénin \(GMT\+1\))? ›$/, function (m, z, b) { return '🕑 Times shown in your country’s time (' + z + ')' + (b ? ' · the official booklet uses Benin time (GMT+1)' : '') + ' ›'; }],
+    [/^Heures affichées : (.+)$/, 'Times shown: $1'], [/^(\d+) favori\(s\), (\d+) note\(s\)\.$/, '$1 favourite(s), $2 note(s).'],
     [/^Avec « Sonner comme un réveil », (.+)$/, function (m, r) { return 'With “Ring like an alarm”, ' + (EN['L' + r.slice(1)] || r); }]
   ];
   var SKIP = '.lyrics,.scripture,.prose,.timeline,.recap .rc small,.ptable,.wk-theme,.size-preview,.fs,.actu p,.ppf,.grades .gr,.qcard,.qopts,.momo ol li code,.syntax,.notr,input,textarea,.dv,[contenteditable]';
