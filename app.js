@@ -193,7 +193,7 @@
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML =
-      '<section class="hero"><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
+      '<section class="hero hero-img"><img class="hero-pic" src="img/choriste-1.webp" alt=""><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
       '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
@@ -822,7 +822,9 @@
       '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
       '<h3>Collaborateurs</h3><p class="muted">Les noms des personnes qui participent au projet (saisie des cantiques, relecture, traduction) seront ajoutés ici.</p>' +
       '<h3>Merci</h3><p class="muted">À l\'Église du Christianisme Céleste, au Siège de Porto-Novo et à tous les chorales et fidèles qui font vivre ces cantiques.</p>' +
-      '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>';
+      '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>' +
+      '<button class="btn ghost" id="seeIntro" style="margin-top:12px">Revoir la présentation</button>';
+    $('#seeIntro').addEventListener('click', showIntro);
   }
 
   function viewAide() {
@@ -1415,23 +1417,56 @@
   function viewPPF() {
     setTab('menu');
     setTop('Biographie du PPF', 'Prophète Pasteur Fondateur', { back: true });
-    view.innerHTML = '<div class="card ppf"><img src="galerie/ppf-oschoffa.jpg" alt="S.B.J. Oschoffa"><div><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985</small></div></div>' +
+    view.innerHTML = '<div class="ppf-hero"><img src="img/ppf.webp" alt="Le PPF"><div><span class="chip">Prophète Pasteur Fondateur</span><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985 · Porto-Novo</small></div></div>' +
       '<div class="card page timeline">' + storyHtml(E.bio) + '</div>' +
       '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : Wikipédia, Dictionary of African Christian Biography, récapitulatif des fêtes du livret 2026.</p>';
   }
+  var gradeCorps = 'leaders', gradeMode = 'table';
+  function gradeCell(v) { return v === '' ? '' : esc(v); }
+  function gradeRows(c) { return c.lignes.filter(function (r) { return r[1] || r[2]; }); }
+  function gradeTable(c) {
+    var h = '<div class="gtable-wrap"><table class="gtable notr"><thead><tr><th class="gn">Nombre<br>d’onctions</th><th class="gs">Francophone</th><th class="gs">Anglophone</th></tr></thead><tbody>';
+    gradeRows(c).forEach(function (r) {
+      h += '<tr><td class="gn">' + r[0] + '</td><td' + (r[1] === 'Néant' ? ' class="gneant"' : '') + '><b>' + gradeCell(r[1]) + '</b></td><td' + (r[2] === 'Néant' ? ' class="gneant"' : '') + '>' + (r[2] ? gradeCell(r[2]) : '<span class="muted">—</span>') + '</td></tr>';
+    });
+    return h + '</tbody></table></div>';
+  }
+  function gradeCards(c, rows) {
+    return (rows || gradeRows(c)).map(function (r) {
+      var cc = r.corps || c;
+      return '<div class="card gcard"><span class="gnum">' + r[0] + '</span><div class="gbody">' + (rows ? '<small class="gcorps">' + esc(cc.court) + '</small>' : '') +
+        '<b class="notr">' + gradeCell(r[1]) + '</b>' + (r[2] ? '<span class="notr gen">' + gradeCell(r[2]) + '</span>' : '') + '</div></div>';
+    }).join('');
+  }
   function viewGrades() {
     setTab('menu');
-    setTop('Grades de l’ECC', 'Ordre du cortège au temple', { back: true });
-    var G = E.grades;
-    view.innerHTML = '<div class="card page"><p>' + esc(G.intro) + '</p></div>' +
-      G.groups.map(function (g, gi) {
-        return '<h2 class="section">' + esc(g[0]) + '</h2><div class="card grades"><div class="gsub">' + esc(g[1]) + '</div>' + g[2].map(function (x, i) {
-          return '<div class="gr"><span class="gl" style="--k:' + (gi * 8 + i) + '"></span>' + esc(x) + '</div>';
-        }).join('') + '</div>';
-      }).join('') +
-      '<div class="card page" style="margin-top:14px"><h3>Les femmes</h3><p>' + esc(G.women) + '</p></div>' +
-      '<p class="muted" style="font-size:12.5px;margin-top:10px">Source : Ordre du culte, Siège de Porto-Novo (entrée et sortie du temple).</p>' +
-      '<div class="banner warn" style="margin-top:10px">🛠 Cette partie sera corrigée et complétée prochainement, avec l’aide des responsables de l’Église.</div>';
+    setTop('Grades de l’ECC', 'Tableaux complets · Règlement intérieur', { back: true });
+    var G = window.GRADES;
+    var c = G.corps.filter(function (x) { return x.id === gradeCorps; })[0] || G.corps[0];
+    var html = '<div class="grades-hero"><img src="img/membre-h.webp" alt="" class="gh1"><img src="img/membre-f.webp" alt="" class="gh2"><div><b>Les grades dans l’Église</b><small>Selon le nombre d’onctions, en français et en anglais.</small></div></div>' +
+      '<label class="searchbox card gsearch">' + I.search + '<input id="gq" type="search" autocomplete="off" placeholder="Chercher un grade (ex. Evangéliste, Maman…)"></label>' +
+      '<div class="gchips">' + G.corps.map(function (x) { return '<button data-g="' + x.id + '" class="' + (x.id === c.id ? 'on' : '') + '"><span>' + x.icone + '</span>' + esc(x.court) + '</button>'; }).join('') + '</div>' +
+      '<div id="gout"></div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:12px">Source : ' + esc(G.source) + '.</p>' +
+      '<div class="banner warn" style="margin-top:10px">🛠 Ces tableaux pourront encore être corrigés ou complétés, avec l’aide des responsables de l’Église.</div>';
+    view.innerHTML = html;
+    function show() {
+      var q = fold($('#gq').value.trim());
+      var out = $('#gout');
+      if (q.length >= 2) {
+        var rows = [];
+        G.corps.forEach(function (x) { x.lignes.forEach(function (r) { if ((r[1] || r[2]) && fold(r[1] + ' ' + r[2]).indexOf(q) >= 0) { var rr = r.slice(); rr.corps = x; rows.push(rr); } }); });
+        out.innerHTML = '<h2 class="section">' + rows.length + ' résultat' + (rows.length > 1 ? 's' : '') + '</h2>' + (rows.length ? rows.map(function (r) { return gradeCards(r.corps, [r]); }).join('') : '<div class="empty"><b>Aucun grade trouvé</b></div>');
+        return;
+      }
+      out.innerHTML = '<div class="gtitle"><div><small>' + c.num + ' · Tableau complet des grades</small><b>' + esc(c.nom) + '</b></div>' +
+        '<div class="gmode"><button data-m="table" class="' + (gradeMode === 'table' ? 'on' : '') + '">Tableau</button><button data-m="cards" class="' + (gradeMode === 'cards' ? 'on' : '') + '">Fiches</button></div></div>' +
+        (gradeMode === 'table' ? gradeTable(c) : gradeCards(c));
+      $$('#gout .gmode button').forEach(function (b) { b.addEventListener('click', function () { gradeMode = b.getAttribute('data-m'); show(); }); });
+    }
+    $$('.gchips button', view).forEach(function (b) { b.addEventListener('click', function () { gradeCorps = b.getAttribute('data-g'); $('#gq').value = ''; viewGrades(); var t = $('.gtitle'); if (t) t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }); });
+    $('#gq').addEventListener('input', show);
+    show();
   }
   function viewGalerie() {
     setTab('menu');
@@ -1843,6 +1878,37 @@
     el.classList.remove('bump'); void el.offsetWidth; el.classList.add('bump');
   }, { passive: true });
 
+
+  // ---------- présentation au premier lancement (glisser) ----------
+  function showIntro() {
+    var old = $('#intro'); if (old) old.remove();
+    var S = [
+      { cls: 'i-ppf', imgs: ['img/ppf.webp'], k: 'Église du Christianisme Céleste', t: 'Bienvenue dans Mon ECC', d: 'Révérend Samuel Biléou Joseph Oschoffa, Prophète Pasteur Fondateur, a reçu le 29 septembre 1947 à Porto-Novo la mission de fonder l’Église du Christianisme Céleste.' },
+      { cls: 'i-chant', imgs: ['img/choriste-2.webp', 'img/choriste-1.webp'], k: 'Cantiques', t: 'Chante dans ta langue', d: 'Eʋe, français, goun, yoruba et anglais. Cherche par numéro, par mots ou à la voix, même sans Internet.' },
+      { cls: 'i-vie', imgs: ['img/membre-h.webp', 'img/membre-f.webp'], k: 'Vie de l’Église', t: 'Tout au même endroit', d: 'Bible, programme ECC de la semaine, ordre du culte, agenda avec rappels qui sonnent, actualités, grades et quiz.' }
+    ];
+    var el = document.createElement('div'); el.id = 'intro';
+    el.innerHTML = '<button class="iskip" id="iSkip">Passer</button><div class="islides" id="iSlides">' + S.map(function (x, i) {
+      return '<section class="islide ' + x.cls + '"><div class="ipics">' + x.imgs.map(function (src, k) { return '<img src="' + src + '" alt="" class="ip' + k + '"' + (i ? ' loading="lazy"' : '') + '>'; }).join('') + '</div>' +
+        '<div class="itext"><span class="ik">' + esc(x.k) + '</span><h2>' + esc(x.t) + '</h2><p>' + esc(x.d) + '</p></div></section>';
+    }).join('') + '</div><div class="ifoot"><div class="idots">' + S.map(function (x, i) { return '<i class="' + (i ? '' : 'on') + '"></i>'; }).join('') + '</div><button class="btn primary inext" id="iNext">Suivant</button></div>';
+    document.body.appendChild(el);
+    var box = $('#iSlides'), n = S.length;
+    function cur() { return Math.round(box.scrollLeft / box.clientWidth); }
+    function paint() {
+      var c = cur();
+      $$('#intro .idots i').forEach(function (d, i) { d.classList.toggle('on', i === c); });
+      $$('#intro .islide').forEach(function (d, i) { d.classList.toggle('on', i === c); });
+      $('#iNext').textContent = c === n - 1 ? 'Commencer' : 'Suivant';
+    }
+    function done() { save('introSeen', true); el.classList.add('out'); setTimeout(function () { el.remove(); }, 350); }
+    box.addEventListener('scroll', function () { clearTimeout(box._t); box._t = setTimeout(paint, 60); }, { passive: true });
+    $('#iNext').addEventListener('click', function () { var c = cur(); if (c >= n - 1) done(); else box.scrollTo({ left: (c + 1) * box.clientWidth, behavior: 'smooth' }); });
+    $('#iSkip').addEventListener('click', done);
+    paint();
+    setTimeout(function () { $$('#intro .islide')[0].classList.add('on'); }, 30);
+  }
+
   // ================= ROUTEUR =================
   function route() {
     closeSheet(); closeDrawer();
@@ -1909,7 +1975,8 @@
   setTimeout(retryPending, 1500);
   $('#notifBtn').addEventListener('click', function () { location.hash = '#notifications'; });
   route();
-  if (lockOn()) showLock();
+  if (!load('introSeen', false)) showIntro();
+  else if (lockOn()) showLock();
   setTimeout(fetchRemote, 600);
   window.addEventListener('online', fetchRemote);
 })();
