@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "maj": "2026-12-17",
+  "maj": "2026-12-18",
   "fuseau": "GMT+1",
   "annonces": [
     {
@@ -12,7 +12,17 @@
       "go": "#notifications"
     }
   ],
-  "affiches": [],
+  "affiches": [
+    {
+      "id": "playstore-bientot",
+      "from": "2026-12-18",
+      "to": "2027-02-28",
+      "titre": "Bientôt disponible sur le Play Store",
+      "texte": "Mon ECC arrive bientôt sur le Play Store : installation et mises à jour encore plus simples.",
+      "img": "affiches/playstore-banner.jpg",
+      "lien": "#notifications"
+    }
+  ],
   "actus": [],
   "boutique": {
     "produits": []
