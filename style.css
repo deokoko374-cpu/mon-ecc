@@ -1155,3 +1155,16 @@ body.stopen { overflow: hidden; }
 .arow span { font-weight: 800; color: var(--violet); font-size: 13px; padding-top: 2px; } .arow p { margin: 0; line-height: 1.45; font-size: 14px; }
 .aprev { width: 100%; max-height: 260px; object-fit: contain; border-radius: 12px; margin-top: 8px; background: #000; }
 .admrow { display: flex; align-items: center; gap: 10px; padding: 12px 14px; margin-bottom: 8px; } .admrow span { flex: 1; display: flex; flex-direction: column; } .admrow small { color: var(--muted); }
+
+/* ===== v0.0.17 : fond de l'accueil moins blanc, visage du PPF plus discret ===== */
+html:not(.dark) body.is-home { background: linear-gradient(180deg, #DCD3F4 0%, #E3DCF6 35%, #D9D0F1 100%) fixed; }
+html:not(.dark) body.is-home #bgblobs i { opacity: .38; }
+#bgface { top: 150px; width: min(78vw, 400px); }
+body.is-home #bgface { opacity: .16; mix-blend-mode: multiply; filter: saturate(.6) contrast(1.05); }
+html.dark body.is-home #bgface { opacity: .14; mix-blend-mode: normal; }
+html:not(.dark) body.is-home .itile, html:not(.dark) body.is-home .mini, html:not(.dark) body.is-home .bk, html:not(.dark) body.is-home .card.list, html:not(.dark) body.is-home .card.choice, html:not(.dark) body.is-home .progline { background: rgba(255,255,255,.9) !important; border-color: rgba(106,47,216,.14) !important; }
+html:not(.dark) body.is-home h2.section, html:not(.dark) body.is-home a.section { color: #3B2F7A; }
+html:not(.dark) body.is-home .itile b, html:not(.dark) body.is-home .mini b { color: #1B1838; }
+html:not(.dark) body.is-home .stbub small { color: #2A2550; font-weight: 600; }
+html:not(.dark) body.is-home .stbub .stimg { box-shadow: 0 0 0 2.5px #E3DCF6, 0 0 0 5px #25D366; }
+html:not(.dark) body.is-home .stbub.seen .stimg { box-shadow: 0 0 0 2.5px #E3DCF6, 0 0 0 4px #A9A3C4; }
