@@ -902,7 +902,6 @@
       '<div class="card setting"><b>Code de verrouillage</b><small>' + (lockOn() ? 'Activé : l\'application demande ton code à l\'ouverture.' : 'Facultatif : protège l\'ouverture de l\'application par un code à 4 chiffres.') + '</small>' +
       (lockOn() ? '<div class="two-btn"><button class="btn ghost" id="pinChange">Changer le code</button><button class="btn ghost" id="pinOff">Désactiver</button></div>' : '<button class="btn primary" id="pinSet">Activer un code</button>') + '</div>' +
       '<a class="card tile setrow" href="#sauvegarde"><span class="ti c-teal"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span><b>Sauvegarde et restauration</b><small>Retrouver tes données sur un autre téléphone</small></span>' + I.chev + '</a>' +
-      '<a class="card tile setrow" href="#admin"><span class="ti" style="background:#475569">🔐</span><span><b>Espace administrateur</b><small>Publier des statuts et des chants depuis ce téléphone</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Données</b><small>' + favs.length + ' favori(s) et ' + notes.length + ' note(s) enregistrés sur ce téléphone.</small>' +
       '<button class="btn ghost" id="clearFav">Effacer les favoris</button></div>';
     $$('[data-set] button', view).forEach(function (b) {
@@ -1553,6 +1552,7 @@
   }
 
   // ================= v0.0.10 : CONTENU EN LIGNE, NOTIFICATIONS, RÉCENTS, VOIX, VERROU, SAUVEGARDE, BOUTIQUE =================
+  var ADMIN_BUILD = false; // true seulement dans « Mon ECC Admin »
   var REMOTE_BASE = 'https://deokoko374-cpu.github.io/mon-ecc/';
   var REMOTE = load('remote', null);
   function remoteUrl(p) { return !p ? '' : (/^https?:/.test(p) ? p : REMOTE_BASE + p.replace(/^\//, '')); }
@@ -1859,7 +1859,7 @@
     ['#sauvegarde', 'Sauvegarde', 'Retrouver tes données sur un autre téléphone', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>'],
     ['#aide', 'Aide', 'Comment ça marche', 'c-purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>'],
     ['#soutenir', 'Soutenir', 'Faire un don, partager', 'c-orange', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9 11.5h6"/></svg>'],
-    ['#ma-paroisse', 'Ma paroisse', 'Infos de la semaine, espace secrétaire', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M12 3l2 3h-4zM12 6v3M6 21V12l6-3 6 3v9M10 21v-4h4v4"/></svg>'],
+    ['#ma-paroisse', 'Ma paroisse', 'Infos de la semaine, itinéraire', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M12 3l2 3h-4zM12 6v3M6 21V12l6-3 6 3v9M10 21v-4h4v4"/></svg>'],
     ['#conditions', 'Conditions', 'Utilisation et confidentialité', 'c-slate', '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'],
     ['#apropos', 'À propos', 'L’application et son concepteur', 'c-blue', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>']
   ];
@@ -2343,53 +2343,21 @@
     setTop('Ma paroisse', profile.paroisse, { back: true });
     var P = allParoisses().filter(function (p) { return sameParoisse(p.nom); })[0];
     var L = myInfos();
-    view.innerHTML = '<div class="par-hero"><div><b>⛪ ' + esc(profile.paroisse) + '</b><small>' + (P ? esc([P.lieu, P.ville].filter(Boolean).join(' · ')) : 'Informations publiées par le secrétariat de ta paroisse') + '</small></div>' +
-      '<div class="two-btn">' + (P ? '<a class="btn primary" href="' + mapsUrl(P) + '" target="_blank" rel="noopener">🧭 Y aller</a>' : '<a class="btn primary" href="#paroisses">Trouver sur la carte</a>') + '<a class="btn ghost" href="#secretaire">✍️ Espace secrétaire</a></div></div>' +
+    view.innerHTML = '<div class="par-hero"><div><b>⛪ ' + esc(profile.paroisse) + '</b><small>' + (P ? esc([P.lieu, P.ville].filter(Boolean).join(' · ')) : 'Informations de la semaine pour ta paroisse') + '</small></div>' +
+      '<div class="two-btn">' + (P ? '<a class="btn primary" href="' + mapsUrl(P) + '" target="_blank" rel="noopener">🧭 Y aller</a>' : '<a class="btn primary" href="#paroisses">Trouver sur la carte</a>') + '</div></div>' +
       '<h2 class="section">Informations de la semaine</h2>' +
       (L.length ? L.map(function (x) { return '<div class="card infocard"><small>' + esc(x.date ? fmtIso(x.date) : '') + (x.auteur ? ' · ' + esc(x.auteur) : '') + '</small><b>' + esc(x.titre) + '</b><p>' + esc(x.texte).replace(/\n/g, '<br>') + '</p>' + (x.au ? '<small class="muted">Jusqu’au ' + esc(fmtIso(x.au)) + '</small>' : '') + '</div>'; }).join('')
-        : '<div class="empty"><div class="ico">📢</div><b>Pas encore d’information</b>Quand le secrétaire de ta paroisse publiera les informations de la semaine, elles apparaîtront ici et dans la cloche 🔔.</div>');
+        : '<div class="empty"><div class="ico">📢</div><b>Pas encore d’information</b>Quand des informations seront publiées pour ta paroisse, elles apparaîtront ici et dans la cloche 🔔.</div>');
     fetchParInfos();
   }
   function fmtIso(s) { var d = isoDate(s); return d ? d.getDate() + ' ' + MOIS[d.getMonth()] : s; }
-  function viewSecretaire() {
-    setTab('menu');
-    setTop('Espace secrétaire', 'Publier les informations de la paroisse', { back: true });
-    var sec = load('secretaire', { paroisse: (profile && profile.paroisse) || '', code: '', nom: (profile && profile.nom) || '' });
-    var t = new Date(); t.setDate(t.getDate() + 7);
-    var fin = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
-    view.innerHTML = '<div class="banner">Le secrétaire publie ici les informations de la semaine (cultes, veillées, réunions, quêtes…). Elles s’affichent chez tous les fidèles inscrits avec la même paroisse.</div>' +
-      '<form class="card page form" id="secf"><label for="sp" style="margin-top:0">Paroisse</label><input id="sp" list="parlist" value="' + esc(sec.paroisse) + '" placeholder="Nom de la paroisse">' +
-      '<datalist id="parlist">' + allParoisses().map(function (p) { return '<option value="' + esc(p.nom) + '">'; }).join('') + '</datalist>' +
-      '<label for="sn">Ton nom (secrétaire)</label><input id="sn" value="' + esc(sec.nom) + '">' +
-      (SYNC_URL ? '<label for="sc">Code secrétaire</label><input id="sc" type="password" autocomplete="off" value="' + esc(sec.code) + '" placeholder="Donné par l’administrateur de Mon ECC">' : '') +
-      '<label for="st">Titre</label><input id="st" placeholder="Ex. Veillée de prière vendredi" maxlength="80">' +
-      '<label for="sx">Message</label><textarea id="sx" rows="6" placeholder="Toutes les informations de la semaine…"></textarea>' +
-      '<label for="sf">Afficher jusqu’au</label><input id="sf" type="date" value="' + fin + '">' +
-      '<button class="btn primary" type="submit" style="margin-top:14px">' + (SYNC_URL ? 'Publier pour ma paroisse' : 'Envoyer pour publication') + '</button>' +
-      (SYNC_URL ? '' : '<p class="hint" style="margin-top:8px">La publication directe sera bientôt activée. En attendant, ton message est envoyé à l’administrateur de Mon ECC par WhatsApp, qui le met en ligne pour ta paroisse.</p>') +
-      '</form><p class="muted" style="font-size:12px">Pour devenir secrétaire publiant d’une paroisse, demande ton code à l’administrateur de Mon ECC.</p><a class="btn ghost" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je suis secrétaire de la paroisse … et je veux un code secrétaire Mon ECC.') + '" target="_blank" rel="noopener">Demander un code secrétaire</a>';
-    $('#secf').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var d = { paroisse: $('#sp').value.trim(), nom: $('#sn').value.trim(), code: SYNC_URL ? $('#sc').value.trim() : '' };
-      var titre = $('#st').value.trim(), texte = $('#sx').value.trim(), au = $('#sf').value;
-      if (!d.paroisse || !titre || !texte) { toast('Remplis la paroisse, le titre et le message'); return; }
-      save('secretaire', d);
-      if (!SYNC_URL) {
-        openExt(WA + '?text=' + encodeURIComponent('📢 Infos de la paroisse ' + d.paroisse + '\n(à publier dans Mon ECC jusqu’au ' + au + ')\n\n' + titre + '\n\n' + texte + '\n\n— ' + d.nom));
-        return;
-      }
-      var btn = $('#secf button[type=submit]'); btn.disabled = true; btn.textContent = 'Publication…';
-      fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'infoPost', paroisse: d.paroisse, codeSecretaire: d.code, auteur: d.nom, titre: titre, texte: texte, au: au }), redirect: 'follow' })
-        .then(function (r) { return r.json(); })
-        .then(function (j) { btn.disabled = false; btn.textContent = 'Publier pour ma paroisse'; if (j && j.ok) { toast('Publié pour ta paroisse'); $('#st').value = ''; $('#sx').value = ''; fetchParInfos(); } else toast(j && j.error === 'code' ? 'Code secrétaire incorrect' : 'Publication impossible'); })
-        .catch(function () { btn.disabled = false; btn.textContent = 'Publier pour ma paroisse'; toast('Pas de connexion Internet'); });
-    });
-  }
+
 
   // ---------- mises à jour ----------
   function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
   function updateCardHtml() {
     var U = REMOTE && REMOTE.miseAJour;
+    if (ADMIN_BUILD) return '';
     if (!U || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
     if (load('updDismiss', '') === U.version) return '';
     return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
@@ -2467,6 +2435,7 @@
   }
   // ---------- actualiser : nouveau contenu et mises à jour ----------
   function updateInfo() {
+    if (ADMIN_BUILD) return null;
     var U = REMOTE && REMOTE.miseAJour;
     return (U && U.version && verNum(U.version) > verNum(D.version)) ? U : null;
   }
@@ -2590,81 +2559,6 @@
     show();
   }
 
-  // ---------- espace administrateur (publier statuts et musique depuis le téléphone) ----------
-  function compressImage(file, cb) {
-    var r = new FileReader();
-    r.onload = function () {
-      var img = new Image();
-      img.onload = function () {
-        var max = 1280, w = img.width, h = img.height, k = Math.min(1, max / Math.max(w, h));
-        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
-        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
-        cb(c.toDataURL('image/jpeg', 0.82));
-      };
-      img.onerror = function () { cb(null); };
-      img.src = r.result;
-    };
-    r.readAsDataURL(file);
-  }
-  function viewAdmin() {
-    setTab('menu');
-    setTop('Espace administrateur', 'Publier depuis ton téléphone', { back: true });
-    var adm = load('admin', { code: '' });
-    if (!SYNC_URL) {
-      view.innerHTML = '<div class="card page"><h3>🔧 À activer une seule fois</h3><p>Pour publier des statuts (photos, vidéos) et des chants directement depuis ton téléphone, l’application a besoin du script Google de Mon ECC (gratuit, sur ton compte Google).</p>' +
-        '<p>Une fois activé, cet écran te permettra de :</p><ul><li>publier un statut avec photo ou vidéo, visible par tous dans « Actualités » ;</li><li>ajouter un chant d’artiste ;</li><li>retirer une publication.</li></ul>' +
-        '<p>En attendant, envoie les photos, vidéos et chants dans la conversation avec ton assistant : ils sont mis en ligne pour tout le monde sans mise à jour de l’application.</p></div>';
-      return;
-    }
-    var tab = 'statut';
-    function render() {
-      view.innerHTML = '<div class="gchips"><button data-tab="statut" class="' + (tab === 'statut' ? 'on' : '') + '">📸 Statut</button><button data-tab="musique" class="' + (tab === 'musique' ? 'on' : '') + '">🎶 Chant</button></div>' +
-        '<form class="card page form" id="admf"><label for="ac" style="margin-top:0">Code administrateur</label><input id="ac" type="password" autocomplete="off" value="' + esc(adm.code) + '">' +
-        (tab === 'statut'
-          ? '<label for="at">Titre</label><input id="at" maxlength="80" placeholder="Ex. Veillée de Noël à Sèmè"><label for="ax">Texte (facultatif)</label><textarea id="ax" rows="3"></textarea>' +
-            '<label>Photo ou vidéo</label><input id="af" type="file" accept="image/*,video/mp4,video/*"><p class="hint" style="margin-top:4px">Photo : réduite automatiquement. Vidéo : courte (moins de 20 Mo).</p><div id="aprev"></div>' +
-            '<label for="al">Lien (facultatif)</label><input id="al" placeholder="https://… ou #programme"><label for="aa">Visible jusqu’au</label><input id="aa" type="date">'
-          : '<label for="mt">Titre du chant</label><input id="mt"><label for="ma">Artiste</label><input id="ma"><label for="mp">Paroisse (facultatif)</label><input id="mp"><label for="ml">Lien (YouTube, Audiomack…)</label><input id="ml" placeholder="https://…">' +
-            '<label>Fichier audio (facultatif, mp3)</label><input id="mf" type="file" accept="audio/*">') +
-        '<button class="btn primary" type="submit" style="margin-top:14px">Publier pour tout le monde</button></form>' +
-        '<div id="admlist"></div>';
-      $$('[data-tab]', view).forEach(function (b) { b.addEventListener('click', function () { adm.code = $('#ac').value; tab = b.getAttribute('data-tab'); render(); }); });
-      var d = new Date(); d.setDate(d.getDate() + 7); var aa = $('#aa'); if (aa) aa.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
-      var media = null, mediaType = '';
-      var af = $('#af'), mf = $('#mf');
-      if (af) af.addEventListener('change', function () {
-        var f = af.files[0]; media = null; if (!f) return;
-        if (/^image\//.test(f.type)) { compressImage(f, function (u) { media = u; mediaType = 'image'; $('#aprev').innerHTML = u ? '<img src="' + u + '" class="aprev">' : ''; }); }
-        else { if (f.size > 20 * 1024 * 1024) { toast('Vidéo trop lourde (20 Mo maximum)'); af.value = ''; return; } var r = new FileReader(); r.onload = function () { media = r.result; mediaType = 'video'; $('#aprev').innerHTML = '<video src="' + r.result + '" class="aprev" controls></video>'; }; r.readAsDataURL(f); }
-      });
-      if (mf) mf.addEventListener('change', function () { var f = mf.files[0]; media = null; if (!f) return; if (f.size > 15 * 1024 * 1024) { toast('Fichier trop lourd (15 Mo maximum)'); mf.value = ''; return; } var r = new FileReader(); r.onload = function () { media = r.result; mediaType = 'audio'; }; r.readAsDataURL(f); });
-      $('#admf').addEventListener('submit', function (e) {
-        e.preventDefault();
-        adm.code = $('#ac').value.trim(); save('admin', adm);
-        var body = { action: 'adminPost', adminCode: adm.code, type: tab };
-        if (tab === 'statut') { body.titre = $('#at').value.trim(); body.texte = $('#ax').value.trim(); body.lien = $('#al').value.trim(); body.au = $('#aa').value; if (!body.titre && !media) { toast('Ajoute un titre ou une photo'); return; } }
-        else { body.titre = $('#mt').value.trim(); body.artiste = $('#ma').value.trim(); body.paroisse = $('#mp').value.trim(); body.lien = $('#ml').value.trim(); if (!body.titre || (!body.lien && !media)) { toast('Ajoute le titre et un lien ou un fichier'); return; } }
-        if (media) { body.media = media; body.mediaType = mediaType; }
-        var btn = $('#admf button[type=submit]'); btn.disabled = true; btn.textContent = 'Envoi en cours…';
-        fetch(SYNC_URL, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
-          btn.disabled = false; btn.textContent = 'Publier pour tout le monde';
-          if (j && j.ok) { toast('Publié ! Visible chez tout le monde'); fetchServerContent(); render(); }
-          else toast(j && j.error === 'code' ? 'Code administrateur incorrect' : 'Publication impossible');
-        }).catch(function () { btn.disabled = false; btn.textContent = 'Publier pour tout le monde'; toast('Pas de connexion Internet'); });
-      });
-      // liste avec suppression
-      var list = tab === 'statut' ? ((REMOTE && REMOTE._srvStatuts) || []) : ((REMOTE && REMOTE._srvMusique) || []);
-      $('#admlist').innerHTML = list.length ? '<h2 class="section">Déjà publiés</h2>' + list.map(function (x) { return '<div class="card admrow"><span><b>' + esc(x.titre || '') + '</b><small>' + esc(x.artiste || x.au || '') + '</small></span><button class="btn ghost sm" data-del="' + esc(x.id) + '">Retirer</button></div>'; }).join('') : '';
-      $$('[data-del]', view).forEach(function (b) {
-        b.addEventListener('click', function () {
-          if (!confirm('Retirer cette publication pour tout le monde ?')) return;
-          fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'adminDelete', adminCode: $('#ac').value.trim(), type: tab, id: b.getAttribute('data-del') }), redirect: 'follow' })
-            .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { toast('Retiré'); fetchServerContent(); setTimeout(render, 800); } else toast('Impossible de retirer'); }).catch(function () { toast('Pas de connexion Internet'); });
-        });
-      });
-    }
-    render();
-  }
   // contenu publié depuis l'espace administrateur (script Google), ajouté à contenu.json
   function fetchServerContent() {
     if (!SYNC_URL || navigator.onLine === false) return;
@@ -2709,11 +2603,9 @@
     else if (hsh === 'culte') viewCultes();
     else if (hsh === 'paroisses') viewParoisses();
     else if (hsh === 'successeurs') viewPPF(true);
-    else if (hsh === 'admin') viewAdmin();
     else if (hsh === 'versets') viewMarks();
     else if (hsh === 'musique') viewMusique();
     else if (hsh === 'ma-paroisse') viewMaParoisse();
-    else if (hsh === 'secretaire') viewSecretaire();
     else if ((m = hsh.match(/^culte-(\w+)$/))) viewCulte(m[1]);
     else if (hsh === 'tome2') viewTome2();
     else if (hsh === 'recap') viewRecap();

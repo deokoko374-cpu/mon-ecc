@@ -1,5 +1,5 @@
 // Mon ECC — fonctionnement hors connexion (version web)
-const CACHE = 'mon-ecc-v0.0.19';
+const CACHE = 'mon-ecc-v0.0.20';
 const CORE = [
   "./",
   "app.js",
