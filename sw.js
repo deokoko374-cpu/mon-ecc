@@ -1,5 +1,5 @@
 // Mon ECC — fonctionnement hors connexion (version web)
-const CACHE = 'mon-ecc-v0.0.17';
+const CACHE = 'mon-ecc-v0.0.18';
 const CORE = [
   "./",
   "app.js",
@@ -14,6 +14,16 @@ const CORE = [
   "paroisses.js",
   "img/ppf.webp",
   "img/ppf-visage.webp",
+  "img/succ-bada.webp",
+  "img/succ-bada-p.webp",
+  "img/succ-ajose.webp",
+  "img/succ-ajose-p.webp",
+  "img/succ-agbaossi.webp",
+  "img/succ-agbaossi-p.webp",
+  "img/succ-oshoffa.webp",
+  "img/succ-oshoffa-p.webp",
+  "img/succ-adeogun.webp",
+  "img/succ-adeogun-p.webp",
   "img/choriste-1.webp",
   "img/choriste-2.webp",
   "img/membre-h.webp",

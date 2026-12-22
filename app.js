@@ -197,7 +197,7 @@
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
       '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="liveBox">' + liveCardHtml() + '</div>' + parBoxHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="liveBox">' + liveCardHtml() + '</div>' + recueilsHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -273,6 +273,13 @@
       }).join('') + '</div>';
   }
 
+  function recueilsHtml() {
+    var html = '';
+    html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
+      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
+    }).join('') + '</div>';
+    return html;
+  }
   function iconTile(href, color, icon, label, live) {
     return '<a class="card itile" href="' + href + '"><span class="ti" style="background:' + color + '">' + icon + (live ? '<i class="ilive"></i>' : '') + '</span><b>' + label + '</b></a>';
   }
@@ -319,9 +326,7 @@
     if (false) html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>' +
       '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
-    html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
-      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
-    }).join('') + '</div>';
+    html += parBoxHtml();
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
     html += '<h2 class="section">Mon espace</h2><div class="icongrid">' +
@@ -1589,6 +1594,7 @@
     var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
     allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Actualité', t: x.t, d: x.d, go: '#actualites', date: x.date }); });
     var soon = Date.now() + 3 * 86400000;
+    var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? UP.apk : '#accueil' });
     myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
     notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
     return out;
@@ -2431,16 +2437,14 @@
     setTop('Le PPF et ses successeurs', 'De 1947 à aujourd’hui', { back: true });
     var S = window.SUCCESSEURS, A = S.actuel;
     view.innerHTML = '<div class="ppf-hero"><img src="img/ppf.webp" alt="Le PPF"><div><span class="chip">Prophète Pasteur Fondateur</span><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985 · Porto-Novo</small></div></div>' +
-      '<div class="gchips ppf-tabs"><button class="on" data-t="ppf">✝ Le PPF</button><button data-t="succ">🕊 Les successeurs</button><button data-t="actuel">⭐ Pasteur actuel</button></div>' +
+      '<div class="gchips ppf-tabs"><button class="on" data-t="ppf">✝ Le PPF</button><button data-t="succ">🕊 Les successeurs</button></div>' +
       '<section id="ppf-ppf"><div class="card page timeline">' + storyHtml(E.bio) + '</div></section>' +
-      '<section id="ppf-succ"><h2 class="section">Les successeurs du PPF</h2><div class="banner">' + esc(S.intro) + '</div><div class="stimeline">' +
-      S.ordre.map(function (p) {
-        return '<div class="card scard"><span class="sdot2"></span><small class="sdates">' + p.pays + ' ' + esc(p.dates) + ' · ' + esc(p.lieu) + '</small><b>' + esc(p.nom) + '</b><span class="stitle">' + esc(p.titre) + '</span><ul>' + p.points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
-      }).join('') +
-      '<a class="card scard now" href="#ppf-actuel" data-goto="actuel"><span class="sdot2"></span><small class="sdates">🇧🇯 ' + esc(A.dates) + '</small><b>' + esc(A.nom) + '</b><span class="stitle">' + esc(A.titre) + '</span><span class="chip">Voir sa biographie ›</span></a>' +
-      '</div><p class="muted" style="font-size:13px">' + esc(S.autres) + '</p></section>' +
-      '<section id="ppf-actuel"><h2 class="section">Le pasteur actuel</h2><div class="card actuel"><span class="chip gold">Pasteur actuel</span><b>' + esc(A.nom) + '</b><small>' + esc(A.titre) + ' · ' + esc(A.dates) + '</small>' +
-      '<div class="abio">' + A.bio.map(function (x) { return '<div class="arow"><span>' + esc(x[0]) + '</span><p>' + esc(x[1]) + '</p></div>'; }).join('') + '</div></div>' +
+      '<section id="ppf-succ"><h2 class="section">Les successeurs du PPF</h2><div class="banner">' + esc(S.intro) + '</div>' +
+      '<div class="succgrid">' + S.ordre.concat([A]).map(function (p, k) {
+        var cur = p === A;
+        return '<button class="succav' + (cur ? ' cur' : '') + '" data-sv="' + k + '" style="--i:' + k + '"><span class="savimg" style="background-image:url(\'' + p.photo + '\')"></span>' + (cur ? '<span class="chip gold">Actuel</span>' : '') + '<b>' + esc(p.court) + '</b><small>' + (p.pays || '🇧🇯') + ' ' + esc(p.dates.replace('depuis le 4 septembre ', 'depuis ')) + '</small></button>';
+      }).join('') + '</div><p class="muted" style="font-size:12.5px;text-align:center">Touche une photo pour voir l’histoire du pasteur.</p>' +
+      '<p class="muted" style="font-size:13px">' + esc(S.autres) + '</p>' +
       '<div class="card page" style="margin-top:12px"><h3>🤝 Vers l’unité</h3><p>' + esc(S.cst) + '</p></div></section>' +
       '<div class="banner warn" style="margin-top:12px">' + esc(S.avertissement) + '</div>' +
       '<p class="muted" style="font-size:12px">Sources : ' + esc(S.sources) + '</p>';
@@ -2449,10 +2453,57 @@
       var el = $('#ppf-' + t); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
     $$('.ppf-tabs button', view).forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-t')); }); });
-    $$('[data-goto]', view).forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); go(a.getAttribute('data-goto')); }); });
+    var ALL = S.ordre.concat([A]);
+    $$('[data-sv]', view).forEach(function (b) { b.addEventListener('click', function () { succSheet(ALL[+b.getAttribute('data-sv')], ALL[+b.getAttribute('data-sv')] === A); }); });
     if (scrollSucc) setTimeout(function () { go('succ'); }, 300);
   }
 
+  function succSheet(p, cur) {
+    openSheet('<div class="succsheet"><div class="sphoto"><img src="' + p.portrait + '" alt=""></div>' +
+      (cur ? '<span class="chip gold">Pasteur actuel</span>' : '') + '<b>' + esc(p.nom) + '</b><small>' + esc(p.titre) + ' · ' + esc(p.dates) + (p.lieu ? ' · ' + esc(p.lieu) : '') + '</small>' +
+      (p.bio ? '<div class="abio">' + p.bio.map(function (x) { return '<div class="arow"><span>' + esc(x[0]) + '</span><p>' + esc(x[1]) + '</p></div>'; }).join('') + '</div>'
+        : '<ul>' + p.points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>') +
+      '</div><button class="btn ghost" data-close style="margin-top:10px">Fermer</button>');
+  }
+  // ---------- actualiser : nouveau contenu et mises à jour ----------
+  function updateInfo() {
+    var U = REMOTE && REMOTE.miseAJour;
+    return (U && U.version && verNum(U.version) > verNum(D.version)) ? U : null;
+  }
+  function updateSheet(U) {
+    openSheet('<div class="updsheet"><span class="upbig">⬆️</span><b>Mise à jour disponible</b><small>Version ' + esc(U.version) + ' · tu as la ' + esc(D.version) + '</small><p>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</p></div>' +
+      (NATIVE ? '<a class="btn primary" href="' + esc(U.apk) + '" target="_blank" rel="noopener">Télécharger la mise à jour</a><p class="hint" style="margin-top:8px">Quand le téléchargement est fini, ouvre le fichier et touche « Installer ». Tes favoris et ton profil sont conservés.</p>'
+        : '<button class="btn primary" id="updWeb">Mettre à jour maintenant</button>') +
+      '<button class="btn ghost" data-close style="margin-top:8px">Plus tard</button>');
+    var w = $('#updWeb'); if (w) w.addEventListener('click', function () { webUpdateNow(true); });
+  }
+  function webUpdateNow(force) {
+    if (!('serviceWorker' in navigator) || !/^https?:/.test(location.protocol)) { location.reload(); return; }
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) { location.reload(); return; }
+      var done = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () { if (!done) { done = true; location.reload(); } });
+      reg.update().catch(function () {});
+      setTimeout(function () { if (!done && force) location.reload(); }, 4000);
+    });
+  }
+  var refreshing = false;
+  function refreshAll() {
+    if (refreshing) return;
+    var btn = $('#refreshBtn'); refreshing = true; if (btn) btn.classList.add('spin');
+    function end() { refreshing = false; if (btn) btn.classList.remove('spin'); }
+    if (navigator.onLine === false) { toast('Pas de connexion Internet'); end(); return; }
+    fetch(REMOTE_BASE + 'contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (j) { REMOTE = j; save('remote', j); save('remoteAt', Date.now()); fetchServerContent(); }
+      fetchParInfos();
+      var U = updateInfo();
+      end(); updateBell();
+      if (U) { updateSheet(U); return; }
+      if (!NATIVE) webUpdateNow(false);
+      toast('Tout est à jour ✓');
+      route();
+    }).catch(function () { end(); toast('Actualisation impossible, réessaie'); });
+  }
   // ---------- statuts (comme WhatsApp) ----------
   var seenSt = load('seenSt', []);
   function allStatuts() {
@@ -2737,6 +2788,7 @@
   resyncReminders();
   setTimeout(retryPending, 1500);
   $('#notifBtn').addEventListener('click', function () { location.hash = '#notifications'; });
+  $('#refreshBtn').addEventListener('click', refreshAll);
   route();
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();

@@ -95,6 +95,8 @@
     'Publier des statuts et des chants depuis ce téléphone': 'Publish statuses and songs from this phone', 'Code administrateur': 'Admin code', 'Publier pour tout le monde': 'Publish for everyone',
     '📸 Statut': '📸 Status', '🎶 Chant': '🎶 Song', 'Photo ou vidéo': 'Photo or video', 'Visible jusqu’au': 'Visible until', 'Déjà publiés': 'Already published', 'Retiré': 'Removed',
     'Publié ! Visible chez tout le monde': 'Published! Visible to everyone', 'Code administrateur incorrect': 'Wrong admin code', '🔧 À activer une seule fois': '🔧 To activate once',
+    'Actualiser': 'Refresh', 'Tout est à jour ✓': 'Everything is up to date ✓', 'Mise à jour disponible': 'Update available', 'Télécharger la mise à jour': 'Download the update', 'Mettre à jour maintenant': 'Update now',
+    'Actualisation impossible, réessaie': 'Could not refresh, try again', 'Touche une photo pour voir l’histoire du pasteur.': 'Tap a photo to see the pastor’s story.', 'Actuel': 'Current', 'Mise à jour': 'Update',
     'Tout voir': 'See all', 'Écris le numéro de téléphone de ton inscription :': 'Type the phone number you registered with:', 'Enlever le code': 'Remove the code',
     // navigation
     'Accueil': 'Home', 'Cantiques': 'Hymns', 'Bible': 'Bible', 'Agenda': 'Diary', 'Plus': 'More', 'Menu': 'Menu',

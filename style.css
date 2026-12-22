@@ -1168,3 +1168,26 @@ html:not(.dark) body.is-home .itile b, html:not(.dark) body.is-home .mini b { co
 html:not(.dark) body.is-home .stbub small { color: #2A2550; font-weight: 600; }
 html:not(.dark) body.is-home .stbub .stimg { box-shadow: 0 0 0 2.5px #E3DCF6, 0 0 0 5px #25D366; }
 html:not(.dark) body.is-home .stbub.seen .stimg { box-shadow: 0 0 0 2.5px #E3DCF6, 0 0 0 4px #A9A3C4; }
+
+/* ===== v0.0.18 ===== */
+#refreshBtn svg { transition: transform .3s; }
+#refreshBtn.spin svg { animation: spin360 .9s linear infinite; }
+@keyframes spin360 { to { transform: rotate(360deg); } }
+body.onboarding #refreshBtn { display: none !important; }
+.succgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; margin: 6px 0 10px; }
+.succav { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: inherit; font: inherit; text-align: center; animation: popin .5s calc(var(--i) * 70ms) both; }
+.savimg { width: 84px; height: 84px; border-radius: 50%; background: #EDE9FE center top / cover; box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px var(--violet), 0 8px 18px rgba(40,20,120,.22); transition: transform .25s; }
+.succav.cur .savimg { width: 96px; height: 96px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px #E5A800, 0 10px 22px rgba(229,168,0,.35); }
+.succav:active .savimg { transform: scale(.92); }
+.succav b { font-size: 13px; margin-top: 4px; } .succav small { font-size: 11px; color: var(--muted); }
+.succav .chip.gold { margin-top: -12px; position: relative; font-size: 10.5px; padding: 2px 8px; }
+.succsheet { display: flex; flex-direction: column; gap: 4px; }
+.succsheet .sphoto { height: 260px; margin: -4px -4px 8px; border-radius: 18px; background: linear-gradient(160deg, #EDE9FE, #DCD3F4); display: flex; justify-content: center; align-items: flex-end; overflow: hidden; }
+.succsheet .sphoto img { height: 100%; width: auto; object-fit: contain; }
+.succsheet > b { font-size: 18px; } .succsheet > small { color: var(--muted); }
+.succsheet ul { margin: 10px 0 0; padding-left: 18px; } .succsheet li { margin: 4px 0; line-height: 1.45; }
+.succsheet .chip.gold { align-self: flex-start; }
+.updsheet { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 4px; margin-bottom: 12px; }
+.updsheet .upbig { font-size: 40px; animation: floaty 2.5s ease-in-out infinite; } .updsheet b { font-size: 18px; } .updsheet small { color: var(--muted); } .updsheet p { margin: 8px 0 0; }
+.sheet-card { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
+.succsheet .sphoto { height: 220px; }
