@@ -2442,7 +2442,7 @@
       '<section id="ppf-succ"><h2 class="section">Les successeurs du PPF</h2><div class="banner">' + esc(S.intro) + '</div>' +
       '<div class="succgrid">' + S.ordre.concat([A]).map(function (p, k) {
         var cur = p === A;
-        return '<button class="succav' + (cur ? ' cur' : '') + '" data-sv="' + k + '" style="--i:' + k + '"><span class="savimg" style="background-image:url(\'' + p.photo + '\')"></span>' + (cur ? '<span class="chip gold">Actuel</span>' : '') + '<b>' + esc(p.court) + '</b><small>' + (p.pays || '🇧🇯') + ' ' + esc(p.dates.replace('depuis le 4 septembre ', 'depuis ')) + '</small></button>';
+        return '<button class="succav' + (cur ? ' cur' : '') + '" data-sv="' + k + '" style="--i:' + k + '"><span class="savimg" style="background-image:url(\'' + p.photo + '\'),linear-gradient(160deg,#EDE9FE,#D9CEF5)"></span>' + (cur ? '<span class="chip gold">Actuel</span>' : '') + '<b>' + esc(p.court) + '</b><small>' + (p.pays || '🇧🇯') + ' ' + esc(p.dates.replace('depuis le 4 septembre ', 'depuis ')) + '</small></button>';
       }).join('') + '</div><p class="muted" style="font-size:12.5px;text-align:center">Touche une photo pour voir l’histoire du pasteur.</p>' +
       '<p class="muted" style="font-size:13px">' + esc(S.autres) + '</p>' +
       '<div class="card page" style="margin-top:12px"><h3>🤝 Vers l’unité</h3><p>' + esc(S.cst) + '</p></div></section>' +

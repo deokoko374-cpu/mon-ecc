@@ -1191,3 +1191,8 @@ body.onboarding #refreshBtn { display: none !important; }
 .updsheet .upbig { font-size: 40px; animation: floaty 2.5s ease-in-out infinite; } .updsheet b { font-size: 18px; } .updsheet small { color: var(--muted); } .updsheet p { margin: 8px 0 0; }
 .sheet-card { max-height: 88vh; overflow-y: auto; overscroll-behavior: contain; }
 .succsheet .sphoto { height: 220px; }
+/* successeurs : carrés à bords arrondis */
+.savimg { width: 92px; height: 92px; border-radius: 22px; background: linear-gradient(160deg, #EDE9FE, #D9CEF5) center / cover; background-size: cover; background-position: center; box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--violet), 0 8px 18px rgba(40,20,120,.22); }
+.succav.cur .savimg { width: 104px; height: 104px; border-radius: 26px; box-shadow: 0 0 0 3px #fff, 0 0 0 5.5px #E5A800, 0 10px 22px rgba(229,168,0,.35); }
+.succgrid { display: flex; flex-wrap: wrap; justify-content: center; gap: 14px 6px; }
+.succgrid .succav { width: calc(33.33% - 6px); }
