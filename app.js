@@ -197,7 +197,7 @@
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
       '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
-      '<div id="liveBox">' + liveCardHtml() + '</div>' + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="liveBox">' + liveCardHtml() + '</div>' + parBoxHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -209,6 +209,7 @@
     renderResults();
     startBanner();
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
+    bindHomeTop();
   }
 
   function langBtn(lang, h) {
@@ -272,6 +273,18 @@
       }).join('') + '</div>';
   }
 
+  function iconTile(href, color, icon, label, live) {
+    return '<a class="card itile" href="' + href + '"><span class="ti" style="background:' + color + '">' + icon + (live ? '<i class="ilive"></i>' : '') + '</span><b>' + label + '</b></a>';
+  }
+  function newsBarHtml() {
+    var t = isoToday();
+    var items = allActus().filter(function (x) { return !x.date || x.date >= t; }).sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); }).slice(0, 6);
+    var imgs = allAnnonces().filter(function (a) { return a.img; }).slice(0, 2);
+    if (!items.length && !imgs.length) return '';
+    var txt = items.map(function (x) { return '<span>' + (x.date ? '<i>' + esc(fmtIso(x.date)) + '</i> ' : '') + esc(x.t) + '</span>'; }).join('<span class="nsep">•</span>');
+    return '<a class="newsbar" href="#actualites"><span class="nlab">📣 Actualités</span><span class="ntrack"><span class="nmove">' + txt + '<span class="nsep">•</span>' + txt + '</span></span>' +
+      imgs.map(function (a) { return '<img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="this.remove()">'; }).join('') + '</a>';
+  }
   function tile(href, color, icon, title, sub) {
     return '<a class="card tile" href="' + href + '"><span class="ti" style="background:' + color + '">' + icon + '</span><span><b>' + title + '</b><small>' + sub + '</small></span></a>';
   }
@@ -309,18 +322,22 @@
     html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
       return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
     }).join('') + '</div>';
-    html += '<h2 class="section">Mon espace</h2><div class="tiles">' +
-      tile('#bible', '#2F55E0', I.book, 'Bible', lastRead ? 'Reprendre : ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c : 'Eʋe, Français, English, Yoruba') +
-      tile('#programme', '#E5A800', I.church, 'Programme', 'Fêtes et programme ECC') +
-      tile('#agenda', '#6A2FD8', I.cal, 'Agenda', notes.length ? notes.length + ' note' + (notes.length > 1 ? 's' : '') : 'Notes et rappels') +
-      tile('#communaute', '#0EA5A0', I.chat, 'Communauté', 'Discuter entre fidèles · bientôt') +
-      tile('#culte', '#16A34A', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>', 'Culte en direct', 'Suivre l’ordre du culte') +
-      tile('#boutique', '#E11D48', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a2 2 0 0 1-2 1.8H8.2a2 2 0 0 1-2-1.8z"/><path d="M9 8V6.5a3 3 0 0 1 6 0V8"/></svg>', 'Boutique', 'Parfums, encens, tissus…') + '</div>' +
+    var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+    var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
+    html += '<h2 class="section">Mon espace</h2><div class="icongrid">' +
+      iconTile('#bible', '#2F55E0', I.book, 'Bible') +
+      iconTile('#programme', '#E5A800', I.church, 'Programme') +
+      iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
+      iconTile('#agenda', '#6A2FD8', I.cal, 'Agenda') +
+      iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
+      iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') + '</div>' +
       '<h2 class="section">Découvrir</h2>' + decouvrirHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
+    var nb = newsBarHtml();
     if (rec.length) html += '<a class="section seclink" href="#recents">Consultés récemment <span>Tout voir (' + rec.length + ') ›</span></a><div class="card list compact">' + rec.slice(0, 3).map(function (h) { return row(h); }).join('') + '</div>';
+    var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     return html;
   }
 
@@ -395,7 +412,14 @@
     $('#favTop').addEventListener('click', function () { toggleFav(id); refreshFav(); popEl($('#favTop')); popEl($('#likeBtn')); });
     $('#likeBtn').addEventListener('click', function () { toggleFav(id); refreshFav(); popEl($('#likeBtn')); popEl($('#favTop')); });
     $('#sizeBtn').addEventListener('click', sizeSheet);
-    $('#shareHymn').addEventListener('click', function () { shareText(h.title + ' — ' + LANG[h.lang].name + ' n°' + h.label + '\n\n' + h.text + '\n\n— Mon ECC', h.title); });
+    $('#shareHymn').addEventListener('click', function () {
+      var full = h.title + ' — ' + LANG[h.lang].name + ' n°' + h.label + '\n\n' + h.text + '\n\n— Mon ECC';
+      openSheet('<b style="font-size:17px">Partager le cantique</b><p class="muted" style="margin:4px 0 12px">' + esc(LANG[h.lang].name) + ' n°' + esc(h.label) + ' · ' + esc(h.title) + '</p>' +
+        '<div class="share-row"><button class="shbtn wa" id="hWa"><span>🟢</span>WhatsApp</button><button class="shbtn" id="hAll"><span>📤</span>Partager</button><button class="shbtn" id="hCp"><span>📋</span>Copier</button></div><button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
+      $('#hWa').addEventListener('click', function () { openExt('https://wa.me/?text=' + encodeURIComponent(full)); closeSheet(); });
+      $('#hAll').addEventListener('click', function () { shareText(full, h.title); closeSheet(); });
+      $('#hCp').addEventListener('click', function () { copyText(full); closeSheet(); });
+    });
     if (prev) $('#prevBtn').addEventListener('click', function () { location.replace('#h-' + prev.id); });
     if (next) $('#nextBtn').addEventListener('click', function () { location.replace('#h-' + next.id); });
     swipe(function (dir) { var t = dir > 0 ? prev : next; if (t) location.replace('#h-' + t.id); });
@@ -522,6 +546,7 @@
     setTab('bible');
     setTop('La Sainte Bible', 'Choisis ta langue', { back: true });
     view.innerHTML = bibleSearchBox() +
+      '<a class="card tile marklink" href="#versets"><span class="ti" style="background:linear-gradient(140deg,#F59E0B,#EC4899)">🖍</span><span><b>Mes versets marqués</b><small>' + Object.keys(marks).length + ' verset' + (Object.keys(marks).length > 1 ? 's' : '') + ' · touche un verset pour le marquer ou le partager</small></span></a>' +
       (lastRead ? '<a class="card tile" style="margin-bottom:14px" href="#bible-' + lastRead.b + '-' + lastRead.c + '"><span class="ti" style="background:#2F55E0">' + I.book + '</span><span><b>Reprendre la lecture</b><small>' + esc(BV[bibleV].name) + ' · ' + esc(bookName(lastRead.b, bibleV)) + ' ' + lastRead.c + '</small></span></a>' : '') +
       '<div class="bibgrid">' + (window.BIBLES || []).map(function (x) {
         return '<a class="bigcard bib' + (x.off ? ' off' : '') + (x.id === bibleV ? ' cur' : '') + '" ' + (x.off ? 'href="#" data-off="' + x.id + '"' : 'href="#bv-' + x.id + '"') + ' style="background:linear-gradient(140deg,' + x.color + 'E6,' + x.color + '99)"><span class="bl">' + esc(x.name) + '</span><b class="notr">' + esc(x.title) + '</b><small>' + (x.off ? 'Bientôt' : esc(x.ed)) + '</small></a>';
@@ -587,7 +612,8 @@
       var prevC = c > 1 ? [n, c - 1] : (n > 1 ? [n - 1, BIDX.books[n - 2].ch] : null);
       var nextC = c < b.ch ? [n, c + 1] : (n < 66 ? [n + 1, 1] : null);
       view.innerHTML = verSeg() + '<article class="card scripture" lang="' + ver + '">' + verses.map(function (t, i) {
-        return t ? '<p id="v' + (i + 1) + '"' + (v === i + 1 ? ' class="hl"' : '') + '><sup>' + (i + 1) + '</sup>' + esc(t) + '</p>' : '';
+        var mk = marks[markKey(n, c, i + 1)], cls = (v === i + 1 ? 'hl' : '') + (mk ? ' mk-' + mk.c : '');
+        return t ? '<p id="v' + (i + 1) + '"' + (cls.trim() ? ' class="' + cls.trim() + '"' : '') + '><sup>' + (i + 1) + '</sup>' + esc(t) + '</p>' : '';
       }).join('') + '</article>' +
         '<div class="hymn-nav"><button id="prevBtn"' + (prevC ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prevC ? esc(bookName(prevC[0], ver)) + ' ' + prevC[1] : '—') + '</b></button>' +
         '<button id="nextBtn"' + (nextC ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (nextC ? esc(bookName(nextC[0], ver)) + ' ' + nextC[1] : '—') + '</b></button></div>' +
@@ -598,11 +624,7 @@
       swipe(function (dir) { var t = dir > 0 ? prevC : nextC; if (t) location.replace('#bible-' + t[0] + '-' + t[1]); });
       $$('.scripture p', view).forEach(function (p) {
         var i = parseInt(p.id.slice(1), 10) - 1;
-        p.addEventListener('click', function () {
-          var ref = bookName(n, ver) + ' ' + c + ':' + (i + 1), txt = verses[i];
-          openSheet('<b style="font-size:17px">' + esc(ref) + '</b><p class="scripture" style="padding:12px 0;margin:0">' + esc(txt) + '</p><div class="stack"><button class="btn primary" id="shV">Partager ce verset</button><button class="btn ghost" data-close>Fermer</button></div>');
-          $('#shV').addEventListener('click', function () { shareText('« ' + txt + ' »\n— ' + ref + ' (' + X.ed + ')', ref); closeSheet(); });
-        });
+        p.addEventListener('click', function () { verseSheet(n, c, i, verses, ver, X); });
       });
       if (v) { var el = $('#v' + v); if (el) el.scrollIntoView({ block: 'center' }); }
     }, ver);
@@ -875,6 +897,7 @@
       '<div class="card setting"><b>Code de verrouillage</b><small>' + (lockOn() ? 'Activé : l\'application demande ton code à l\'ouverture.' : 'Facultatif : protège l\'ouverture de l\'application par un code à 4 chiffres.') + '</small>' +
       (lockOn() ? '<div class="two-btn"><button class="btn ghost" id="pinChange">Changer le code</button><button class="btn ghost" id="pinOff">Désactiver</button></div>' : '<button class="btn primary" id="pinSet">Activer un code</button>') + '</div>' +
       '<a class="card tile setrow" href="#sauvegarde"><span class="ti c-teal"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span><b>Sauvegarde et restauration</b><small>Retrouver tes données sur un autre téléphone</small></span>' + I.chev + '</a>' +
+      '<a class="card tile setrow" href="#admin"><span class="ti" style="background:#475569">🔐</span><span><b>Espace administrateur</b><small>Publier des statuts et des chants depuis ce téléphone</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Données</b><small>' + favs.length + ' favori(s) et ' + notes.length + ' note(s) enregistrés sur ce téléphone.</small>' +
       '<button class="btn ghost" id="clearFav">Effacer les favoris</button></div>';
     $$('[data-set] button', view).forEach(function (b) {
@@ -1010,7 +1033,7 @@
       '<label for="re">E-mail ' + opt + '</label><input id="re" type="email" inputmode="email" autocomplete="email" placeholder="nom@exemple.com" value="' + esc(p.email) + '">' +
       '<label>Sexe ' + opt + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
       '<label for="rg">Grade dans l\'Église ' + opt + '</label><input id="rg" list="grades" placeholder="Ex. Leader, Choriste…" value="' + esc(p.grade) + '"><datalist id="grades">' + GRADES.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
-      '<label for="rp">Paroisse ' + opt + '</label><input id="rp" placeholder="Ex. Paroisse de Bè, Lomé" value="' + esc(p.paroisse) + '">' +
+      '<label for="rp">Paroisse ' + opt + '</label><input id="rp" list="parlist" placeholder="Ex. Paroisse Saint Raphaël" value="' + esc(p.paroisse) + '"><datalist id="parlist">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist><p class="hint" style="margin-top:4px">Choisis ta paroisse pour recevoir ses informations de la semaine.</p>' +
       '<div class="two"><div><label for="rv">Ville ' + opt + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
       '<div><label for="rpy">Pays ' + opt + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + (p.pays === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
       '<label for="rb">Date de naissance ' + opt + '</label><input id="rb" type="date" value="' + esc(p.naissance) + '">' +
@@ -1252,8 +1275,8 @@
   }
   var MINI = [
     ['#livrets', '📜', 'Livrets', '#7C3AED'],
-    ['#histoire', '🏛', 'Historique', '#0EA5A0'], ['#ppf', '✝', 'Le PPF', '#4B2FD6'],
-    ['#grades', '🎖', 'Grades', '#E5A800'], ['#galerie', '🖼', 'Galerie', '#E11D48']
+    ['#histoire', '🏛', 'Historique', '#0EA5A0'], ['#ppf', '✝', 'PPF & successeurs', '#4B2FD6'],
+    ['#grades', '🎖', 'Grades', '#E5A800'], ['#galerie', '🖼', 'Galerie', '#E11D48'], ['#musique', '🎶', 'Musique', '#DB2777']
   ];
   function miniTiles() {
     return '<div class="minitiles">' + MINI.map(function (m) {
@@ -1421,13 +1444,6 @@
       '<div class="card page timeline">' + storyHtml(E.hist) + '</div>' +
       '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : encyclopédies et travaux publiés sur l’ECC (Wikipédia, Dictionary of African Christian Biography). Les dates de la vie de l’Église sont celles retenues par la tradition céleste.</p>';
   }
-  function viewPPF() {
-    setTab('menu');
-    setTop('Biographie du PPF', 'Prophète Pasteur Fondateur', { back: true });
-    view.innerHTML = '<div class="ppf-hero"><img src="img/ppf.webp" alt="Le PPF"><div><span class="chip">Prophète Pasteur Fondateur</span><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985 · Porto-Novo</small></div></div>' +
-      '<div class="card page timeline">' + storyHtml(E.bio) + '</div>' +
-      '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : Wikipédia, Dictionary of African Christian Biography, récapitulatif des fêtes du livret 2026.</p>';
-  }
   var gradeCorps = 'leaders', gradeMode = 'table';
   function gradeCell(v) { return v === '' ? '' : esc(v); }
   function gradeRows(c) { return c.lignes.filter(function (r) { return r[1] || r[2]; }); }
@@ -1543,11 +1559,11 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         done = true; if (!j) return;
-        REMOTE = j; save('remote', j); save('remoteAt', Date.now());
+        REMOTE = j; save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
         updateBell();
         var h = location.hash.replace('#', '');
-        if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } }
-        if (h === 'boutique' || h === 'notifications' || h === 'actualites') route();
+        if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } var ht = $('#homeTop'); if (ht) { ht.innerHTML = updateCardHtml() + iosHintHtml(); bindHomeTop(); } var pb = $('#parBox'); if (pb) pb.outerHTML = parBoxHtml(); var sr = $('#strow'); if (sr) { var sh = statutsHtml(); if (sh) { sr.previousElementSibling && sr.previousElementSibling.matches('h2.section') && sr.previousElementSibling.remove(); sr.outerHTML = sh; bindStatuts(); } } }
+        if (h === 'boutique' || h === 'notifications' || h === 'actualites' || h === 'musique' || h === 'paroisses' || h === 'ma-paroisse') route();
       }).catch(function () { done = true; });
   }
   function inDates(a, t) { return (!a.from || a.from <= t) && (!a.to || t <= a.to); }
@@ -1573,6 +1589,7 @@
     var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
     allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Actualité', t: x.t, d: x.d, go: '#actualites', date: x.date }); });
     var soon = Date.now() + 3 * 86400000;
+    myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
     notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
     return out;
   }
@@ -1608,7 +1625,7 @@
   function decouvrirHtml() {
     return '<div class="disc2">' +
       '<a class="bigcard disc g-quiz" href="#quiz"><span class="dico">❓</span><b>Quiz</b><small>Teste tes connaissances</small></a>' +
-      '<a class="bigcard disc g-news" href="#actualites"><span class="dico">📣</span><b>Actualités</b><small>Fêtes et annonces</small></a></div>' + miniTiles();
+      '<a class="bigcard disc g-shop" href="#boutique"><span class="dico">🛍</span><b>Boutique</b><small>Parfums, encens, tissus…</small></a></div>' + miniTiles();
   }
 
   // ---------- recherche vocale ----------
@@ -1836,6 +1853,7 @@
     ['#sauvegarde', 'Sauvegarde', 'Retrouver tes données sur un autre téléphone', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg>'],
     ['#aide', 'Aide', 'Comment ça marche', 'c-purple', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14M12 17.5h.01"/></svg>'],
     ['#soutenir', 'Soutenir', 'Faire un don, partager', 'c-orange', '<svg viewBox="0 0 24 24"><path d="M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z"/><path d="M12 8.5v6M9 11.5h6"/></svg>'],
+    ['#ma-paroisse', 'Ma paroisse', 'Infos de la semaine, espace secrétaire', 'c-teal', '<svg viewBox="0 0 24 24"><path d="M12 3l2 3h-4zM12 6v3M6 21V12l6-3 6 3v9M10 21v-4h4v4"/></svg>'],
     ['#conditions', 'Conditions', 'Utilisation et confidentialité', 'c-slate', '<svg viewBox="0 0 24 24"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 10-4-1.7-7-5.5-7-10V6z"/><path d="M9 12l2 2 4-4"/></svg>'],
     ['#apropos', 'À propos', 'L’application et son concepteur', 'c-blue', '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>']
   ];
@@ -2154,6 +2172,462 @@
     liveTimer = setInterval(function () { if (location.hash === '#culte-' + c.id) render(); else clearInterval(liveTimer); }, 20000);
   }
 
+
+  // ================= v0.0.14 : PAROISSES, SUCCESSEURS, VERSETS MARQUÉS, MUSIQUE, SECRÉTAIRE, MISES À JOUR =================
+  var PAR = window.PAROISSES || { liste: [] };
+  function allParoisses() {
+    var rem = (REMOTE && REMOTE.paroisses) || [];
+    var byId = {}; PAR.liste.forEach(function (p) { byId[p.id] = p; });
+    rem.forEach(function (p) { if (p && p.id) byId[p.id] = Object.assign({}, byId[p.id] || {}, p); });
+    return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (p) { return !p.masque; });
+  }
+  function mapsUrl(p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.q || (p.nom + ' ' + (p.lieu || '') + ' ' + (p.ville || '') + ' Togo')); }
+  function myParoisseKey() { return profile && profile.paroisse ? fold(profile.paroisse).replace(/[^a-z0-9]+/g, ' ').trim() : ''; }
+  function sameParoisse(a) { var k = myParoisseKey(); if (!k || !a) return false; var b = fold(a).replace(/[^a-z0-9]+/g, ' ').trim(); return b === k || (b.length > 6 && k.indexOf(b) >= 0) || (k.length > 6 && b.indexOf(k) >= 0); }
+  var parRegion = 'tout';
+  function viewParoisses() {
+    setTab('menu');
+    setTop('Paroisses du Togo', 'Trouver une paroisse et y aller', { back: true });
+    var L = allParoisses(), regions = [];
+    L.forEach(function (p) { if (regions.indexOf(p.region) < 0) regions.push(p.region); });
+    view.innerHTML = '<div class="par-hero"><div><b>🇹🇬 Paroisses de l’ECC au Togo</b><small>' + L.length + ' paroisses · touche « Y aller » pour ouvrir l’itinéraire dans Google Maps.</small></div>' +
+      '<a class="btn primary" href="https://www.google.com/maps/search/' + encodeURIComponent('Église du Christianisme Céleste') + '" target="_blank" rel="noopener">📍 Paroisses autour de moi</a></div>' +
+      '<label class="searchbox card gsearch">' + I.search + '<input id="pq" type="search" autocomplete="off" placeholder="Nom, quartier ou ville (ex. Bè, Tsévié)"></label>' +
+      '<div class="gchips">' + ['tout'].concat(regions).map(function (r) { return '<button data-r="' + esc(r) + '" class="' + (r === parRegion ? 'on' : '') + '">' + (r === 'tout' ? 'Toutes' : esc(r)) + '</button>'; }).join('') + '</div>' +
+      '<div id="pout"></div>' +
+      '<div class="card page" style="margin-top:14px"><h3>Ta paroisse n’est pas dans la liste ?</h3><p>Envoie son nom, son quartier, sa ville et, si possible, sa position Google Maps : elle sera ajoutée pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter ma paroisse dans Mon ECC :\nNom :\nQuartier :\nVille :\nLien Google Maps :') + '" target="_blank" rel="noopener">Ajouter ma paroisse</a></div>' +
+      '<p class="muted" style="font-size:12px">Source : ' + esc(PAR.source || '') + '. Les adresses sont à vérifier sur place.</p>';
+    function draw() {
+      var q = fold($('#pq').value.trim());
+      var list = L.filter(function (p) { return (parRegion === 'tout' || p.region === parRegion) && (!q || fold([p.nom, p.lieu, p.ville, p.region].join(' ')).indexOf(q) >= 0); });
+      var mine = myParoisseKey();
+      $('#pout').innerHTML = list.length ? list.map(function (p) {
+        var isMine = mine && sameParoisse(p.nom);
+        return '<div class="card parcard' + (isMine ? ' mine' : '') + '"><span class="pin">⛪</span><div class="pbody"><b>' + esc(p.nom) + (isMine ? ' <span class="chip">Ma paroisse</span>' : '') + '</b><small>' + esc([p.lieu, p.ville].filter(Boolean).join(' · ')) + '</small>' +
+          (p.info ? '<small class="pinfo">' + esc(p.info) + '</small>' : '') +
+          '<div class="pact"><a class="btn primary sm" href="' + mapsUrl(p) + '" target="_blank" rel="noopener">🧭 Y aller</a>' + (p.tel ? '<a class="btn ghost sm" href="tel:' + esc(p.tel) + '">📞 Appeler</a>' : '') +
+          (!isMine ? '<button class="btn ghost sm" data-mine="' + esc(p.nom) + '">C’est ma paroisse</button>' : '') + '</div></div></div>';
+      }).join('') : '<div class="empty"><div class="ico">⛪</div><b>Aucune paroisse trouvée</b>Essaie un autre mot ou une autre région.</div>';
+      $$('[data-mine]', view).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!profile) return;
+          profile.paroisse = b.getAttribute('data-mine');
+          save('profile', profile); toast('Paroisse enregistrée'); fetchParInfos(); draw();
+        });
+      });
+      setTimeout(setupReveal, 0);
+    }
+    $$('.gchips button', view).forEach(function (b) { b.addEventListener('click', function () { parRegion = b.getAttribute('data-r'); $$('.gchips button', view).forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); }); });
+    $('#pq').addEventListener('input', draw);
+    draw();
+  }
+
+  // ---------- les pasteurs après le PPF ----------
+  function viewSuccesseurs() {
+    setTab('menu');
+    setTop('Après le PPF', 'Les pasteurs du Bénin et du Nigeria', { back: true });
+    var S = window.SUCCESSEURS;
+    var g = S.groupes;
+    view.innerHTML = '<div class="banner">' + esc(S.intro) + '</div>' +
+      '<div class="gchips succ-tabs">' + g.map(function (x, i) { return '<button data-s="' + x.id + '" class="' + (i ? '' : 'on') + '">' + x.drapeau + ' ' + esc(x.titre) + '</button>'; }).join('') + '</div>' +
+      g.map(function (x, i) {
+        return '<section class="succ" id="succ-' + x.id + '"' + (i ? ' hidden' : '') + '><h2 class="section">' + x.drapeau + ' ' + esc(x.titre) + ' · ' + esc(x.sous) + '</h2><div class="stimeline">' +
+          x.pasteurs.map(function (p) {
+            return '<div class="card scard"><span class="sdot2"></span><small class="sdates">' + esc(p.dates) + '</small><b>' + esc(p.nom) + '</b><span class="stitle">' + esc(p.titre) + '</span><ul>' + p.points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+          }).join('') + '</div>' + (x.note ? '<p class="muted" style="font-size:13px">' + esc(x.note) + '</p>' : '') + '</section>';
+      }).join('') +
+      '<div class="card page" style="margin-top:12px"><h3>🤝 Vers l’unité</h3><p>' + esc(S.cst) + '</p></div>' +
+      '<div class="banner warn" style="margin-top:10px">' + esc(S.avertissement) + '</div>' +
+      '<p class="muted" style="font-size:12px">Sources : ' + esc(S.sources) + '</p>';
+    $$('.succ-tabs button', view).forEach(function (b) {
+      b.addEventListener('click', function () {
+        $$('.succ-tabs button', view).forEach(function (x) { x.classList.toggle('on', x === b); });
+        $$('.succ', view).forEach(function (s) { s.hidden = s.id !== 'succ-' + b.getAttribute('data-s'); });
+        setTimeout(setupReveal, 0);
+      });
+    });
+  }
+
+  // ---------- versets marqués ----------
+  var MARK_COLORS = [['jaune', '#FDE68A'], ['vert', '#BBF7D0'], ['bleu', '#BFDBFE'], ['rose', '#FBCFE8']];
+  var marks = load('marks', {});
+  function markKey(n, c, v) { return n + '-' + c + '-' + v; }
+  function verseSheet(n, c, i, verses, ver, X) {
+    var v = i + 1, k = markKey(n, c, v), ref = bookName(n, ver) + ' ' + c + ':' + v, txt = verses[i];
+    var full = '« ' + txt + ' »\n— ' + ref + ' (' + X.ed + ')';
+    var cur = marks[k] && marks[k].c;
+    openSheet('<b style="font-size:17px">' + esc(ref) + '</b><p class="scripture" style="padding:10px 0;margin:0">' + esc(txt) + '</p>' +
+      '<div class="mk-row"><span>Marquer :</span>' + MARK_COLORS.map(function (m) { return '<button class="mk-dot' + (cur === m[0] ? ' on' : '') + '" data-mk="' + m[0] + '" style="background:' + m[1] + '" aria-label="' + m[0] + '"></button>'; }).join('') +
+      (cur ? '<button class="mk-off" data-mk="">Retirer</button>' : '') + '</div>' +
+      '<div class="share-row"><button class="shbtn wa" id="shWa"><span>🟢</span>WhatsApp</button><button class="shbtn" id="shAll"><span>📤</span>Partager</button><button class="shbtn" id="shCp"><span>📋</span>Copier</button></div>' +
+      '<button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
+    $$('#sheetBody [data-mk]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var col = b.getAttribute('data-mk');
+        if (col) marks[k] = { c: col, ver: ver, t: Date.now(), txt: txt.slice(0, 220) }; else delete marks[k];
+        save('marks', marks); closeSheet();
+        var p = $('#v' + v); if (p) { p.className = p.className.replace(/\bmk-\w+/g, '').trim(); if (col) { p.classList.add('mk-' + col); p.classList.add('mk-anim'); } }
+        toast(col ? 'Verset marqué' : 'Marque retirée');
+      });
+    });
+    $('#shWa').addEventListener('click', function () { openExt('https://wa.me/?text=' + encodeURIComponent(full + '\n\n— partagé avec Mon ECC')); closeSheet(); });
+    $('#shAll').addEventListener('click', function () { shareText(full, ref); closeSheet(); });
+    $('#shCp').addEventListener('click', function () { copyText(full); closeSheet(); });
+  }
+  function openExt(url) { var a = document.createElement('a'); a.href = url; a.target = '_blank'; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove(); }
+  function copyText(t) {
+    try { navigator.clipboard.writeText(t).then(function () { toast('Copié'); }, fallback); } catch (e) { fallback(); }
+    function fallback() { var ta = document.createElement('textarea'); ta.value = t; document.body.appendChild(ta); ta.select(); try { document.execCommand('copy'); toast('Copié'); } catch (e) { toast('Copie impossible'); } ta.remove(); }
+  }
+  function viewMarks() {
+    setTab('bible');
+    setTop('Mes versets marqués', 'Bible', { back: true });
+    var keys = Object.keys(marks).sort(function (a, b) { return marks[b].t - marks[a].t; });
+    view.innerHTML = keys.length ? keys.map(function (k) {
+      var m = marks[k], p = k.split('-'), ref = bookName(+p[0], m.ver || 'lsg') + ' ' + p[1] + ':' + p[2];
+      return '<a class="card markcard mk-' + m.c + '" href="#bible-' + p[0] + '-' + p[1] + '-' + p[2] + '"><b>' + esc(ref) + '</b><span>' + esc(m.txt || '') + '</span></a>';
+    }).join('') : '<div class="empty"><div class="ico">🖍</div><b>Aucun verset marqué</b>Dans la Bible, touche un verset puis choisis une couleur pour le marquer.</div>';
+  }
+
+  // ---------- chants des artistes ----------
+  function ytId(u) { var m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; }
+  function viewMusique() {
+    setTab('menu');
+    setTop('Chants des artistes', 'Les artistes de l’Église', { back: true });
+    var M = ((REMOTE && REMOTE.musique) || []).filter(function (x) { return x && x.titre; });
+    var html = '<div class="music-hero"><span>🎶</span><div><b>Chants des artistes célestes</b><small>Écoute et partage les chants des artistes de l’Église.</small></div></div>';
+    html += M.length ? M.map(function (s, i) {
+      var y = ytId(s.lien), img = s.img ? remoteUrl(s.img) : (y ? 'https://img.youtube.com/vi/' + y + '/hqdefault.jpg' : '');
+      return '<div class="card song"><div class="scover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : '🎵') + '</div><div class="sbody"><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + (s.paroisse ? ' · ' + esc(s.paroisse) : '') + '</small>' +
+        (s.audio ? '<audio controls preload="none" src="' + esc(remoteUrl(s.audio)) + '"></audio>' : '') +
+        '<div class="pact">' + (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '" target="_blank" rel="noopener">▶ Écouter</a>' : '') +
+        '<button class="btn ghost sm" data-sh="' + i + '">Partager</button></div></div></div>';
+    }).join('') : '<div class="empty"><div class="ico">🎶</div><b>Bientôt les premiers chants</b>Les chants des artistes de l’Église apparaîtront ici, sans mise à jour de l’application.</div>';
+    html += '<div class="card page" style="margin-top:14px"><h3>Tu es artiste dans l’Église ?</h3><p>Envoie le titre, ton nom d’artiste, ta paroisse et le lien de ton chant (YouTube, Audiomack, Boomplay…). Il sera ajouté pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter mon chant dans Mon ECC :\nTitre :\nArtiste :\nParoisse :\nLien :') + '" target="_blank" rel="noopener">Proposer mon chant</a></div>';
+    view.innerHTML = html;
+    $$('[data-sh]', view).forEach(function (b) { b.addEventListener('click', function () { var s = M[+b.getAttribute('data-sh')]; shareText('🎵 ' + s.titre + ' — ' + (s.artiste || '') + (s.lien ? '\n' + s.lien : '') + '\n\n— Mon ECC', s.titre); }); });
+  }
+
+  // ---------- informations de ma paroisse (secrétaire) ----------
+  var parInfos = load('parInfos', []);
+  function activeInfo(x) { var t = isoToday(); return (!x.du || x.du <= t) && (!x.au || t <= x.au); }
+  function myInfos() {
+    var rem = ((REMOTE && REMOTE.infosParoisses) || []).filter(function (x) { return sameParoisse(x.paroisse); });
+    return parInfos.concat(rem).filter(activeInfo).sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+  }
+  function fetchParInfos() {
+    if (!SYNC_URL || !profile || !profile.paroisse || navigator.onLine === false) return;
+    fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=infos&paroisse=' + encodeURIComponent(profile.paroisse), { redirect: 'follow' })
+      .then(function (r) { return r.json(); })
+      .then(function (j) { if (j && j.ok && Array.isArray(j.infos)) { parInfos = j.infos; save('parInfos', parInfos); updateBell(); var b = $('#parBox'); if (b) b.outerHTML = parBoxHtml(); } })
+      .catch(function () {});
+  }
+  function parBoxHtml() {
+    if (!profile || !profile.paroisse) return '<div id="parBox"></div>';
+    var I2 = myInfos();
+    return '<div id="parBox"><a class="card parbox" href="#ma-paroisse"><span class="pin">⛪</span><span class="pbody"><small>Ma paroisse</small><b>' + esc(profile.paroisse) + '</b><small>' + (I2.length ? I2.length + ' information' + (I2.length > 1 ? 's' : '') + ' de la semaine' : 'Infos de la semaine, itinéraire') + '</small></span>' + (I2.length ? '<span class="pbadge">' + I2.length + '</span>' : '') + I.chev + '</a></div>';
+  }
+  function viewMaParoisse() {
+    setTab('menu');
+    if (!profile || !profile.paroisse) {
+      setTop('Ma paroisse', 'Choisis ta paroisse', { back: true });
+      view.innerHTML = '<div class="empty"><div class="ico">⛪</div><b>Tu n’as pas encore choisi ta paroisse</b>Choisis-la dans la liste des paroisses ou dans ton profil pour recevoir les informations de la semaine.</div><div class="two-btn"><a class="btn primary" href="#paroisses">Voir les paroisses</a><a class="btn ghost" href="#profil">Mon profil</a></div>';
+      return;
+    }
+    setTop('Ma paroisse', profile.paroisse, { back: true });
+    var P = allParoisses().filter(function (p) { return sameParoisse(p.nom); })[0];
+    var L = myInfos();
+    view.innerHTML = '<div class="par-hero"><div><b>⛪ ' + esc(profile.paroisse) + '</b><small>' + (P ? esc([P.lieu, P.ville].filter(Boolean).join(' · ')) : 'Informations publiées par le secrétariat de ta paroisse') + '</small></div>' +
+      '<div class="two-btn">' + (P ? '<a class="btn primary" href="' + mapsUrl(P) + '" target="_blank" rel="noopener">🧭 Y aller</a>' : '<a class="btn primary" href="#paroisses">Trouver sur la carte</a>') + '<a class="btn ghost" href="#secretaire">✍️ Espace secrétaire</a></div></div>' +
+      '<h2 class="section">Informations de la semaine</h2>' +
+      (L.length ? L.map(function (x) { return '<div class="card infocard"><small>' + esc(x.date ? fmtIso(x.date) : '') + (x.auteur ? ' · ' + esc(x.auteur) : '') + '</small><b>' + esc(x.titre) + '</b><p>' + esc(x.texte).replace(/\n/g, '<br>') + '</p>' + (x.au ? '<small class="muted">Jusqu’au ' + esc(fmtIso(x.au)) + '</small>' : '') + '</div>'; }).join('')
+        : '<div class="empty"><div class="ico">📢</div><b>Pas encore d’information</b>Quand le secrétaire de ta paroisse publiera les informations de la semaine, elles apparaîtront ici et dans la cloche 🔔.</div>');
+    fetchParInfos();
+  }
+  function fmtIso(s) { var d = isoDate(s); return d ? d.getDate() + ' ' + MOIS[d.getMonth()] : s; }
+  function viewSecretaire() {
+    setTab('menu');
+    setTop('Espace secrétaire', 'Publier les informations de la paroisse', { back: true });
+    var sec = load('secretaire', { paroisse: (profile && profile.paroisse) || '', code: '', nom: (profile && profile.nom) || '' });
+    var t = new Date(); t.setDate(t.getDate() + 7);
+    var fin = t.getFullYear() + '-' + pad(t.getMonth() + 1) + '-' + pad(t.getDate());
+    view.innerHTML = '<div class="banner">Le secrétaire publie ici les informations de la semaine (cultes, veillées, réunions, quêtes…). Elles s’affichent chez tous les fidèles inscrits avec la même paroisse.</div>' +
+      '<form class="card page form" id="secf"><label for="sp" style="margin-top:0">Paroisse</label><input id="sp" list="parlist" value="' + esc(sec.paroisse) + '" placeholder="Nom de la paroisse">' +
+      '<datalist id="parlist">' + allParoisses().map(function (p) { return '<option value="' + esc(p.nom) + '">'; }).join('') + '</datalist>' +
+      '<label for="sn">Ton nom (secrétaire)</label><input id="sn" value="' + esc(sec.nom) + '">' +
+      (SYNC_URL ? '<label for="sc">Code secrétaire</label><input id="sc" type="password" autocomplete="off" value="' + esc(sec.code) + '" placeholder="Donné par l’administrateur de Mon ECC">' : '') +
+      '<label for="st">Titre</label><input id="st" placeholder="Ex. Veillée de prière vendredi" maxlength="80">' +
+      '<label for="sx">Message</label><textarea id="sx" rows="6" placeholder="Toutes les informations de la semaine…"></textarea>' +
+      '<label for="sf">Afficher jusqu’au</label><input id="sf" type="date" value="' + fin + '">' +
+      '<button class="btn primary" type="submit" style="margin-top:14px">' + (SYNC_URL ? 'Publier pour ma paroisse' : 'Envoyer pour publication') + '</button>' +
+      (SYNC_URL ? '' : '<p class="hint" style="margin-top:8px">La publication directe sera bientôt activée. En attendant, ton message est envoyé à l’administrateur de Mon ECC par WhatsApp, qui le met en ligne pour ta paroisse.</p>') +
+      '</form><p class="muted" style="font-size:12px">Pour devenir secrétaire publiant d’une paroisse, demande ton code à l’administrateur de Mon ECC.</p><a class="btn ghost" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je suis secrétaire de la paroisse … et je veux un code secrétaire Mon ECC.') + '" target="_blank" rel="noopener">Demander un code secrétaire</a>';
+    $('#secf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var d = { paroisse: $('#sp').value.trim(), nom: $('#sn').value.trim(), code: SYNC_URL ? $('#sc').value.trim() : '' };
+      var titre = $('#st').value.trim(), texte = $('#sx').value.trim(), au = $('#sf').value;
+      if (!d.paroisse || !titre || !texte) { toast('Remplis la paroisse, le titre et le message'); return; }
+      save('secretaire', d);
+      if (!SYNC_URL) {
+        openExt(WA + '?text=' + encodeURIComponent('📢 Infos de la paroisse ' + d.paroisse + '\n(à publier dans Mon ECC jusqu’au ' + au + ')\n\n' + titre + '\n\n' + texte + '\n\n— ' + d.nom));
+        return;
+      }
+      var btn = $('#secf button[type=submit]'); btn.disabled = true; btn.textContent = 'Publication…';
+      fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'infoPost', paroisse: d.paroisse, codeSecretaire: d.code, auteur: d.nom, titre: titre, texte: texte, au: au }), redirect: 'follow' })
+        .then(function (r) { return r.json(); })
+        .then(function (j) { btn.disabled = false; btn.textContent = 'Publier pour ma paroisse'; if (j && j.ok) { toast('Publié pour ta paroisse'); $('#st').value = ''; $('#sx').value = ''; fetchParInfos(); } else toast(j && j.error === 'code' ? 'Code secrétaire incorrect' : 'Publication impossible'); })
+        .catch(function () { btn.disabled = false; btn.textContent = 'Publier pour ma paroisse'; toast('Pas de connexion Internet'); });
+    });
+  }
+
+  // ---------- mises à jour ----------
+  function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
+  function updateCardHtml() {
+    var U = REMOTE && REMOTE.miseAJour;
+    if (!U || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
+    if (load('updDismiss', '') === U.version) return '';
+    return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
+      '<div class="pact"><a class="btn primary sm" href="' + esc(U.apk) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
+  }
+  function bindUpdateCard() {
+    var l = $('#updLater'); if (l) l.addEventListener('click', function () { save('updDismiss', REMOTE.miseAJour.version); var c = $('#updCard'); if (c) c.remove(); });
+    var g = $('#updGo'); if (g) g.addEventListener('click', function () { toast('Téléchargement… puis touche « Installer »'); });
+  }
+  function watchWebUpdate() {
+    if (NATIVE || !('serviceWorker' in navigator) || !/^https?:/.test(location.protocol)) return;
+    navigator.serviceWorker.getRegistration().then(function (reg) {
+      if (!reg) return;
+      function show() {
+        if ($('#webUpd')) return;
+        var d = document.createElement('div'); d.id = 'webUpd'; d.className = 'webupd';
+        d.innerHTML = '<span>✨ Nouvelle version de Mon ECC</span><button>Mettre à jour</button>';
+        document.body.appendChild(d);
+        d.querySelector('button').addEventListener('click', function () { if (reg.waiting) reg.waiting.postMessage('skip'); location.reload(); });
+      }
+      if (reg.waiting && navigator.serviceWorker.controller) show();
+      reg.addEventListener('updatefound', function () {
+        var w = reg.installing; if (!w) return;
+        w.addEventListener('statechange', function () { if (w.state === 'installed' && navigator.serviceWorker.controller) show(); });
+      });
+      setInterval(function () { reg.update().catch(function () {}); }, 30 * 60000);
+      reg.update().catch(function () {});
+    });
+  }
+  // ---------- iPhone : installer sur l'écran d'accueil ----------
+  function bindHomeTop() {
+    bindUpdateCard(); bindStatuts();
+    var x = $('#iosX'); if (x) x.addEventListener('click', function () { save('iosHint', true); var h = $('#iosHint'); if (h) h.remove(); });
+  }
+  function iosHintHtml() {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (!ios || navigator.standalone || NATIVE || load('iosHint', false)) return '';
+    return '<div class="card ioshint" id="iosHint"><span>📲</span><div><b>Installe Mon ECC sur ton iPhone</b><small>Dans Safari, touche <b>Partager</b> <span class="ishare">⬆</span> puis <b>« Sur l’écran d’accueil »</b>. L’application s’ouvrira comme une vraie appli, même sans Internet.</small></div><button aria-label="Fermer" id="iosX">✕</button></div>';
+  }
+
+
+  // ================= v0.0.16 : PPF & SUCCESSEURS, STATUTS, ESPACE ADMINISTRATEUR =================
+  function viewPPF(scrollSucc) {
+    setTab('menu');
+    setTop('Le PPF et ses successeurs', 'De 1947 à aujourd’hui', { back: true });
+    var S = window.SUCCESSEURS, A = S.actuel;
+    view.innerHTML = '<div class="ppf-hero"><img src="img/ppf.webp" alt="Le PPF"><div><span class="chip">Prophète Pasteur Fondateur</span><b>Révérend Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985 · Porto-Novo</small></div></div>' +
+      '<div class="gchips ppf-tabs"><button class="on" data-t="ppf">✝ Le PPF</button><button data-t="succ">🕊 Les successeurs</button><button data-t="actuel">⭐ Pasteur actuel</button></div>' +
+      '<section id="ppf-ppf"><div class="card page timeline">' + storyHtml(E.bio) + '</div></section>' +
+      '<section id="ppf-succ"><h2 class="section">Les successeurs du PPF</h2><div class="banner">' + esc(S.intro) + '</div><div class="stimeline">' +
+      S.ordre.map(function (p) {
+        return '<div class="card scard"><span class="sdot2"></span><small class="sdates">' + p.pays + ' ' + esc(p.dates) + ' · ' + esc(p.lieu) + '</small><b>' + esc(p.nom) + '</b><span class="stitle">' + esc(p.titre) + '</span><ul>' + p.points.map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul></div>';
+      }).join('') +
+      '<a class="card scard now" href="#ppf-actuel" data-goto="actuel"><span class="sdot2"></span><small class="sdates">🇧🇯 ' + esc(A.dates) + '</small><b>' + esc(A.nom) + '</b><span class="stitle">' + esc(A.titre) + '</span><span class="chip">Voir sa biographie ›</span></a>' +
+      '</div><p class="muted" style="font-size:13px">' + esc(S.autres) + '</p></section>' +
+      '<section id="ppf-actuel"><h2 class="section">Le pasteur actuel</h2><div class="card actuel"><span class="chip gold">Pasteur actuel</span><b>' + esc(A.nom) + '</b><small>' + esc(A.titre) + ' · ' + esc(A.dates) + '</small>' +
+      '<div class="abio">' + A.bio.map(function (x) { return '<div class="arow"><span>' + esc(x[0]) + '</span><p>' + esc(x[1]) + '</p></div>'; }).join('') + '</div></div>' +
+      '<div class="card page" style="margin-top:12px"><h3>🤝 Vers l’unité</h3><p>' + esc(S.cst) + '</p></div></section>' +
+      '<div class="banner warn" style="margin-top:12px">' + esc(S.avertissement) + '</div>' +
+      '<p class="muted" style="font-size:12px">Sources : ' + esc(S.sources) + '</p>';
+    function go(t) {
+      $$('.ppf-tabs button', view).forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-t') === t); });
+      var el = $('#ppf-' + t); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+    $$('.ppf-tabs button', view).forEach(function (b) { b.addEventListener('click', function () { go(b.getAttribute('data-t')); }); });
+    $$('[data-goto]', view).forEach(function (a) { a.addEventListener('click', function (e) { e.preventDefault(); go(a.getAttribute('data-goto')); }); });
+    if (scrollSucc) setTimeout(function () { go('succ'); }, 300);
+  }
+
+  // ---------- statuts (comme WhatsApp) ----------
+  var seenSt = load('seenSt', []);
+  function allStatuts() {
+    var t = isoToday(), src = remoteTz();
+    var own = ((REMOTE && REMOTE.statuts) || []).filter(function (x) { return x && (x.img || x.video || x.texte || x.titre); });
+    var aff = ((REMOTE && REMOTE.affiches) || []).filter(function (x) { return x.img; }).map(function (x) { return { id: 'aff-' + x.id, titre: x.titre, texte: x.texte, img: x.img, du: x.from, au: x.to, lien: x.lien }; });
+    var act = allActus().filter(function (x) { return x.date && x.date >= t; }).slice(0, 6).map(function (x) { return { id: 'act-' + x.date + '-' + x.t, titre: x.t, texte: x.d, date: x.date, tag: x.tag }; });
+    return own.concat(aff).filter(function (x) { return (!x.du || x.du <= t) && (!x.au || t <= x.au); })
+      .map(function (x) { return Object.assign({}, x, { titre: hShift(x.titre, src), texte: hShift(x.texte, src) }); })
+      .concat(act);
+  }
+  function stThumb(s) {
+    if (s.img) return '<span class="stimg" style="background-image:url(\'' + esc(remoteUrl(s.img)) + '\')"></span>';
+    if (s.video) return '<span class="stimg vid">▶</span>';
+    return '<span class="stimg txt">' + esc((s.titre || '•').slice(0, 1)) + '</span>';
+  }
+  function statutsHtml() {
+    var L = allStatuts(); if (!L.length) return '';
+    L.sort(function (a, b) { return (seenSt.indexOf(a.id) >= 0) - (seenSt.indexOf(b.id) >= 0); });
+    return '<h2 class="section">Actualités</h2><div class="strow" id="strow">' + L.map(function (s, i) {
+      return '<button class="stbub' + (seenSt.indexOf(s.id) >= 0 ? ' seen' : '') + '" data-st="' + i + '">' + stThumb(s) + '<small>' + esc((s.titre || 'Statut').slice(0, 14)) + '</small></button>';
+    }).join('') + '<a class="stbub all" href="#actualites"><span class="stimg txt">+</span><small>Tout voir</small></a></div>';
+  }
+  function bindStatuts() {
+    var L = allStatuts();
+    L.sort(function (a, b) { return (seenSt.indexOf(a.id) >= 0) - (seenSt.indexOf(b.id) >= 0); });
+    $$('#strow [data-st]').forEach(function (b) { b.addEventListener('click', function () { openStatuts(L, +b.getAttribute('data-st')); }); });
+  }
+  function openStatuts(L, start) {
+    var old = $('#stv'); if (old) old.remove();
+    var el = document.createElement('div'); el.id = 'stv';
+    el.innerHTML = '<div class="stbars">' + L.map(function () { return '<i><b></b></i>'; }).join('') + '</div>' +
+      '<div class="sthead"><img src="logo.png" alt=""><span><b>Mon ECC</b><small id="stWhen"></small></span><button id="stX" aria-label="Fermer">✕</button></div>' +
+      '<div class="stmedia" id="stMedia"></div><div class="stcap" id="stCap"></div>' +
+      '<button class="stnav prev" aria-label="Précédent"></button><button class="stnav next" aria-label="Suivant"></button>';
+    document.body.appendChild(el);
+    document.body.classList.add('stopen');
+    var i = start, timer = null, t0 = 0, dur = 6000, paused = false, left = 0, vid = null;
+    function bar(k, p) { var b = el.querySelectorAll('.stbars b')[k]; if (b) { b.style.transition = 'none'; b.style.width = p + '%'; } }
+    function run(ms) {
+      var b = el.querySelectorAll('.stbars b')[i];
+      if (b) { void b.offsetWidth; b.style.transition = 'width ' + ms + 'ms linear'; b.style.width = '100%'; }
+      clearTimeout(timer); t0 = Date.now(); left = ms; timer = setTimeout(next, ms);
+    }
+    function show() {
+      clearTimeout(timer);
+      for (var k = 0; k < L.length; k++) bar(k, k < i ? 100 : 0);
+      var s = L[i];
+      if (seenSt.indexOf(s.id) < 0) { seenSt.push(s.id); if (seenSt.length > 200) seenSt = seenSt.slice(-200); save('seenSt', seenSt); }
+      $('#stWhen').textContent = s.date ? fmtIso(s.date) : (s.du ? fmtIso(s.du) : 'Actualité');
+      var m = $('#stMedia'); vid = null;
+      if (s.video) {
+        m.innerHTML = '<video playsinline autoplay src="' + esc(remoteUrl(s.video)) + '"></video>';
+        vid = m.querySelector('video');
+        vid.addEventListener('loadedmetadata', function () { run(Math.min(60000, (vid.duration || 15) * 1000)); });
+        vid.addEventListener('error', function () { run(4000); });
+        vid.play().catch(function () {});
+      } else if (s.img) {
+        m.innerHTML = '<img src="' + esc(remoteUrl(s.img)) + '" alt="">';
+        run(6500);
+      } else {
+        m.innerHTML = '<div class="sttext"><span>' + esc(s.tag || 'Actualité') + '</span><b>' + esc(s.titre || '') + '</b>' + (s.date ? '<small>' + esc(fmtIso(s.date)) + '</small>' : '') + '</div>';
+        run(6000);
+      }
+      $('#stCap').innerHTML = (s.titre && (s.img || s.video) ? '<b>' + esc(s.titre) + '</b>' : '') + (s.texte ? '<p>' + esc(s.texte) + '</p>' : '') +
+        (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '"' + (/^https?:/.test(s.lien) ? ' target="_blank" rel="noopener"' : '') + ' id="stGo">Voir plus</a>' : '');
+      var g = $('#stGo'); if (g && !/^https?:/.test(s.lien)) g.addEventListener('click', close);
+    }
+    function next() { if (i < L.length - 1) { i++; show(); } else close(); }
+    function prev() { if (i > 0) i--; show(); }
+    function close() { clearTimeout(timer); if (vid) vid.pause(); el.classList.add('out'); document.body.classList.remove('stopen'); setTimeout(function () { el.remove(); var r = $('#strow'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); } }, 220); }
+    function pause(on) {
+      if (on === paused) return; paused = on;
+      var b = el.querySelectorAll('.stbars b')[i];
+      if (on) { clearTimeout(timer); left -= Date.now() - t0; if (b) { var w = getComputedStyle(b).width; b.style.transition = 'none'; b.style.width = w; } if (vid) vid.pause(); }
+      else { if (vid) vid.play().catch(function () {}); if (b) { void b.offsetWidth; b.style.transition = 'width ' + left + 'ms linear'; b.style.width = '100%'; } t0 = Date.now(); timer = setTimeout(next, Math.max(300, left)); }
+    }
+    el.querySelector('.next').addEventListener('click', next);
+    el.querySelector('.prev').addEventListener('click', prev);
+    $('#stX').addEventListener('click', close);
+    var hold = null, sy = 0;
+    el.addEventListener('pointerdown', function (e) { sy = e.clientY; hold = setTimeout(function () { pause(true); }, 220); });
+    el.addEventListener('pointerup', function (e) { clearTimeout(hold); if (paused) { pause(false); e.stopPropagation(); } if (e.clientY - sy > 90) close(); });
+    show();
+  }
+
+  // ---------- espace administrateur (publier statuts et musique depuis le téléphone) ----------
+  function compressImage(file, cb) {
+    var r = new FileReader();
+    r.onload = function () {
+      var img = new Image();
+      img.onload = function () {
+        var max = 1280, w = img.width, h = img.height, k = Math.min(1, max / Math.max(w, h));
+        var c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        cb(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = function () { cb(null); };
+      img.src = r.result;
+    };
+    r.readAsDataURL(file);
+  }
+  function viewAdmin() {
+    setTab('menu');
+    setTop('Espace administrateur', 'Publier depuis ton téléphone', { back: true });
+    var adm = load('admin', { code: '' });
+    if (!SYNC_URL) {
+      view.innerHTML = '<div class="card page"><h3>🔧 À activer une seule fois</h3><p>Pour publier des statuts (photos, vidéos) et des chants directement depuis ton téléphone, l’application a besoin du script Google de Mon ECC (gratuit, sur ton compte Google).</p>' +
+        '<p>Une fois activé, cet écran te permettra de :</p><ul><li>publier un statut avec photo ou vidéo, visible par tous dans « Actualités » ;</li><li>ajouter un chant d’artiste ;</li><li>retirer une publication.</li></ul>' +
+        '<p>En attendant, envoie les photos, vidéos et chants dans la conversation avec ton assistant : ils sont mis en ligne pour tout le monde sans mise à jour de l’application.</p></div>';
+      return;
+    }
+    var tab = 'statut';
+    function render() {
+      view.innerHTML = '<div class="gchips"><button data-tab="statut" class="' + (tab === 'statut' ? 'on' : '') + '">📸 Statut</button><button data-tab="musique" class="' + (tab === 'musique' ? 'on' : '') + '">🎶 Chant</button></div>' +
+        '<form class="card page form" id="admf"><label for="ac" style="margin-top:0">Code administrateur</label><input id="ac" type="password" autocomplete="off" value="' + esc(adm.code) + '">' +
+        (tab === 'statut'
+          ? '<label for="at">Titre</label><input id="at" maxlength="80" placeholder="Ex. Veillée de Noël à Sèmè"><label for="ax">Texte (facultatif)</label><textarea id="ax" rows="3"></textarea>' +
+            '<label>Photo ou vidéo</label><input id="af" type="file" accept="image/*,video/mp4,video/*"><p class="hint" style="margin-top:4px">Photo : réduite automatiquement. Vidéo : courte (moins de 20 Mo).</p><div id="aprev"></div>' +
+            '<label for="al">Lien (facultatif)</label><input id="al" placeholder="https://… ou #programme"><label for="aa">Visible jusqu’au</label><input id="aa" type="date">'
+          : '<label for="mt">Titre du chant</label><input id="mt"><label for="ma">Artiste</label><input id="ma"><label for="mp">Paroisse (facultatif)</label><input id="mp"><label for="ml">Lien (YouTube, Audiomack…)</label><input id="ml" placeholder="https://…">' +
+            '<label>Fichier audio (facultatif, mp3)</label><input id="mf" type="file" accept="audio/*">') +
+        '<button class="btn primary" type="submit" style="margin-top:14px">Publier pour tout le monde</button></form>' +
+        '<div id="admlist"></div>';
+      $$('[data-tab]', view).forEach(function (b) { b.addEventListener('click', function () { adm.code = $('#ac').value; tab = b.getAttribute('data-tab'); render(); }); });
+      var d = new Date(); d.setDate(d.getDate() + 7); var aa = $('#aa'); if (aa) aa.value = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+      var media = null, mediaType = '';
+      var af = $('#af'), mf = $('#mf');
+      if (af) af.addEventListener('change', function () {
+        var f = af.files[0]; media = null; if (!f) return;
+        if (/^image\//.test(f.type)) { compressImage(f, function (u) { media = u; mediaType = 'image'; $('#aprev').innerHTML = u ? '<img src="' + u + '" class="aprev">' : ''; }); }
+        else { if (f.size > 20 * 1024 * 1024) { toast('Vidéo trop lourde (20 Mo maximum)'); af.value = ''; return; } var r = new FileReader(); r.onload = function () { media = r.result; mediaType = 'video'; $('#aprev').innerHTML = '<video src="' + r.result + '" class="aprev" controls></video>'; }; r.readAsDataURL(f); }
+      });
+      if (mf) mf.addEventListener('change', function () { var f = mf.files[0]; media = null; if (!f) return; if (f.size > 15 * 1024 * 1024) { toast('Fichier trop lourd (15 Mo maximum)'); mf.value = ''; return; } var r = new FileReader(); r.onload = function () { media = r.result; mediaType = 'audio'; }; r.readAsDataURL(f); });
+      $('#admf').addEventListener('submit', function (e) {
+        e.preventDefault();
+        adm.code = $('#ac').value.trim(); save('admin', adm);
+        var body = { action: 'adminPost', adminCode: adm.code, type: tab };
+        if (tab === 'statut') { body.titre = $('#at').value.trim(); body.texte = $('#ax').value.trim(); body.lien = $('#al').value.trim(); body.au = $('#aa').value; if (!body.titre && !media) { toast('Ajoute un titre ou une photo'); return; } }
+        else { body.titre = $('#mt').value.trim(); body.artiste = $('#ma').value.trim(); body.paroisse = $('#mp').value.trim(); body.lien = $('#ml').value.trim(); if (!body.titre || (!body.lien && !media)) { toast('Ajoute le titre et un lien ou un fichier'); return; } }
+        if (media) { body.media = media; body.mediaType = mediaType; }
+        var btn = $('#admf button[type=submit]'); btn.disabled = true; btn.textContent = 'Envoi en cours…';
+        fetch(SYNC_URL, { method: 'POST', body: JSON.stringify(body), redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
+          btn.disabled = false; btn.textContent = 'Publier pour tout le monde';
+          if (j && j.ok) { toast('Publié ! Visible chez tout le monde'); fetchServerContent(); render(); }
+          else toast(j && j.error === 'code' ? 'Code administrateur incorrect' : 'Publication impossible');
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Publier pour tout le monde'; toast('Pas de connexion Internet'); });
+      });
+      // liste avec suppression
+      var list = tab === 'statut' ? ((REMOTE && REMOTE._srvStatuts) || []) : ((REMOTE && REMOTE._srvMusique) || []);
+      $('#admlist').innerHTML = list.length ? '<h2 class="section">Déjà publiés</h2>' + list.map(function (x) { return '<div class="card admrow"><span><b>' + esc(x.titre || '') + '</b><small>' + esc(x.artiste || x.au || '') + '</small></span><button class="btn ghost sm" data-del="' + esc(x.id) + '">Retirer</button></div>'; }).join('') : '';
+      $$('[data-del]', view).forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!confirm('Retirer cette publication pour tout le monde ?')) return;
+          fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'adminDelete', adminCode: $('#ac').value.trim(), type: tab, id: b.getAttribute('data-del') }), redirect: 'follow' })
+            .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { toast('Retiré'); fetchServerContent(); setTimeout(render, 800); } else toast('Impossible de retirer'); }).catch(function () { toast('Pas de connexion Internet'); });
+        });
+      });
+    }
+    render();
+  }
+  // contenu publié depuis l'espace administrateur (script Google), ajouté à contenu.json
+  function fetchServerContent() {
+    if (!SYNC_URL || navigator.onLine === false) return;
+    fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=contenu', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
+      if (!j || !j.ok) return;
+      REMOTE = REMOTE || {};
+      var base = load('remote', {}) || {};
+      REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || [];
+      REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
+      REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
+      var r = $('#strow'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
+    }).catch(function () {});
+  }
+
   // ================= ROUTEUR =================
   function route() {
     closeSheet(); closeDrawer();
@@ -2162,6 +2636,7 @@
     var hsh = (location.hash || '').replace(/^#\/?/, '');
     var m;
     document.body.classList.toggle('onboarding', !profile);
+    document.body.classList.toggle('is-home', !!profile && (!hsh || hsh === 'accueil'));
     if (!profile) { viewInscription(false); window.scrollTo(0, 0); animateView(); return; }
     if ((m = hsh.match(/^h-(.+)$/))) viewHymn(decodeURIComponent(m[1]));
     else if ((m = hsh.match(/^livre-(ewe|fr|goun|yo|en)$/))) viewBook(m[1]);
@@ -2181,13 +2656,20 @@
     else if (hsh === 'conditions') viewConditions();
     else if (hsh === 'boutique') viewBoutique();
     else if (hsh === 'culte') viewCultes();
+    else if (hsh === 'paroisses') viewParoisses();
+    else if (hsh === 'successeurs') viewPPF(true);
+    else if (hsh === 'admin') viewAdmin();
+    else if (hsh === 'versets') viewMarks();
+    else if (hsh === 'musique') viewMusique();
+    else if (hsh === 'ma-paroisse') viewMaParoisse();
+    else if (hsh === 'secretaire') viewSecretaire();
     else if ((m = hsh.match(/^culte-(\w+)$/))) viewCulte(m[1]);
     else if (hsh === 'tome2') viewTome2();
     else if (hsh === 'recap') viewRecap();
     else if (hsh === 'livrets') viewLivrets();
     else if (hsh === 'decouvrir') viewDecouvrir();
     else if (hsh === 'histoire') viewHistoire();
-    else if (hsh === 'ppf') viewPPF();
+    else if (hsh === 'ppf') viewPPF(false);
     else if (hsh === 'grades') viewGrades();
     else if (hsh === 'galerie') viewGalerie();
     else if (hsh === 'actualites') viewActus();
@@ -2259,5 +2741,7 @@
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();
   setTimeout(fetchRemote, 600);
+  setTimeout(fetchParInfos, 1500);
+  watchWebUpdate();
   window.addEventListener('online', fetchRemote);
 })();
