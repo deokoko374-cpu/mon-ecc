@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4B2FD6">
+<title>Mettre à jour Mon ECC</title>
+<link rel="icon" href="logo.png">
+<style>
+@font-face { font-family: 'Andika'; font-weight: 400; src: url(fonts/andika-400Regular.woff2) format('woff2'); }
+@font-face { font-family: 'Andika'; font-weight: 700; src: url(fonts/andika-700Bold.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: 'Andika', Arial, sans-serif; color: #1E1460; background: linear-gradient(180deg, #4B2FD6 0%, #6D3FE0 38%, #F6F5FB 38%); display: flex; justify-content: center; padding: 28px 18px 40px; }
+.wrap { width: 100%; max-width: 460px; }
+.head { text-align: center; color: #fff; margin-bottom: 18px; }
+.head img { width: 84px; height: 84px; border-radius: 22px; box-shadow: 0 10px 26px rgba(20,8,70,.35); }
+.head h1 { font-size: 24px; margin: 12px 0 4px; }
+.head p { margin: 0; opacity: .9; font-size: 15px; }
+.card { background: #fff; border-radius: 22px; padding: 22px 20px; box-shadow: 0 12px 30px rgba(30,20,96,.12); }
+.ver { display: inline-block; background: #EDE9FE; color: #4B2FD6; font-weight: 700; border-radius: 99px; padding: 4px 12px; font-size: 14px; }
+h2 { font-size: 20px; margin: 12px 0 8px; }
+p { line-height: 1.5; font-size: 16px; margin: 8px 0; }
+.btn { display: block; text-align: center; text-decoration: none; font-weight: 700; font-size: 18px; border-radius: 16px; padding: 16px; margin: 16px 0 8px; background: #4B2FD6; color: #fff; }
+.btn.ghost { background: #EDE9FE; color: #4B2FD6; font-size: 16px; padding: 13px; }
+ol { padding-left: 22px; margin: 10px 0 0; }
+li { margin: 6px 0; line-height: 1.45; }
+small { color: #6B6490; display: block; margin-top: 10px; line-height: 1.45; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img src="icon-192.png" alt="Logo Mon ECC">
+    <h1>Mise à jour de Mon ECC</h1>
+    <p>Tes cantiques dans ta poche</p>
+  </div>
+
+  <div class="card" id="android">
+    <span class="ver" id="verChip">Version 0.0.21</span>
+    <h2>Nouvelle version pour Android</h2>
+    <p id="notes">Nouvelles fonctions et corrections.</p>
+    <a class="btn" id="dl" href="Mon-ECC-v0.0.21.apk">Télécharger la mise à jour</a>
+    <ol>
+      <li>Attends la fin du téléchargement, puis ouvre le fichier.</li>
+      <li>Touche <b>« Mettre à jour »</b> ou <b>« Installer »</b>.</li>
+      <li>Si le téléphone le demande, autorise l'installation depuis ce navigateur.</li>
+    </ol>
+    <small>Tes favoris, tes notes et ton profil sont conservés. Si ton appli affiche déjà cette version (menu › À propos), tu n'as rien à faire.</small>
+  </div>
+
+  <div class="card" id="ios" hidden>
+    <span class="ver">iPhone</span>
+    <h2>Sur iPhone, rien à télécharger</h2>
+    <p>Mon ECC se met à jour toute seule. Ouvre l'application depuis ton écran d'accueil et touche le bouton <b>Actualiser</b> en haut, à côté de la cloche.</p>
+    <a class="btn" href="./">Ouvrir Mon ECC</a>
+    <small>Pas encore installée ? Ouvre Mon ECC dans Safari, touche Partager puis « Sur l'écran d'accueil ».</small>
+  </div>
+
+  <a class="btn ghost" href="./" id="back">Retour à Mon ECC</a>
+</div>
+<script>
+(function () {
+  var ua = navigator.userAgent;
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (ios) { document.getElementById('android').hidden = true; document.getElementById('ios').hidden = false; }
+  fetch('contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var u = j && j.miseAJour;
+    if (!u || !u.version) return;
+    document.getElementById('verChip').textContent = 'Version ' + u.version;
+    if (u.apk) document.getElementById('dl').href = u.apk;
+    if (u.notes) document.getElementById('notes').textContent = u.notes;
+  }).catch(function () {});
+})();
+</script>
+</body>
+</html>

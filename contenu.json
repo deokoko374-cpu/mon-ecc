@@ -1,8 +1,16 @@
 {
   "version": 1,
-  "maj": "2026-12-18",
+  "maj": "2026-12-23",
   "fuseau": "GMT+1",
   "annonces": [
+    {
+      "id": "maj-0.0.21",
+      "from": "2026-12-23",
+      "to": "2027-01-31",
+      "t": "Mise à jour : Mon ECC 0.0.21 ⬆️",
+      "d": "Nouvelle version Android disponible. Touche ici pour la télécharger.",
+      "go": "https://deokoko374-cpu.github.io/mon-ecc/maj.html"
+    },
     {
       "id": "bienvenue-v10",
       "from": "2026-12-17",
@@ -26,5 +34,10 @@
   "actus": [],
   "boutique": {
     "produits": []
+  },
+  "miseAJour": {
+    "version": "0.0.21",
+    "apk": "https://deokoko374-cpu.github.io/mon-ecc/Mon-ECC-v0.0.21.apk",
+    "notes": "Photos du PPF et de ses successeurs, recueils de cantiques en haut de l'accueil, bouton Actualiser, statuts et chants publiés en direct."
   }
 }

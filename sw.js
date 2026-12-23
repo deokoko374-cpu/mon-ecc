@@ -49,6 +49,8 @@ self.addEventListener('activate', e => {
 // livres de la Bible, pages du Tome 2 et polices : mis en cache à la première utilisation
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || new URL(e.request.url).origin !== location.origin) return;
+  // fichiers d'installation et page de mise à jour : toujours depuis Internet, jamais depuis la copie hors connexion
+  if (/\.apk$|\/maj\.html$/.test(new URL(e.request.url).pathname)) return;
   // contenu en ligne (affiches, annonces, boutique) : toujours la version la plus récente, sinon la copie gardée
   if (new URL(e.request.url).pathname.endsWith('/contenu.json')) {
     e.respondWith(fetch(e.request).then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put('contenu.json', copy)); } return res; }).catch(() => caches.match('contenu.json')));
