@@ -323,7 +323,7 @@
       html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     }
     if (lj && lj.x.w.y2027) html += '<a class="progline" href="#tb-pn">' + I.church + '<span>Texte biblique 2027 · ' + esc(lj.x.w.theme) + '</span>' + I.chev + '</a>';
-    else if (lj || cj) html += '<a class="progline" href="#programme-ecc">' + I.church + '<span>Programme ECC de la semaine' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
+    else if (lj || cj) html += '<a class="progline" href="#tb-pn">' + I.church + '<span>Texte biblique et cantiques' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
     if (false) html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>' +
       '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
@@ -651,7 +651,7 @@
     setTab('menu');
     setTop('Programme', 'Fêtes et activités de l\'année', { back: true });
     view.innerHTML = '<div class="bigcards">' +
-      '<a class="bigcard" href="#programme-ecc" style="background:linear-gradient(130deg,#6A2FD8D9,#2F55E0D9)"><span class="bi">' + I.church + '</span><span><b>Programme de l\'année ECC</b><small>Décembre 2026 : lectures et cantiques de chaque culte</small></span></a>' +
+      '<a class="bigcard" href="#programme-ecc" style="background:linear-gradient(130deg,#6A2FD8D9,#2F55E0D9)"><span class="bi">' + I.church + '</span><span><b>Programme ECC 2027</b><small>Fêtes et programmes spéciaux de l\'année, avec leurs lectures</small></span></a>' +
       '<a class="bigcard" href="#recap" style="background:linear-gradient(130deg,#0EA5A0D9,#2F55E0D9)"><span class="bi">' + I.cal + '</span><span><b>Jours de culte et fêtes</b><small>Récapitulatif de l\'année · Noël, 24 et 25 décembre</small></span></a>' +
       '<a class="bigcard" href="#fetes" style="background:linear-gradient(130deg,#E5A800D9,#F97316D9)"><span class="bi">' + I.star + '</span><span><b>Fêtes chrétiennes</b><small>Rameaux, Pâques, Pentecôte, Noël… en 2027</small></span></a>' +
       '</div>';
@@ -1342,34 +1342,52 @@
 
   // ---------- Programme ECC ----------
   function viewProgrammeEcc() {
+    // v0.0.25 : programmes spéciaux et fêtes de l'année 2027 (tirés du livret « Textes bibliques & cantiques 2027 »)
     setTab('menu');
-    setTop('Programme ECC', 'Décembre 2026 · textes bibliques et cantiques', { back: true });
-    var t = isoToday(), wk = weekOf(t);
-    var html = nextCulteHtml() + '<div class="banner">Source : livret « Textes bibliques & cantiques 2026 » de l’ECC. Touche une lecture pour l’ouvrir dans la Bible, un numéro pour choisir la langue du cantique.</div>' + tzNote() +
-      '<a class="card tile" href="#recap" style="margin-bottom:14px"><span class="ti" style="background:#E5A800">' + I.cal + '</span><span><b>Récapitulatif des jours de culte</b><small>Cultes de la semaine et dates des fêtes · 24 et 25 décembre</small></span></a>';
-    E.weeks.forEach(function (w) {
-      var cur = wk && wk.w === w;
-      html += '<div class="card week' + (cur ? ' current' : '') + '" id="wk' + w.n + '"><div class="wk-head"><span class="wk-n">Sem. ' + w.n + '</span>' + (cur ? '<span class="chip">Cette semaine</span>' : '') + '</div>' +
-        '<div class="wk-theme"><b>' + esc(w.theme) + '</b><small>' + esc(w.themeEn) + '</small></div>' +
-        '<div class="ptable"><div class="pt-h"><span>Jour</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div>';
+    setTop('Programme ECC 2027', 'Fêtes et programmes spéciaux de l’année', { back: true });
+    var t = isoToday(), feasts = [], minuit = [];
+    TB.pn.forEach(function (w) {
       w.days.forEach(function (d) {
-        var today = d.date === t;
-        html += '<div class="pt-day' + (today ? ' today' : '') + '"><div class="pt-d">' + (today ? '<span class="todaybadge">Aujourd’hui</span>' : '') + '<b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getMonth() === 0 ? ' janv.' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="pt-s">' +
-          d.s.map(function (s) { return '<div class="pt-row"><span class="pt-time">' + esc(s.h) + '</span><span>' + refLink(s.r1) + '</span><span>' + (s.r2 ? refLink(s.r2) : '<span class="muted">—</span>') + '</span></div>'; }).join('') + '</div></div>';
+        if (d.note) feasts.push({ w: w, d: d });
+        else if ((d.hymns || []).some(function (h) { return /minuit/i.test(h.t); }) || (d.s.length === 1 && d.s[0].h === '00h')) minuit.push({ w: w, d: d });
       });
-      var hi = cur ? wk.idx % 7 : -1;
-      html += '</div><div class="wk-hymns"><div><small>Numérotation cantiques Nigeria</small><div class="hchips">' + chips('nigeria', w.hymns.nigeria, hi) + '</div></div>' +
-        '<div><small>Numérotation cantiques Bénin</small><div class="hchips">' + chips('benin', w.hymns.benin, hi) + '</div></div></div></div>';
     });
-    html += '<p class="muted" style="font-size:12.5px;text-align:center">Conseil Supérieur de Transition · Supreme Transitional Council</p>' +
+    var next = feasts.filter(function (f) { return f.d.date >= t; })[0];
+    function services(d) {
+      return d.s.map(function (s) { return '<div class="tb-row"><span class="tb-h">' + esc(s.h) + '</span><span>' + tbRef(s.r1) + '</span><span>' + (s.r2 ? tbRef(s.r2) : '') + '</span></div>'; }).join('');
+    }
+    function dlab(d) { var x = isoDate(d.date); return d.fr + ' ' + x.getDate() + (x.getDate() === 1 ? 'er' : '') + ' ' + MOIS[x.getMonth()]; }
+    var html = '<div class="tb-hero"><span class="tb-yr">2027</span><b>Fêtes &amp;<br>programmes spéciaux</b><small>Saint-Siège de Porto-Novo · Église du Christianisme Céleste</small></div>' +
+      (next ? '<div class="card tb-next"><span class="dk">' + (next.d.date === t ? 'Aujourd’hui' : 'Prochaine fête') + '</span><b>' + esc(next.d.note) + '</b><small>' + esc(dlab(next.d)) + ' · semaine ' + pad(next.w.n) + '</small></div>' : '') +
+      '<p class="tb-src">Source : livret « Textes bibliques &amp; cantiques 2027 », Saint-Siège de Porto-Novo · heures du livret (GMT+1). Touche une lecture pour l’ouvrir dans la Bible.</p>';
+    var lastM = -1;
+    feasts.forEach(function (f) {
+      var m = +f.d.date.slice(5, 7) - 1, past = f.d.date < t;
+      if (m !== lastM) { html += '<h2 class="tb-mh">' + MOIS_LONG[m] + ' 2027</h2>'; lastM = m; }
+      html += '<div class="card tb-week fete' + (past ? ' past' : '') + (next === f ? ' current' : '') + '"><div class="tb-band"><span class="tb-n"><small>' + esc(MOIS[m].slice(0, 4)) + '</small>' + isoDate(f.d.date).getDate() + '</span><div><b>' + esc(f.d.note) + '</b><small>' + esc(dlab(f.d)) + ' · semaine ' + pad(f.w.n) + ' · ' + esc(f.w.theme) + '</small></div></div>' +
+        '<div class="tb-table"><div class="tb-th"><span>Culte</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div><div class="tb-day"><div class="tb-d"><b>' + esc(f.d.fr) + '</b><small>' + esc(f.d.en) + '</small></div><div class="tb-s">' + services(f.d) + '</div></div>' +
+        (f.d.hymns || []).map(function (h) { return '<div class="tb-hy special"><span>Cantiques · ' + esc(h.t) + '</span><div class="hchips">' + tbChips('benin', h.n) + '</div></div>'; }).join('') +
+        (!(f.d.hymns || []).length && f.w.hymns ? '<div class="tb-hy"><span>Cantiques de la semaine</span><div class="hchips">' + tbChips('benin', f.w.hymns) + '</div></div>' : '') + '</div></div>';
+    });
+    if (minuit.length) {
+      html += '<h2 class="tb-mh">Cultes de minuit</h2><div class="card tb-week"><div class="tb-table"><div class="tb-th"><span>Date</span><span>Heure</span><span>Lecture</span><span></span></div>' +
+        minuit.map(function (f) { return '<div class="tb-day' + (f.d.date < t ? ' past' : '') + '"><div class="tb-d"><b>' + esc(dlab(f.d)) + '</b><small>Sem. ' + pad(f.w.n) + '</small></div><div class="tb-s">' + services(f.d) + '</div></div>'; }).join('') + '</div></div>';
+    }
+    if (TB.im.harvest && TB.im.harvest.length) {
+      html += '<h2 class="tb-mh">Fêtes des moissons · Saint-Siège Imeko</h2><div class="card tb-month im">' +
+        TB.im.harvest.map(function (p, i) { return '<div class="tb-irow"><div class="tb-id"><b>' + (i + 1) + '</b></div><div class="tb-il"><span>' + tbRef(p[0]) + ' <i>·</i> ' + tbRef(p[1]) + '</span></div></div>'; }).join('') + '</div>';
+    }
+    html += '<div class="bigcards" style="margin-top:14px"><a class="bigcard" href="#tb-pn" style="background:linear-gradient(130deg,#1F6FD1,#2D8CE0)"><span class="bi">' + I.church + '</span><span><b>Toutes les semaines</b><small>Textes bibliques &amp; cantiques, Saint-Siège Porto-Novo</small></span></a>' +
+      '<a class="bigcard" href="#fetes" style="background:linear-gradient(130deg,#E5A800D9,#F97316D9)"><span class="bi">' + I.star + '</span><span><b>Fêtes chrétiennes</b><small>Calendrier des grandes fêtes 2027</small></span></a></div>' +
       '<a class="btn ghost" href="#note-new">Noter une activité dans mon agenda</a>';
     view.innerHTML = html;
     bindPickers();
-    clearInterval(liveTimer); liveTimer = setInterval(function () { var b = $('#nextCulte'); if (b) b.outerHTML = nextCulteHtml(); }, 30000);
-    if (wk) setTimeout(function () { var el = $('#wk' + wk.w.n); if (el && wk.w !== E.weeks[0]) el.scrollIntoView({ block: 'start' }); }, 50);
+    if (next) setTimeout(function () { var el = $('.tb-week.current'); if (el && next !== feasts[0]) el.scrollIntoView({ block: 'center' }); }, 60);
   }
   // ================= v0.0.22 : TEXTE BIBLIQUE ET CANTIQUES 2027 (Saint-Siège Porto-Novo et Saint-Siège Imeko) =================
   var TB = E.tb2027 || { pn: [], im: { months: [], harvest: [] } };
+  TB.fin2026 = TB.fin2026 || [];
+  function tbPnAll() { return TB.fin2026.concat(TB.pn); }
   var MOIS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
   function tbRef(r) { var m = r.label.match(/^(.*) (\d+:[\d-]+)$/); return '<a class="reflink" href="#bible-' + r.b + '-' + r.c + '-' + r.v + '">' + (m ? esc(m[1]) + ' <span class="nw">' + esc(m[2]).replace('-', '\u2011') + '</span>' : esc(r.label)) + '</a>'; }
   function tbDayLabel(d) { var x = isoDate(d.date); return d.fr + ' ' + x.getDate() + (x.getDate() === 1 ? 'er' : '') + ' ' + MOIS[x.getMonth()]; }
@@ -1396,17 +1414,17 @@
     setTab('menu');
     setTop('Texte biblique et cantiques', 'Église du Christianisme Céleste · 2027', { back: true });
     var t = isoToday(), next = null;
-    TB.pn.some(function (w) { return w.days.some(function (d) { if (d.date >= t) { next = { w: w, d: d }; return true; } return false; }); });
+    tbPnAll().some(function (w) { return w.days.some(function (d) { if (d.date >= t) { next = { w: w, d: d }; return true; } return false; }); });
     view.innerHTML = '<div class="tb-hero"><span class="tb-yr">2027</span><b>Textes bibliques<br>&amp; cantiques</b><small>Église du Christianisme Céleste · Celestial Church of Christ</small></div>' +
       '<div class="bigcards">' +
-      '<a class="bigcard" href="#tb-pn" style="background:linear-gradient(130deg,#1F6FD1,#2D8CE0)"><span class="bi">' + I.church + '</span><span><b>Saint-Siège Porto-Novo</b><small>Textes bibliques &amp; cantiques 2027 · 53 semaines · français / anglais</small></span></a>' +
+      '<a class="bigcard" href="#tb-pn" style="background:linear-gradient(130deg,#1F6FD1,#2D8CE0)"><span class="bi">' + I.church + '</span><span><b>Saint-Siège Porto-Novo</b><small>Fin d’année 2026 puis les 53 semaines de 2027 · français / anglais</small></span></a>' +
       '<a class="bigcard" href="#tb-im" style="background:linear-gradient(130deg,#3F3F46,#6B7280)"><span class="bi">' + I.book + '</span><span><b>Saint-Siège Imeko</b><small>Bible Lessons 2027 (Nigeria) · lectures et idées de chaque culte · cantiques HTRC</small></span></a>' +
       '</div>' +
       (next ? '<a class="card tb-next" href="#tb-pn"><span class="dk">' + (next.d.date === t ? 'Aujourd’hui' : 'Prochain culte') + ' · Porto-Novo</span><b>' + esc(tbDayLabel(next.d)) + '</b><small>' + esc(next.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('  ·  ')) + '</small></a>' : '') ;
   }
   function tbPnDayRows(d, t) {
     var today = d.date === t;
-    var html = '<div class="tb-day' + (today ? ' today' : '') + (d.s[0] && d.s[0].h === '00h' && d.s.length === 1 ? ' night' : '') + '"><div class="tb-d"><b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getFullYear() > 2027 ? ' janv. 2028' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="tb-s">' +
+    var html = '<div class="tb-day' + (today ? ' today' : '') + (d.s[0] && d.s[0].h === '00h' && d.s.length === 1 ? ' night' : '') + '"><div class="tb-d"><b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getFullYear() > 2027 ? ' janv. 2028' : (isoDate(d.date).getFullYear() < 2027 ? ' déc.' : '')) + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="tb-s">' +
       d.s.map(function (s) { return '<div class="tb-row"><span class="tb-h">' + esc(s.h) + '</span><span>' + tbRef(s.r1) + '</span><span>' + (s.r2 ? tbRef(s.r2) : '') + '</span></div>'; }).join('') + '</div></div>';
     (d.hymns || []).forEach(function (h) {
       html += '<div class="tb-hy special"><span>Cantiques · ' + esc(h.t) + '</span><div class="hchips">' + tbChips('benin', h.n) + '</div></div>';
@@ -1417,9 +1435,21 @@
     setTab('menu');
     setTop('Saint-Siège Porto-Novo', 'Textes bibliques & cantiques 2027', { back: true });
     var t = isoToday(), curM = 0, curW = null, html = '';
-    TB.pn.forEach(function (w) { var a = w.days[0].date, z = w.days[w.days.length - 1].date; if (!curW && z >= t) curW = w; });
+    tbPnAll().forEach(function (w) { var z = w.days[w.days.length - 1].date; if (!curW && z >= t) curW = w; });
     if (curW && curW.days[0].date.slice(0, 4) === '2027') curM = +curW.days[0].date.slice(5, 7) - 1;
-    html += tbMonthBar(MOIS_LONG, curM) + tbNote('Source : livret « Textes bibliques &amp; cantiques 2027 », Saint-Siège de Porto-Novo');
+    else if (curW && TB.fin2026.indexOf(curW) >= 0) curM = -1;
+    html += tbMonthBar(MOIS_LONG, curM).replace('<div class="tb-months" id="tbMonths">', '<div class="tb-months" id="tbMonths">' + (TB.fin2026.length ? '<button data-m="-1"' + (curM === -1 ? ' class="on"' : '') + '>Déc. 26</button>' : '')) + tbNote('Source : livret « Textes bibliques &amp; cantiques 2027 », Saint-Siège de Porto-Novo');
+    if (TB.fin2026.length) {
+      html += '<h2 class="tb-mh" id="tbm-1">Décembre / December 2026</h2><p class="tb-src">Fin du programme 2026 (livret « Textes bibliques &amp; cantiques 2026 ») : dimanche 27, semaine 52, puis semaine 53. Le 1<sup>er</sup> et le 3 janvier sont dans la semaine 01 de 2027.</p>';
+      TB.fin2026.forEach(function (w) {
+        var cur = w === curW;
+        html += '<div class="card tb-week' + (cur ? ' current' : '') + '" id="tbw26-' + w.n + '"><div class="tb-band"><span class="tb-n"><small>2026</small>' + pad(w.n) + '</span><div><b><u>Thème</u> : ' + esc(w.theme) + '</b><small><u>Topic</u>: ' + esc(w.themeEn) + '</small></div></div>' +
+          '<div class="tb-table"><div class="tb-th"><span>Jour</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div>' +
+          w.days.map(function (d) { return tbPnDayRows(d, t); }).join('') +
+          '<div class="tb-hy"><span>Cantiques · numérotation Bénin</span><div class="hchips">' + tbChips('benin', w.hymns) + '</div></div>' +
+          (w.hymnsNg ? '<div class="tb-hy"><span>Cantiques · numérotation Nigeria</span><div class="hchips">' + tbChips('nigeria', w.hymnsNg) + '</div></div>' : '') + '</div></div>';
+      });
+    }
     var lastM = -1;
     TB.pn.forEach(function (w) {
       var m = +w.days[0].date.slice(5, 7) - 1;
@@ -1436,6 +1466,7 @@
     bindPickers();
     $$('#tbMonths button').forEach(function (b) { b.addEventListener('click', function () { tbScrollMonth(+b.getAttribute('data-m'), 'tbm'); }); });
     if (curW && t >= '2027-01-01') setTimeout(function () { var el = $('#tbw' + curW.n); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+    else if (curW && TB.fin2026.indexOf(curW) >= 0) setTimeout(function () { var el = $('#tbw26-' + curW.n); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
   }
   function viewTbIm() {
     setTab('menu');
@@ -1481,9 +1512,9 @@
   // ---------- Livrets & liturgie ----------
   function viewLivrets() {
     setTab('menu');
-    setTop('Livrets & liturgie', 'Ordres du culte', { back: true });
+    setTop('Livrets & liturgie', 'Ordres du culte et Constitution', { back: true });
     view.innerHTML = '<div class="bigcards">' + E.livrets.map(function (l) {
-      return '<a class="bigcard" href="#livret-' + l.id + '" style="background:linear-gradient(130deg,#4B2FD6D9,#2F55E0D9)"><span class="bi">📜</span><span><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + ' · ' + l.chapters.length + ' chapitres</small></span></a>';
+      return '<a class="bigcard" href="#livret-' + l.id + '" style="background:linear-gradient(130deg,' + (l.id === 'constitution' ? '#1E3A8AD9,#2563EBD9' : '#4B2FD6D9,#2F55E0D9') + ')"><span class="bi">' + (l.id === 'constitution' ? '📘' : '📜') + '</span><span><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + ' · ' + l.chapters.length + ' chapitres</small></span></a>';
     }).join('') +
       '</div>' +
       '';
@@ -1501,7 +1532,7 @@
     return text.split(/\n\s*\n/).map(function (para) {
       return para.split('\n').map(function (l) {
         var t = l.trim(); if (!t) return '';
-        if (t.length < 70 && t === t.toUpperCase() && /[A-ZÉÈ]{3}/.test(t)) return '<h3>' + esc(t) + '</h3>';
+        if (t.length < 100 && t === t.toUpperCase() && /[A-ZÉÈ]{3}/.test(t)) return '<h3>' + esc(t) + '</h3>';
         return '<p>' + esc(t) + '</p>';
       }).join('');
     }).join('');
@@ -2295,33 +2326,67 @@
     rem.forEach(function (p) { if (p && p.id) byId[p.id] = Object.assign({}, byId[p.id] || {}, p); });
     return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (p) { return !p.masque; });
   }
-  function mapsUrl(p) { return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.q || (p.nom + ' ' + (p.lieu || '') + ' ' + (p.ville || '') + ' Togo')); }
+  function mapsUrl(p) {
+    if (p.lat != null && p.lon != null) return 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
+    return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.q || (p.nom + ' ' + (p.lieu || '') + ' ' + (p.ville || '') + ' ' + parPaysNom(p.pays || 'TG')));
+  }
+  function parPaysNom(cc) { var x = typeof paysOf === 'function' ? paysOf(cc) : null; return x ? x[1] : cc; }
+  function parFlag(cc) { return String.fromCodePoint.apply(null, cc.toUpperCase().split('').map(function (c) { return 127397 + c.charCodeAt(0); })); }
   function myParoisseKey() { return profile && profile.paroisse ? fold(profile.paroisse).replace(/[^a-z0-9]+/g, ' ').trim() : ''; }
   function sameParoisse(a) { var k = myParoisseKey(); if (!k || !a) return false; var b = fold(a).replace(/[^a-z0-9]+/g, ' ').trim(); return b === k || (b.length > 6 && k.indexOf(b) >= 0) || (k.length > 6 && b.indexOf(k) >= 0); }
-  var parRegion = 'tout';
+  var parRegion = 'tout', parPays = '', parPos = null;
+  function parDist(p) {
+    if (!parPos || p.lat == null) return null;
+    var R = 6371, dLa = (p.lat - parPos[0]) * Math.PI / 180, dLo = (p.lon - parPos[1]) * Math.PI / 180;
+    var x = Math.sin(dLa / 2) * Math.sin(dLa / 2) + Math.cos(parPos[0] * Math.PI / 180) * Math.cos(p.lat * Math.PI / 180) * Math.sin(dLo / 2) * Math.sin(dLo / 2);
+    return 2 * R * Math.asin(Math.sqrt(x));
+  }
   function viewParoisses() {
+    // v0.0.25 : paroisses de l'ECC dans le monde (pays, villes, position sur la carte)
     setTab('menu');
-    setTop('Paroisses du Togo', 'Trouver une paroisse et y aller', { back: true });
-    var L = allParoisses(), regions = [];
-    L.forEach(function (p) { if (regions.indexOf(p.region) < 0) regions.push(p.region); });
-    view.innerHTML = '<div class="par-hero"><div><b>🇹🇬 Paroisses de l’ECC au Togo</b><small>' + L.length + ' paroisses · touche « Y aller » pour ouvrir l’itinéraire dans Google Maps.</small></div>' +
-      '<a class="btn primary" href="https://www.google.com/maps/search/' + encodeURIComponent('Église du Christianisme Céleste') + '" target="_blank" rel="noopener">📍 Paroisses autour de moi</a></div>' +
-      '<label class="searchbox card gsearch">' + I.search + '<input id="pq" type="search" autocomplete="off" placeholder="Nom, quartier ou ville (ex. Bè, Tsévié)"></label>' +
-      '<div class="gchips">' + ['tout'].concat(regions).map(function (r) { return '<button data-r="' + esc(r) + '" class="' + (r === parRegion ? 'on' : '') + '">' + (r === 'tout' ? 'Toutes' : esc(r)) + '</button>'; }).join('') + '</div>' +
+    var L = allParoisses(), counts = {};
+    L.forEach(function (p) { p.pays = p.pays || 'TG'; counts[p.pays] = (counts[p.pays] || 0) + 1; });
+    var paysList = Object.keys(counts).sort(function (x, y) { return counts[y] - counts[x]; });
+    if (!parPays) parPays = (profile && profile.pays && counts[profile.pays]) ? profile.pays : (counts.TG ? 'TG' : paysList[0]);
+    setTop('Paroisses de l’ECC', 'Trouver une paroisse et y aller', { back: true });
+    var canGeo = !!(navigator.geolocation) && !NATIVE;
+    view.innerHTML = '<div class="par-hero"><div><b>⛪ Paroisses de l’ECC dans le monde</b><small>' + L.length + ' paroisses dans ' + paysList.length + ' pays · touche « Y aller » pour l’itinéraire dans Google Maps.</small></div>' +
+      '<div class="two-btn">' + (canGeo ? '<button class="btn primary" id="parNear">📍 Les plus proches de moi</button>' : '') +
+      '<a class="btn ' + (canGeo ? 'ghost' : 'primary') + '" href="https://www.google.com/maps/search/' + encodeURIComponent('Église du Christianisme Céleste') + '" target="_blank" rel="noopener">🗺 Voir sur la carte</a></div></div>' +
+      '<div class="gchips" id="parPays">' + paysList.map(function (cc) { return '<button data-p="' + cc + '"' + (cc === parPays ? ' class="on"' : '') + '>' + parFlag(cc) + ' ' + esc(parPaysNom(cc)) + ' <small>' + counts[cc] + '</small></button>'; }).join('') + '</div>' +
+      '<label class="searchbox card gsearch">' + I.search + '<input id="pq" type="search" autocomplete="off" placeholder="Nom, quartier ou ville (ex. Bè, Cotonou, Lagos)"></label>' +
+      '<div class="gchips" id="parVilles"></div>' +
       '<div id="pout"></div>' +
-      '<div class="card page" style="margin-top:14px"><h3>Ta paroisse n’est pas dans la liste ?</h3><p>Envoie son nom, son quartier, sa ville et, si possible, sa position Google Maps : elle sera ajoutée pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter ma paroisse dans Mon ECC :\nNom :\nQuartier :\nVille :\nLien Google Maps :') + '" target="_blank" rel="noopener">Ajouter ma paroisse</a></div>' +
-      '<p class="muted" style="font-size:12px">Source : ' + esc(PAR.source || '') + '. Les adresses sont à vérifier sur place.</p>';
+      '<div class="card page" style="margin-top:14px"><h3>Ta paroisse n’est pas dans la liste ?</h3><p>Envoie son nom, son quartier, sa ville et, si possible, sa position Google Maps : elle sera ajoutée pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter ma paroisse dans Mon ECC :\nNom :\nPays :\nQuartier :\nVille :\nLien Google Maps :') + '" target="_blank" rel="noopener">Ajouter ma paroisse</a></div>' +
+      '<p class="muted" style="font-size:12px">Sources : ' + esc(PAR.source || '') + '. Les adresses sont à vérifier sur place.</p>';
+    function villes() {
+      var vc = {};
+      L.forEach(function (p) { if (p.pays === parPays && (p.region || p.ville)) { var v = p.region || p.ville; vc[v] = (vc[v] || 0) + 1; } });
+      return Object.keys(vc).sort(function (x, y) { return vc[y] - vc[x]; }).slice(0, 14);
+    }
+    function drawVilles() {
+      var v = villes(); if (v.indexOf(parRegion) < 0) parRegion = 'tout';
+      $('#parVilles').innerHTML = parPos ? '' : ['tout'].concat(v).map(function (r) { return '<button data-r="' + esc(r) + '"' + (r === parRegion ? ' class="on"' : '') + '>' + (r === 'tout' ? 'Toutes' : esc(r)) + '</button>'; }).join('');
+      $$('#parVilles button').forEach(function (b) { b.addEventListener('click', function () { parRegion = b.getAttribute('data-r'); drawVilles(); draw(); }); });
+    }
     function draw() {
       var q = fold($('#pq').value.trim());
-      var list = L.filter(function (p) { return (parRegion === 'tout' || p.region === parRegion) && (!q || fold([p.nom, p.lieu, p.ville, p.region].join(' ')).indexOf(q) >= 0); });
-      var mine = myParoisseKey();
-      $('#pout').innerHTML = list.length ? list.map(function (p) {
-        var isMine = mine && sameParoisse(p.nom);
-        return '<div class="card parcard' + (isMine ? ' mine' : '') + '"><span class="pin">⛪</span><div class="pbody"><b>' + esc(p.nom) + (isMine ? ' <span class="chip">Ma paroisse</span>' : '') + '</b><small>' + esc([p.lieu, p.ville].filter(Boolean).join(' · ')) + '</small>' +
+      var list = L.filter(function (p) {
+        if (q) return fold([p.nom, p.lieu, p.ville, p.region, parPaysNom(p.pays)].join(' ')).indexOf(q) >= 0;
+        if (parPos) return p.lat != null;
+        return p.pays === parPays && (parRegion === 'tout' || (p.region || p.ville) === parRegion);
+      });
+      if (parPos) list = list.map(function (p) { return [parDist(p), p]; }).sort(function (x, y) { return x[0] - y[0]; }).slice(0, 40).map(function (x) { return x[1]; });
+      else list.sort(function (x, y) { return fold((x.region || x.ville || '') + ' ' + x.nom).localeCompare(fold((y.region || y.ville || '') + ' ' + y.nom)); });
+      var shown = list.slice(0, 150), mine = myParoisseKey();
+      $('#pout').innerHTML = (parPos ? '<div class="banner">Paroisses les plus proches de ta position · <a href="#" id="parAll">voir par pays</a></div>' : '') + (shown.length ? shown.map(function (p) {
+        var isMine = mine && sameParoisse(p.nom), d = parDist(p);
+        return '<div class="card parcard' + (isMine ? ' mine' : '') + '"><span class="pin">⛪</span><div class="pbody"><b>' + esc(p.nom) + (isMine ? ' <span class="chip">Ma paroisse</span>' : '') + '</b><small>' + esc([p.lieu, p.ville, p.pays !== parPays || q || parPos ? parFlag(p.pays) + ' ' + parPaysNom(p.pays) : ''].filter(Boolean).join(' · ')) + (d != null ? ' · <b>' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km</b>' : '') + '</small>' +
           (p.info ? '<small class="pinfo">' + esc(p.info) + '</small>' : '') +
           '<div class="pact"><a class="btn primary sm" href="' + mapsUrl(p) + '" target="_blank" rel="noopener">🧭 Y aller</a>' + (p.tel ? '<a class="btn ghost sm" href="tel:' + esc(p.tel) + '">📞 Appeler</a>' : '') +
           (!isMine ? '<button class="btn ghost sm" data-mine="' + esc(p.nom) + '">C’est ma paroisse</button>' : '') + '</div></div></div>';
-      }).join('') : '<div class="empty"><div class="ico">⛪</div><b>Aucune paroisse trouvée</b>Essaie un autre mot ou une autre région.</div>';
+      }).join('') + (list.length > shown.length ? '<p class="muted" style="text-align:center;font-size:13px">' + (list.length - shown.length) + ' autres paroisses : précise ta recherche (quartier ou ville).</p>' : '') : '<div class="empty"><div class="ico">⛪</div><b>Aucune paroisse trouvée</b>Essaie un autre mot, une autre ville ou un autre pays.</div>');
+      var pa = $('#parAll'); if (pa) pa.addEventListener('click', function (e) { e.preventDefault(); parPos = null; drawVilles(); draw(); });
       $$('[data-mine]', view).forEach(function (b) {
         b.addEventListener('click', function () {
           if (!profile) return;
@@ -2331,12 +2396,17 @@
       });
       setTimeout(setupReveal, 0);
     }
-    $$('.gchips button', view).forEach(function (b) { b.addEventListener('click', function () { parRegion = b.getAttribute('data-r'); $$('.gchips button', view).forEach(function (x) { x.classList.toggle('on', x === b); }); draw(); }); });
+    $$('#parPays button').forEach(function (b) { b.addEventListener('click', function () { parPays = b.getAttribute('data-p'); parRegion = 'tout'; parPos = null; $$('#parPays button').forEach(function (x) { x.classList.toggle('on', x === b); }); drawVilles(); draw(); }); });
+    var nb = $('#parNear');
+    if (nb) nb.addEventListener('click', function () {
+      nb.textContent = 'Recherche de ta position…';
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        parPos = [pos.coords.latitude, pos.coords.longitude]; nb.textContent = '📍 Les plus proches de moi'; drawVilles(); draw();
+      }, function () { nb.textContent = '📍 Les plus proches de moi'; toast('Position non disponible : autorise la localisation ou utilise la carte'); }, { timeout: 15000, maximumAge: 600000 });
+    });
     $('#pq').addEventListener('input', draw);
-    draw();
+    drawVilles(); draw();
   }
-
-  // ---------- les pasteurs après le PPF ----------
   function viewSuccesseurs() {
     setTab('menu');
     setTop('Après le PPF', 'Les pasteurs du Bénin et du Nigeria', { back: true });

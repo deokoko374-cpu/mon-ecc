@@ -1289,3 +1289,6 @@ html.dark { --glass: rgba(30, 26, 66, .82); --glass-bar: #1B1840; }
 .sheet-card { background: var(--card) !important; }
 body.is-home #bgface { animation: none !important; mix-blend-mode: normal !important; }
 html.paused *, html.paused *::before, html.paused *::after { animation-play-state: paused !important; }
+/* v0.0.25 : programme des fêtes 2027 */
+.tb-week.fete.past, .tb-day.past { opacity: .55; }
+.tb-week.fete .tb-n { font-size: 20px; }
