@@ -1,14 +1,14 @@
 {
   "version": 1,
-  "maj": "2026-12-23",
+  "maj": "2026-12-26",
   "fuseau": "GMT+1",
   "annonces": [
     {
-      "id": "maj-0.0.21",
-      "from": "2026-12-23",
-      "to": "2027-01-31",
-      "t": "Mise à jour : Mon ECC 0.0.21 ⬆️",
-      "d": "Nouvelle version Android disponible. Touche ici pour la télécharger.",
+      "id": "maj-0.0.22",
+      "from": "2026-12-26",
+      "to": "2027-02-28",
+      "t": "Mise à jour : Mon ECC 0.0.22 ⬆️",
+      "d": "Texte biblique et cantiques 2027 (Porto-Novo et Imeko) et nouveaux ordres du culte. Touche ici pour mettre à jour.",
       "go": "https://deokoko374-cpu.github.io/mon-ecc/maj.html"
     },
     {
@@ -36,8 +36,8 @@
     "produits": []
   },
   "miseAJour": {
-    "version": "0.0.21",
-    "apk": "https://deokoko374-cpu.github.io/mon-ecc/Mon-ECC-v0.0.21.apk",
-    "notes": "Photos du PPF et de ses successeurs, recueils de cantiques en haut de l'accueil, bouton Actualiser, statuts et chants publiés en direct."
+    "version": "0.0.22",
+    "apk": "https://deokoko374-cpu.github.io/mon-ecc/Mon-ECC-v0.0.22.apk",
+    "notes": "Nouvelle icône « Textes & cantiques » : texte biblique et cantiques 2027 du Saint-Siège Porto-Novo et du Saint-Siège Imeko. Nouveaux ordres du culte Porto-Novo et Imeko (Nigeria)."
   }
 }

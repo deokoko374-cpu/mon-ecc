@@ -145,7 +145,7 @@
     burger: '<svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
     mic: '<svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg>'
   };
-  var THEME_ICONS = { flame: '🕯', church: '⛪', hands: '🙌', heart: '🤲', dove: '🕊', cross: '✝', shield: '🛡', leaf: '🌿', book: '📖', cup: '🍷', palm: '🌴', sun: '🌅', clock: '⏳', moon: '🌙', globe: '🌍', music: '🎵', pray: '🙏' };
+  var THEME_ICONS = { star: '⭐', ring: '💍', baby: '👶', people: '👥', fire: '🔥', flame: '🕯', church: '⛪', hands: '🙌', heart: '🤲', dove: '🕊', cross: '✝', shield: '🛡', leaf: '🌿', book: '📖', cup: '🍷', palm: '🌴', sun: '🌅', clock: '⏳', moon: '🌙', globe: '🌍', music: '🎵', pray: '🙏' };
 
   function row(h, extra) {
     return '<a class="row' + (h.univ ? ' univ' : '') + '" href="#h-' + h.id + '"><span class="num ' + (h.univ ? 'univ' : h.lang) + '">' + esc(h.label) + '</span>' +
@@ -322,7 +322,8 @@
     } else {
       html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     }
-    if (lj || cj) html += '<a class="progline" href="#programme-ecc">' + I.church + '<span>Programme ECC de la semaine' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
+    if (lj && lj.x.w.y2027) html += '<a class="progline" href="#tb-pn">' + I.church + '<span>Texte biblique 2027 · ' + esc(lj.x.w.theme) + '</span>' + I.chev + '</a>';
+    else if (lj || cj) html += '<a class="progline" href="#programme-ecc">' + I.church + '<span>Programme ECC de la semaine' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
     if (false) html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>' +
       '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
@@ -330,12 +331,15 @@
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
     html += '<h2 class="section">Mon espace</h2><div class="icongrid">' +
+      iconTile('#textes', '#1F6FD1', '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2"/></svg>', 'Textes & cantiques') +
       iconTile('#bible', '#2F55E0', I.book, 'Bible') +
       iconTile('#programme', '#E5A800', I.church, 'Programme') +
       iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
       iconTile('#agenda', '#6A2FD8', I.cal, 'Agenda') +
       iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
-      iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') + '</div>' +
+      iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
+      iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
+      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') + '</div>' +
       '<h2 class="section">Découvrir</h2>' + decouvrirHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
@@ -839,7 +843,8 @@
       '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
       '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
       '<li><b>Goun</b> — Tome 1 (Ota ohan lẹ tọn) : ' + BOOK.goun.length + ' cantiques en texte ; Tome 2 (Ohanwe Awetọ 2, BNSC) : ' + T2LIST.length + ' cantiques saisis (saisie en cours).</li>' +
-      '<li><b>Ordre du culte</b> — Siège de Porto-Novo ; <b>Programme 2026</b> — livret « Textes bibliques & cantiques ».</li>' +
+      '<li><b>Ordres du culte</b> — Saint-Siège de Porto-Novo ; Saint-Siège d’Imeko (Nigeria, édition de 1991).</li>' +
+      '<li><b>Texte biblique et cantiques 2027</b> — livret du Saint-Siège de Porto-Novo ; « 2027 Bible Lessons » du Saint-Siège d’Imeko, cantiques du HTRC.</li>' +
       '<li><b>Bible</b> — Louis Segond 1910, Ancien et Nouveau Testament (domaine public).</li>' +
       '<li><b>Yoruba</b> et <b>English</b> — CCC Hymn : ' + BOOK.yo.length + ' et ' + BOOK.en.length + ' cantiques.</li></ul>' +
       '<p class="muted" style="font-size:13.5px">Eʋe et Goun suivent la numérotation Goun ; Yoruba et English suivent la numérotation Yoruba. Quand un cantique français indique sa référence Goun ou Yoruba, l\'application relie les versions.</p>' +
@@ -1178,6 +1183,8 @@
   function applyTz() {
     ['weeks', 'recap', 'annonces', 'actus', 'quiz'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); });
     ALLDAYS = []; E.weeks.forEach(function (w) { w.days.forEach(function (d) { ALLDAYS.push({ d: d, w: w }); }); });
+    var lastD = ALLDAYS.length ? ALLDAYS[ALLDAYS.length - 1].d.date : '';
+    ((E.tb2027 && E.tb2027.pn) || []).forEach(function (w) { w.days.forEach(function (d) { if (d.date > lastD) ALLDAYS.push({ d: d, w: { theme: w.theme, n: w.n, y2027: true } }); }); });
   }
   applyTz();
     function isoToday() { var d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
@@ -1185,6 +1192,7 @@
   function dateLabel(s) { var d = isoDate(s); return JOURS[d.getDay()] + ' ' + d.getDate() + ' ' + MOIS[d.getMonth()]; }
   var ALLDAYS = [];
   E.weeks.forEach(function (w) { w.days.forEach(function (d) { ALLDAYS.push({ d: d, w: w }); }); });
+  (function () { var lastD = ALLDAYS.length ? ALLDAYS[ALLDAYS.length - 1].d.date : ''; ((E.tb2027 && E.tb2027.pn) || []).forEach(function (w) { w.days.forEach(function (d) { if (d.date > lastD) ALLDAYS.push({ d: d, w: { theme: w.theme, n: w.n, y2027: true } }); }); }); })();
   function weekOf(iso) {
     for (var i = 0; i < E.weeks.length; i++) {
       var w = E.weeks[i], a = w.days[0].date, z = w.days[w.days.length - 1].date;
@@ -1236,7 +1244,7 @@
   }
   function bindPickers(root) {
     $$('[data-pick]', root || view).forEach(function (b) {
-      b.addEventListener('click', function (e) { e.preventDefault(); var p = b.getAttribute('data-pick').split(':'); hymnPicker(p[0], +p[1]); });
+      b.addEventListener('click', function (e) { e.preventDefault(); var p = b.getAttribute('data-pick').split(':'); hymnPicker(p[0], /^\d+$/.test(p[1]) ? +p[1] : p[1]); });
     });
   }
   function chips(country, list, hiIdx) {
@@ -1360,6 +1368,107 @@
     clearInterval(liveTimer); liveTimer = setInterval(function () { var b = $('#nextCulte'); if (b) b.outerHTML = nextCulteHtml(); }, 30000);
     if (wk) setTimeout(function () { var el = $('#wk' + wk.w.n); if (el && wk.w !== E.weeks[0]) el.scrollIntoView({ block: 'start' }); }, 50);
   }
+  // ================= v0.0.22 : TEXTE BIBLIQUE ET CANTIQUES 2027 (Saint-Siège Porto-Novo et Saint-Siège Imeko) =================
+  var TB = E.tb2027 || { pn: [], im: { months: [], harvest: [] } };
+  var MOIS_LONG = ['Janvier', 'Février', 'Mars', 'Avril', 'Mai', 'Juin', 'Juillet', 'Août', 'Septembre', 'Octobre', 'Novembre', 'Décembre'];
+  function tbRef(r) { var m = r.label.match(/^(.*) (\d+:[\d-]+)$/); return '<a class="reflink" href="#bible-' + r.b + '-' + r.c + '-' + r.v + '">' + (m ? esc(m[1]) + ' <span class="nw">' + esc(m[2]).replace('-', '\u2011') + '</span>' : esc(r.label)) + '</a>'; }
+  function tbDayLabel(d) { var x = isoDate(d.date); return d.fr + ' ' + x.getDate() + (x.getDate() === 1 ? 'er' : '') + ' ' + MOIS[x.getMonth()]; }
+  function tbChips(country, list) {
+    return list.map(function (n) {
+      var m = String(n).match(/^(\d+)\s*(.*)$/), num = m ? m[1] : n, key = m ? m[2] : '';
+      var pick = /^\d+$/.test(String(n)) || country === 'nigeria' ? num : n;
+      return '<button class="hchip" data-pick="' + country + ':' + pick + '">' + esc(num) + (key ? '<small>' + esc(key) + '</small>' : '') + (/bis$/.test(n) ? '' : '') + '</button>';
+    }).join('');
+  }
+  function tbMonthBar(months, cur, prefix) {
+    return '<div class="tb-months" id="tbMonths">' + months.map(function (m, i) {
+      return '<button data-m="' + i + '"' + (i === cur ? ' class="on"' : '') + '>' + ['Janv.', 'Févr.', 'Mars', 'Avril', 'Mai', 'Juin', 'Juil.', 'Août', 'Sept.', 'Oct.', 'Nov.', 'Déc.'][i] + '</button>';
+    }).join('') + '</div>';
+  }
+  function tbScrollMonth(i, idPrefix) {
+    var el = $('#' + idPrefix + i); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    $$('#tbMonths button').forEach(function (b) { b.classList.toggle('on', +b.getAttribute('data-m') === i); });
+  }
+  function tbNote(src) {
+    return '<p class="tb-src">' + src + ' · heures du livret (GMT+1). Touche une lecture pour l’ouvrir dans la Bible, un numéro de cantique pour choisir la langue.</p>';
+  }
+  function viewTextes() {
+    setTab('menu');
+    setTop('Texte biblique et cantiques', 'Église du Christianisme Céleste · 2027', { back: true });
+    var t = isoToday(), next = null;
+    TB.pn.some(function (w) { return w.days.some(function (d) { if (d.date >= t) { next = { w: w, d: d }; return true; } return false; }); });
+    view.innerHTML = '<div class="tb-hero"><span class="tb-yr">2027</span><b>Textes bibliques<br>&amp; cantiques</b><small>Église du Christianisme Céleste · Celestial Church of Christ</small></div>' +
+      '<div class="bigcards">' +
+      '<a class="bigcard" href="#tb-pn" style="background:linear-gradient(130deg,#1F6FD1,#2D8CE0)"><span class="bi">' + I.church + '</span><span><b>Saint-Siège Porto-Novo</b><small>Textes bibliques &amp; cantiques 2027 · 53 semaines · français / anglais</small></span></a>' +
+      '<a class="bigcard" href="#tb-im" style="background:linear-gradient(130deg,#3F3F46,#6B7280)"><span class="bi">' + I.book + '</span><span><b>Saint-Siège Imeko</b><small>Bible Lessons 2027 (Nigeria) · lectures et idées de chaque culte · cantiques HTRC</small></span></a>' +
+      '</div>' +
+      (next ? '<a class="card tb-next" href="#tb-pn"><span class="dk">' + (next.d.date === t ? 'Aujourd’hui' : 'Prochain culte') + ' · Porto-Novo</span><b>' + esc(tbDayLabel(next.d)) + '</b><small>' + esc(next.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('  ·  ')) + '</small></a>' : '') +
+      '<a class="card tile" href="#livrets" style="margin-top:12px"><span class="ti" style="background:#7C3AED">📜</span><span><b>Ordres du culte</b><small>Saint-Siège Porto-Novo · Saint-Siège Imeko (Nigeria)</small></span></a>';
+  }
+  function tbPnDayRows(d, t) {
+    var today = d.date === t;
+    var html = '<div class="tb-day' + (today ? ' today' : '') + (d.s[0] && d.s[0].h === '00h' && d.s.length === 1 ? ' night' : '') + '"><div class="tb-d"><b>' + esc(d.fr) + ' ' + isoDate(d.date).getDate() + (isoDate(d.date).getFullYear() > 2027 ? ' janv. 2028' : '') + '</b><small>' + esc(d.en) + '</small>' + (d.note ? '<em>' + esc(d.note) + '</em>' : '') + (today ? '<span class="chip">Aujourd’hui</span>' : '') + '</div><div class="tb-s">' +
+      d.s.map(function (s) { return '<div class="tb-row"><span class="tb-h">' + esc(s.h) + '</span><span>' + tbRef(s.r1) + '</span><span>' + (s.r2 ? tbRef(s.r2) : '') + '</span></div>'; }).join('') + '</div></div>';
+    (d.hymns || []).forEach(function (h) {
+      html += '<div class="tb-hy special"><span>Cantiques · ' + esc(h.t) + '</span><div class="hchips">' + tbChips('benin', h.n) + '</div></div>';
+    });
+    return html;
+  }
+  function viewTbPn() {
+    setTab('menu');
+    setTop('Saint-Siège Porto-Novo', 'Textes bibliques & cantiques 2027', { back: true });
+    var t = isoToday(), curM = 0, curW = null, html = '';
+    TB.pn.forEach(function (w) { var a = w.days[0].date, z = w.days[w.days.length - 1].date; if (!curW && z >= t) curW = w; });
+    if (curW && curW.days[0].date.slice(0, 4) === '2027') curM = +curW.days[0].date.slice(5, 7) - 1;
+    html += tbMonthBar(MOIS_LONG, curM) + tbNote('Source : livret « Textes bibliques &amp; cantiques 2027 », Saint-Siège de Porto-Novo');
+    var lastM = -1;
+    TB.pn.forEach(function (w) {
+      var m = +w.days[0].date.slice(5, 7) - 1;
+      if (w.days[0].date.slice(0, 4) !== '2027') m = 11;
+      if (m !== lastM) { html += '<h2 class="tb-mh" id="tbm' + m + '">' + MOIS_LONG[m] + ' / ' + ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'][m] + ' 2027</h2>'; lastM = m; }
+      var cur = w === curW && t >= '2027-01-01';
+      html += '<div class="card tb-week' + (cur ? ' current' : '') + '" id="tbw' + w.n + '"><div class="tb-band"><span class="tb-n"><small>Sem.</small>' + pad(w.n) + '</span><div><b><u>Thème</u> : ' + esc(w.theme) + '</b><small><u>Topic</u>: ' + esc(w.themeEn) + '</small></div></div>' +
+        '<div class="tb-table"><div class="tb-th"><span>Jour</span><span>Heure</span><span>1<sup>re</sup> lecture</span><span>2<sup>e</sup> lecture</span></div>' +
+        w.days.map(function (d) { return tbPnDayRows(d, t); }).join('') +
+        (w.hymns ? '<div class="tb-hy"><span>Cantiques / Hymns</span><div class="hchips">' + tbChips('benin', w.hymns) + '</div></div>' : '') + '</div></div>';
+    });
+    html += '<p class="muted" style="font-size:12.5px;text-align:center">Église du Christianisme Céleste · Saint-Siège de Porto-Novo · Liturgie</p>';
+    view.innerHTML = html;
+    bindPickers();
+    $$('#tbMonths button').forEach(function (b) { b.addEventListener('click', function () { tbScrollMonth(+b.getAttribute('data-m'), 'tbm'); }); });
+    if (curW && t >= '2027-01-01') setTimeout(function () { var el = $('#tbw' + curW.n); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+  }
+  function viewTbIm() {
+    setTab('menu');
+    setTop('Saint-Siège Imeko', 'Bible Lessons 2027 · Nigeria', { back: true });
+    var t = isoToday(), curM = t >= '2027-01-01' && t <= '2027-12-31' ? +t.slice(5, 7) - 1 : 0, html = '';
+    html += tbMonthBar(MOIS_LONG, curM) + tbNote('Source : « 2027 Bible Lessons &amp; Parishes », Celestial Church of Christ Worldwide (Imeko) ; cantiques : Hymn Technical Review Council (HTRC)');
+    TB.im.months.forEach(function (mo, i) {
+      var hasHy = mo.weeks.some(function (w) { return w.days.some(function (d) { return d.s.some(function (s) { return s.hy; }); }); });
+      html += '<div class="card tb-month im" id="tbi' + i + '"><div class="tb-mt"><b>' + MOIS_LONG[i].toUpperCase() + ' 2027 : ' + esc(mo.theme.toUpperCase()) + '</b><small>' + esc(mo.themeEn) + '</small></div>';
+      mo.weeks.forEach(function (w) {
+        if (w.theme) html += '<div class="tb-sub"><span>Thème</span><b>' + esc(w.theme) + '</b><small>' + esc(w.themeEn) + '</small></div>';
+        w.days.forEach(function (d) {
+          var sun = d.fr === 'Dimanche' || d.fr === 'Samedi', night = d.s[0].h === '00h';
+          d.s.forEach(function (s, k) {
+            var today = d.date === t;
+            html += '<div class="tb-irow' + (sun ? ' sun' : '') + (night ? ' night' : '') + (today ? ' today' : '') + '"><div class="tb-id">' + (k === 0 ? '<b>' + esc(d.fr.slice(0, 3)) + ' ' + isoDate(d.date).getDate() + '</b>' : '') + '<span class="tb-h">' + esc(s.h) + '</span></div>' +
+              '<div class="tb-il"><span>' + tbRef(s.r1) + (s.r2 ? ' <i>·</i> ' + tbRef(s.r2) : '') + '</span><small>' + esc(s.idea) + (s.ideaEn && s.ideaEn !== s.idea ? ' / ' + esc(s.ideaEn) : '') + '</small>' +
+              (s.hy ? '<div class="hchips im"><span class="hylab">Cantiques</span>' + tbChips('nigeria', s.hy) + '</div>' : '') + '</div></div>';
+          });
+        });
+      });
+      if (!hasHy) html += '<div class="tb-pending">Cantiques de ' + MOIS_LONG[i].toLowerCase() + ' : ils seront ajoutés dès que le HTRC les publiera.</div>';
+      else html += '<div class="tb-pending ok">Cantiques publiés par le Hymn Technical Review Council (HTRC) · numéros du recueil yoruba / anglais, avec la tonalité.</div>';
+      html += '</div>';
+    });
+    if (TB.im.harvest && TB.im.harvest.length) html += '<div class="card tb-month im"><div class="tb-mt"><b>TEXTES POUR LES FÊTES DES MOISSONS</b><small>Biblical texts for harvest festivals</small></div>' +
+      TB.im.harvest.map(function (p, i) { return '<div class="tb-irow"><div class="tb-id"><b>' + (i + 1) + '</b></div><div class="tb-il"><span>' + tbRef(p[0]) + ' <i>·</i> ' + tbRef(p[1]) + '</span></div></div>'; }).join('') + '</div>';
+    view.innerHTML = html;
+    bindPickers();
+    $$('#tbMonths button').forEach(function (b) { b.addEventListener('click', function () { tbScrollMonth(+b.getAttribute('data-m'), 'tbi'); }); });
+    if (curM) setTimeout(function () { var el = $('#tbi' + curM); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
+  }
   function viewRecap() {
     setTab('menu');
     setTop('Jours de culte et fêtes', 'Récapitulatif de l’année', { back: true });
@@ -1373,12 +1482,12 @@
   // ---------- Livrets & liturgie ----------
   function viewLivrets() {
     setTab('menu');
-    setTop('Livrets & liturgie', 'Ordre du culte', { back: true });
+    setTop('Livrets & liturgie', 'Ordres du culte', { back: true });
     view.innerHTML = '<div class="bigcards">' + E.livrets.map(function (l) {
       return '<a class="bigcard" href="#livret-' + l.id + '" style="background:linear-gradient(130deg,#4B2FD6D9,#2F55E0D9)"><span class="bi">📜</span><span><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + ' · ' + l.chapters.length + ' chapitres</small></span></a>';
     }).join('') +
       '</div>' +
-      '<div class="banner" style="margin-top:14px">D’autres livrets de l’ECC seront ajoutés ici dans les prochaines versions.</div>';
+      '<a class="card tile" href="#textes" style="margin-top:14px"><span class="ti" style="background:#1F6FD1">📖</span><span><b>Texte biblique et cantiques 2027</b><small>Saint-Siège Porto-Novo · Saint-Siège Imeko</small></span></a>';
   }
   function viewLivret(id) {
     var l = E.livrets.filter(function (x) { return x.id === id; })[0];
@@ -2624,6 +2733,9 @@
     else if (hsh === 'programme') viewProgramme();
     else if (hsh === 'fetes') viewFetes();
     else if (hsh === 'programme-ecc') viewProgrammeEcc();
+    else if (hsh === 'textes') viewTextes();
+    else if (hsh === 'tb-pn') viewTbPn();
+    else if (hsh === 'tb-im') viewTbIm();
     else if (hsh === 'menu') viewMenu();
     else if (hsh === 'soutenir') viewSoutenir();
     else if (hsh === 'apropos') viewApropos();
