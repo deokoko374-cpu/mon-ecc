@@ -1402,8 +1402,7 @@
       '<a class="bigcard" href="#tb-pn" style="background:linear-gradient(130deg,#1F6FD1,#2D8CE0)"><span class="bi">' + I.church + '</span><span><b>Saint-Siège Porto-Novo</b><small>Textes bibliques &amp; cantiques 2027 · 53 semaines · français / anglais</small></span></a>' +
       '<a class="bigcard" href="#tb-im" style="background:linear-gradient(130deg,#3F3F46,#6B7280)"><span class="bi">' + I.book + '</span><span><b>Saint-Siège Imeko</b><small>Bible Lessons 2027 (Nigeria) · lectures et idées de chaque culte · cantiques HTRC</small></span></a>' +
       '</div>' +
-      (next ? '<a class="card tb-next" href="#tb-pn"><span class="dk">' + (next.d.date === t ? 'Aujourd’hui' : 'Prochain culte') + ' · Porto-Novo</span><b>' + esc(tbDayLabel(next.d)) + '</b><small>' + esc(next.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('  ·  ')) + '</small></a>' : '') +
-      '<a class="card tile" href="#livrets" style="margin-top:12px"><span class="ti" style="background:#7C3AED">📜</span><span><b>Ordres du culte</b><small>Saint-Siège Porto-Novo · Saint-Siège Imeko (Nigeria)</small></span></a>';
+      (next ? '<a class="card tb-next" href="#tb-pn"><span class="dk">' + (next.d.date === t ? 'Aujourd’hui' : 'Prochain culte') + ' · Porto-Novo</span><b>' + esc(tbDayLabel(next.d)) + '</b><small>' + esc(next.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('  ·  ')) + '</small></a>' : '') ;
   }
   function tbPnDayRows(d, t) {
     var today = d.date === t;
@@ -1487,7 +1486,7 @@
       return '<a class="bigcard" href="#livret-' + l.id + '" style="background:linear-gradient(130deg,#4B2FD6D9,#2F55E0D9)"><span class="bi">📜</span><span><b>' + esc(l.title) + '</b><small>' + esc(l.sub) + ' · ' + l.chapters.length + ' chapitres</small></span></a>';
     }).join('') +
       '</div>' +
-      '<a class="card tile" href="#textes" style="margin-top:14px"><span class="ti" style="background:#1F6FD1">📖</span><span><b>Texte biblique et cantiques 2027</b><small>Saint-Siège Porto-Novo · Saint-Siège Imeko</small></span></a>';
+      '';
   }
   function viewLivret(id) {
     var l = E.livrets.filter(function (x) { return x.id === id; })[0];
