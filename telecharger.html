@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#4B2FD6">
+<title>Télécharger Mon ECC</title>
+<meta name="description" content="Mon ECC : tes cantiques dans ta poche. Télécharge l'application de l'Église du Christianisme Céleste.">
+<meta property="og:title" content="Télécharger Mon ECC">
+<meta property="og:description" content="Tes cantiques dans ta poche · Église du Christianisme Céleste">
+<meta property="og:image" content="https://deokoko374-cpu.github.io/mon-ecc/icon-512.png">
+<link rel="icon" href="logo.png">
+<style>
+@font-face { font-family: 'Andika'; font-weight: 400; src: url(fonts/andika-400Regular.woff2) format('woff2'); }
+@font-face { font-family: 'Andika'; font-weight: 700; src: url(fonts/andika-700Bold.woff2) format('woff2'); }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; font-family: 'Andika', Arial, sans-serif; color: #1E1460; background: linear-gradient(180deg, #4B2FD6 0%, #6D3FE0 34%, #F6F5FB 34%); display: flex; justify-content: center; padding: 26px 16px 40px; }
+.wrap { width: 100%; max-width: 460px; }
+.head { text-align: center; color: #fff; margin-bottom: 18px; }
+.head img { width: 88px; height: 88px; border-radius: 24px; box-shadow: 0 10px 26px rgba(20,8,70,.35); background: #fff; }
+.head h1 { font-size: 26px; margin: 12px 0 2px; }
+.head p { margin: 0; opacity: .92; font-size: 15.5px; }
+.card { background: #fff; border-radius: 22px; padding: 22px 20px; box-shadow: 0 12px 30px rgba(30,20,96,.12); }
+h2 { font-size: 19px; margin: 0 0 4px; }
+.intro { margin: 0 0 14px; color: #5B5683; font-size: 15px; line-height: 1.45; }
+label { display: block; font-weight: 700; font-size: 14.5px; margin: 14px 0 6px; }
+label small { font-weight: 400; color: #8A85AD; }
+input, select { width: 100%; font: inherit; font-size: 16px; color: #1E1460; background: #F6F5FB; border: 1.5px solid #E4E1F2; border-radius: 12px; padding: 12px; outline: none; }
+input:focus, select:focus { border-color: #4B2FD6; background: #fff; }
+.tel { display: flex; gap: 8px; }
+.tel select { flex: 0 0 42%; }
+.consent { font-size: 13px; color: #6B6490; line-height: 1.45; margin: 14px 0 0; }
+.err { color: #B91C1C; font-size: 14px; margin-top: 10px; }
+.btn { display: block; width: 100%; text-align: center; text-decoration: none; border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 18px; border-radius: 16px; padding: 16px; margin: 18px 0 0; background: #4B2FD6; color: #fff; }
+.btn[disabled] { opacity: .6; }
+.btn.alt { background: #EDE9FE; color: #4B2FD6; font-size: 16px; padding: 13px; margin-top: 10px; }
+.ver { display: inline-block; background: #EDE9FE; color: #4B2FD6; font-weight: 700; border-radius: 99px; padding: 4px 12px; font-size: 14px; }
+ol { padding-left: 22px; margin: 12px 0 0; }
+li { margin: 6px 0; line-height: 1.45; }
+.ok { font-size: 15px; color: #166534; background: #DCFCE7; border-radius: 12px; padding: 10px 12px; margin: 0 0 14px; }
+.foot { text-align: center; font-size: 12.5px; color: #8A85AD; margin-top: 16px; line-height: 1.5; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <img src="icon-192.png" alt="Logo Mon ECC">
+    <h1>Mon ECC</h1>
+    <p>Tes cantiques dans ta poche</p>
+  </div>
+
+  <form class="card" id="form" novalidate>
+    <h2>Télécharger l'application</h2>
+    <p class="intro">Cantiques, Bible, textes bibliques de l'année, programme et paroisses de l'Église du Christianisme Céleste. Remplis ces quelques informations, puis le téléchargement s'ouvre.</p>
+    <label for="nom">Nom et prénom</label>
+    <input id="nom" autocomplete="name" placeholder="Ex. : Kossi AMÉGAN" required>
+    <label for="tel">Numéro de téléphone (WhatsApp)</label>
+    <div class="tel">
+      <select id="pays" aria-label="Pays"></select>
+      <input id="tel" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" required>
+    </div>
+    <label for="paroisse">Paroisse</label>
+    <input id="paroisse" placeholder="Ex. : Paroisse de Bè-Kpota" required>
+    <label for="ville">Ville <small>(facultatif)</small></label>
+    <input id="ville" autocomplete="address-level2" placeholder="Ex. : Lomé">
+    <p class="consent">Tes coordonnées servent uniquement à t'informer des mises à jour de Mon ECC et des activités de l'Église. Elles ne sont jamais vendues ni partagées.</p>
+    <div class="err" id="err" hidden></div>
+    <button class="btn" id="go" type="submit">Continuer vers le téléchargement</button>
+  </form>
+
+  <div class="card" id="dl" hidden>
+    <div class="ok" id="okMsg">Merci ! Ton téléchargement est prêt.</div>
+    <div id="android">
+      <span class="ver" id="verChip">Android</span>
+      <h2 style="margin-top:10px">Mon ECC pour Android</h2>
+      <a class="btn" id="apk" href="Mon-ECC-v0.0.23.apk">Télécharger Mon ECC</a>
+      <ol>
+        <li>Attends la fin du téléchargement, puis ouvre le fichier.</li>
+        <li>Touche <b>« Installer »</b>.</li>
+        <li>Si le téléphone le demande, autorise l'installation depuis ce navigateur, puis reviens et touche « Installer ».</li>
+      </ol>
+    </div>
+    <div id="ios" hidden>
+      <span class="ver">iPhone</span>
+      <h2 style="margin-top:10px">Mon ECC sur iPhone</h2>
+      <p class="intro" style="margin-top:6px">Sur iPhone, Mon ECC s'utilise directement depuis Safari, sans téléchargement.</p>
+      <a class="btn" href="./">Ouvrir Mon ECC</a>
+      <ol>
+        <li>Dans Safari, touche le bouton <b>Partager</b> (le carré avec une flèche).</li>
+        <li>Choisis <b>« Sur l'écran d'accueil »</b>, puis <b>« Ajouter »</b>.</li>
+        <li>Mon ECC apparaît sur ton écran d'accueil comme une application.</li>
+      </ol>
+    </div>
+    <a class="btn alt" id="other" href="#">Je suis sur un autre téléphone</a>
+  </div>
+
+  <p class="foot">Église du Christianisme Céleste · Mon ECC<br>Conception : Déo Egno-N'tor</p>
+</div>
+<script src="pays.js"></script>
+<script src="config.js"></script>
+<script>
+(function () {
+  var $ = function (s) { return document.querySelector(s); };
+  var SYNC_URL = ((window.MONECC_CONFIG || {}).syncUrl || '').trim();
+  var ua = navigator.userAgent || '';
+  var ios = /iPhone|iPad|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var showIos = ios;
+
+  // liste des pays : Afrique de l'Ouest en premier, Togo par défaut
+  var TOP = ['TG', 'BJ', 'NG', 'GH', 'CI', 'BF', 'ML', 'NE', 'SN', 'CM', 'GA', 'CG', 'CD', 'FR'];
+  var P = (window.PAYS || [['TG', 'Togo', '228']]);
+  var sel = $('#pays');
+  function opt(p) { var o = document.createElement('option'); o.value = p[0]; o.textContent = p[1] + ' (+' + p[2] + ')'; return o; }
+  TOP.forEach(function (cc) { var p = P.filter(function (x) { return x[0] === cc; })[0]; if (p) sel.appendChild(opt(p)); });
+  var sep = document.createElement('option'); sep.disabled = true; sep.textContent = '──────────'; sel.appendChild(sep);
+  P.forEach(function (p) { if (TOP.indexOf(p[0]) < 0) sel.appendChild(opt(p)); });
+  sel.value = 'TG';
+
+  // lien vers la dernière version publiée
+  fetch('contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    var u = j && j.miseAJour;
+    if (u && u.apk) $('#apk').href = u.apk;
+    if (u && u.version) $('#verChip').textContent = 'Android · version ' + u.version;
+  }).catch(function () {});
+
+  function showDownload(msg) {
+    $('#form').hidden = true; $('#dl').hidden = false;
+    if (msg) $('#okMsg').textContent = msg;
+    $('#android').hidden = showIos; $('#ios').hidden = !showIos;
+    $('#other').textContent = showIos ? 'J’ai un téléphone Android' : 'J’ai un iPhone';
+    window.scrollTo(0, 0);
+  }
+  $('#other').addEventListener('click', function (e) { e.preventDefault(); showIos = !showIos; showDownload(); });
+
+  // déjà rempli sur ce téléphone : accès direct au téléchargement
+  try { if (localStorage.getItem('monecc.dl')) showDownload('Bon retour ! Ton téléchargement est prêt.'); } catch (e) {}
+
+  $('#form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var nom = $('#nom').value.trim().replace(/\s+/g, ' ');
+    var tel = $('#tel').value.replace(/[^\d]/g, '').replace(/^0+/, '');
+    var par = $('#paroisse').value.trim();
+    var ville = $('#ville').value.trim();
+    var p = P.filter(function (x) { return x[0] === sel.value; })[0] || ['TG', 'Togo', '228'];
+    var err = '';
+    if (nom.length < 3) err = 'Écris ton nom et ton prénom.';
+    else if (tel.length < 6 || tel.length > 14) err = 'Vérifie ton numéro de téléphone.';
+    else if (par.length < 2) err = 'Écris le nom de ta paroisse.';
+    if (err) { $('#err').textContent = err; $('#err').hidden = false; return; }
+    $('#err').hidden = true;
+    var btn = $('#go'); btn.disabled = true; btn.textContent = 'Un instant…';
+    var payload = {
+      action: 'register', phone: '+' + p[2] + tel, code: '',
+      profile: { nom: nom, cc: p[0], indicatif: p[2], tel: tel, paroisse: par, ville: ville, pays: p[0], paysNom: p[1], inscrit: new Date().toISOString() },
+      device: 'Page de téléchargement · ' + (ios ? 'iPhone' : (/Android/.test(ua) ? 'Android' : 'ordinateur')),
+      version: 'téléchargement'
+    };
+    try { localStorage.setItem('monecc.dl', JSON.stringify({ nom: nom, at: Date.now() })); } catch (e2) {}
+    var done = false;
+    function finish() { if (done) return; done = true; showDownload('Merci ' + nom.split(' ')[0] + ' ! Ton téléchargement est prêt.'); }
+    // le téléchargement n'attend jamais plus de 8 secondes, même sans réseau
+    setTimeout(finish, 8000);
+    if (!SYNC_URL) { finish(); return; }
+    fetch(SYNC_URL, { method: 'POST', body: JSON.stringify(payload), redirect: 'follow' })
+      .then(function (r) { return r.json(); }).then(finish, finish);
+  });
+})();
+</script>
+</body>
+</html>
