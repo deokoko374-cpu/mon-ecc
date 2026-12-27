@@ -986,7 +986,7 @@
       '<a class="card tile setrow" href="#polices"><span class="ti c-violet"><b style="font-family:' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).content || (FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).stack) + ';font-size:19px">Aa</b></span><span><b>Police d\'écriture</b><small>' + esc((FONTS.filter(function (f) { return f.key === settings.font; })[0] || FONTS[0]).label) + ' · ' + FONTS.length + ' polices au choix</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Langue principale</b><small>Ordre des résultats de recherche et langue des thèmes.</small>' +
       seg('lang', LANGS.map(function (l) { return [l, LANG[l].short]; }), settings.lang) + '</div>' +
-      '<div class="card setting"><b>Fuseau horaire</b><small>Les heures des cultes s’affichent à l’heure de ton pays. Automatique : heure du téléphone (' + tzLabel(-new Date().getTimezoneOffset()) + ').</small>' +
+      '<div class="card setting"><b>Fuseau horaire</b><small>Les heures des cultes s’affichent à l’heure de ton pays. « Selon mon pays » : le pays choisi dans ton profil' + (profile && tzOfPays(profile.pays || profile.cc) != null ? ' (' + esc(((paysOf(profile.pays || profile.cc) || [])[1]) || '') + ', ' + tzLabel(tzOfPays(profile.pays || profile.cc)) + ')' : ', sinon l’heure du téléphone (' + tzLabel(-new Date().getTimezoneOffset()) + ')') + '.</small>' +
       seg('tz', TZ_OPTS, settings.tz || 'auto') + '</div>' +
       '<div class="card setting"><b>Apparence</b><small>Le mode sombre repose les yeux la nuit.</small>' +
       seg('theme', [['auto', 'Auto'], ['light', 'Clair'], ['dark', 'Sombre']], settings.theme) + '</div>' +
@@ -1202,7 +1202,8 @@
       var isNew = !profile;
       profile = { nom: nom, cc: cc, indicatif: paysOf(cc)[2], tel: tel, email: mail, sexe: p.sexe, grade: $('#rg').value.trim(), paroisse: $('#rp').value.trim(),
         ville: $('#rv').value.trim(), pays: $('#rpy').value, naissance: $('#rb').value, langue: p.langue || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
-      save('profile', profile);
+      if (tzOfPays($('#rpy').value || cc) != null && settings.tz !== 'auto') { settings.tz = 'auto'; save('settings', settings); }
+      save('profile', profile); applyTz(); if (typeof resyncReminders === 'function') resyncReminders();
       var go = function () {
         if (isNew) { if (location.hash === '#accueil') route(); else location.hash = '#accueil'; }
         else { if (history.length > 1) history.back(); else location.hash = '#accueil'; }
@@ -1235,8 +1236,16 @@
 
   // ---------- heures : le programme officiel est écrit à l'heure du Bénin (GMT+1) ----------
   var SRC_TZ = 60;
-  var TZ_OPTS = [['auto', 'Automatique'], ['gmt', 'Togo (GMT)'], ['gmt1', 'Bénin · Nigeria (GMT+1)']];
-  function tzMinutes() { if (settings.tz === 'gmt') return 0; if (settings.tz === 'gmt1') return 60; return -new Date().getTimezoneOffset(); }
+  var TZ_OPTS = [['auto', 'Selon mon pays'], ['gmt', 'Togo (GMT)'], ['gmt1', 'Bénin · Nigeria (GMT+1)']];
+  // pays à l'heure GMT et à GMT+1 : en mode « Selon mon pays », l'heure suit le pays choisi dans le profil
+  var TZ_GMT0 = ['TG', 'GH', 'CI', 'BF', 'ML', 'SN', 'GN', 'GM', 'SL', 'LR', 'GW', 'MR'];
+  var TZ_GMT1 = ['BJ', 'NG', 'CM', 'NE', 'TD', 'GA', 'CG', 'CF', 'GQ', 'AO'];
+  function tzOfPays(cc) { cc = String(cc || '').toUpperCase(); return TZ_GMT0.indexOf(cc) >= 0 ? 0 : TZ_GMT1.indexOf(cc) >= 0 ? 60 : null; }
+  function tzMinutes() {
+    if (settings.tz === 'gmt') return 0; if (settings.tz === 'gmt1') return 60;
+    var p = profile ? tzOfPays(profile.pays || profile.cc) : null;
+    return p != null ? p : -new Date().getTimezoneOffset();
+  }
   function tzLabel(m) { if (m == null) m = tzMinutes(); var h = m / 60; return 'GMT' + (h ? (h > 0 ? '+' : '−') + Math.abs(h) : ''); }
   function hShift(str, src) {
     if (typeof str !== 'string' || !str) return str;
@@ -1254,13 +1263,13 @@
     if (o && typeof o === 'object') { var r = {}; for (var k in o) r[k] = (k === 'r1' || k === 'r2' || k === 'label') ? o[k] : hDeep(o[k], src); return r; }
     return o;
   }
-  var E_SRC = JSON.parse(JSON.stringify({ weeks: E.weeks, recap: E.recap, annonces: E.annonces, actus: E.actus, quiz: E.quiz }));
+  var E_SRC = JSON.parse(JSON.stringify({ weeks: E.weeks, recap: E.recap, annonces: E.annonces, actus: E.actus, quiz: E.quiz, tb2027: E.tb2027 || null }));
   function tzNote() {
     var m = tzMinutes();
     return '<a class="tznote" href="#parametres">🕑 Heures affichées à l’heure de ton pays (' + tzLabel(m) + ')' + (m !== SRC_TZ ? ' · le livret officiel est à l’heure du Bénin (GMT+1)' : '') + ' ›</a>';
   }
   function applyTz() {
-    ['weeks', 'recap', 'annonces', 'actus', 'quiz'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); });
+    ['weeks', 'recap', 'annonces', 'actus', 'quiz', 'tb2027'].forEach(function (k) { if (E_SRC[k]) E[k] = hDeep(E_SRC[k]); });
     ALLDAYS = []; E.weeks.forEach(function (w) { w.days.forEach(function (d) { ALLDAYS.push({ d: d, w: w }); }); });
     var lastD = ALLDAYS.length ? ALLDAYS[ALLDAYS.length - 1].d.date : '';
     ((E.tb2027 && E.tb2027.pn) || []).forEach(function (w) { w.days.forEach(function (d) { if (d.date > lastD) ALLDAYS.push({ d: d, w: { theme: w.theme, n: w.n, y2027: true } }); }); });

@@ -4,11 +4,11 @@
   "fuseau": "GMT+1",
   "annonces": [
     {
-      "id": "maj-0.0.35",
+      "id": "maj-0.0.36",
       "from": "2026-12-27",
       "to": "2027-02-28",
-      "t": "Mise à jour : Mon ECC 0.0.35 ⬆️",
-      "d": "Le portrait revient en filigrane sur l’accueil. Touche ici pour mettre à jour.",
+      "t": "Mise à jour : Mon ECC 0.0.36 ⬆️",
+      "d": "Les heures des cultes suivent maintenant le pays de ton profil. Touche ici pour mettre à jour.",
       "go": "https://monecc.github.io/maj.html"
     },
     {
@@ -121,8 +121,8 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.35",
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.35.apk",
-    "notes": "Le portrait revient en filigrane au fond de l'accueil, sans faire chauffer le téléphone."
+    "version": "0.0.36",
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.36.apk",
+    "notes": "Les heures des cultes suivent le pays choisi dans le profil (Togo : 18h au lieu de 19h), y compris dans Textes & cantiques."
   }
 }
