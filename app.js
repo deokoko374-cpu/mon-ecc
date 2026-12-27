@@ -289,7 +289,7 @@
     var imgs = allAnnonces().filter(function (a) { return a.img; }).slice(0, 2);
     if (!items.length && !imgs.length) return '';
     var txt = items.map(function (x) { return '<span>' + (x.date ? '<i>' + esc(fmtIso(x.date)) + '</i> ' : '') + esc(x.t) + '</span>'; }).join('<span class="nsep">•</span>');
-    return '<a class="newsbar" href="#actualites"><span class="nlab">📣 Actualités</span><span class="ntrack"><span class="nmove">' + txt + '<span class="nsep">•</span>' + txt + '</span></span>' +
+    return '<a class="newsbar" href="#flash"><span class="nlab">⚡ Flash info</span><span class="ntrack"><span class="nmove">' + txt + '<span class="nsep">•</span>' + txt + '</span></span>' +
       imgs.map(function (a) { return '<img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="this.remove()">'; }).join('') + '</a>';
   }
   function tile(href, color, icon, title, sub) {
@@ -330,7 +330,7 @@
     html += parBoxHtml();
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
-    html += '<h2 class="section">Mon espace</h2><div class="icongrid">' +
+    html += '<h2 class="section">Mon espace</h2><div class="icongrid ig5">' +
       iconTile('#textes', '#1F6FD1', '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2"/></svg>', 'Textes & cantiques') +
       iconTile('#bible', '#2F55E0', I.book, 'Bible') +
       iconTile('#programme', '#E5A800', I.church, 'Programme') +
@@ -339,13 +339,16 @@
       iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
       iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
       iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
-      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') + '</div>' +
-      '<h2 class="section">Découvrir</h2>' + decouvrirHtml();
+      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') +
+      iconTile('#boutique', '#DB2777', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>', 'Boutique') + '</div>' +
+      '<h2 class="section">Découvrir</h2>' + discRowHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
     var nb = newsBarHtml();
-    if (rec.length) html += '<a class="section seclink" href="#recents">Consultés récemment <span>Tout voir (' + rec.length + ') ›</span></a><div class="card list compact">' + rec.slice(0, 3).map(function (h) { return row(h); }).join('') + '</div>';
+    if (rec.length) html += '<a class="section seclink" href="#recents">Consultés récemment <span>Tout voir (' + rec.length + ') ›</span></a><div class="recrow">' + rec.slice(0, 12).map(function (h) {
+      return '<a class="recchip" href="#h-' + h.id + '"><span class="pill ' + h.lang + '">' + esc(h.label) + '</span><b>' + esc(h.title) + '</b></a>';
+    }).join('') + '</div>';
     var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     return html;
   }
@@ -787,7 +790,9 @@
       ['#favoris', 'Favoris', favs.length ? favs.length + ' cantique' + (favs.length > 1 ? 's' : '') : 'Cantiques aimés', 'c-rose', I.heart],
       ['#themes', 'Cantiques par thème', 'Classés par occasion', 'c-teal', I.music],
       ['#recap', 'Jours de culte', 'Cultes et fêtes de l’année', 'c-blue', I.cal],
-      ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star]
+      ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star],
+      ['#actualites', 'Actualités', 'Articles et documents', 'c-violet', '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/></svg>'],
+      ['#flash', 'Flash info', 'Annonces courtes', 'c-rose', '<svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>']
     ];
     view.innerHTML = '<div class="menu-grid">' + items.map(function (i) {
       return '<a class="card menu-item" href="' + i[0] + '"><span class="mi ' + i[3] + '">' + i[4] + '</span><b>' + i[1] + '</b><small>' + i[2] + '</small></a>';
@@ -1639,14 +1644,15 @@
     setTop('Galerie', 'Photos de l’ECC', { back: true });
     view.innerHTML = '<div class="empty"><div class="ico">🖼</div><b>La galerie est vide pour le moment</b>Les photos des fêtes, pèlerinages et paroisses seront ajoutées ici.</div>';
   }
-  function viewActus() {
+  function viewFlash() {
     setTab('menu');
-    setTop('Actualités', 'Vie de l’Église et des paroisses', { back: true });
+    setTop('Flash info', 'Annonces, cultes et fêtes à venir', { back: true });
     var t = isoToday();
-    var list = allActus().slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    var list = allActus().slice().sort(function (a, b) { var pa = a.date < t, pb = b.date < t; if (pa !== pb) return pa ? 1 : -1; return pa ? (a.date < b.date ? 1 : -1) : (a.date < b.date ? -1 : 1); });
+    setTimeout(bindHrefCards, 0);
     view.innerHTML = list.map(function (a) {
       var past = a.date < t, today = a.date === t;
-      return '<div class="card actu' + (past ? ' past' : '') + '"><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p></div></div>';
+      return '<div class="card actu' + (past ? ' past' : '') + '"' + (a.lien ? ' data-href="' + esc(a.lien) + '"' : '') + '><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p></div></div>';
     }).join('') +
       '<div class="card page" style="margin-top:14px"><h3>Fêtes de paroisse</h3><p>Moisson, anniversaire de paroisse, veillée spéciale… Envoie les annonces de ta paroisse pour qu’elles apparaissent ici et dans la bannière de l’accueil.</p><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Annoncer une fête de paroisse</a></div>';
   }
@@ -1703,11 +1709,11 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         done = true; if (!j) return;
-        REMOTE = j; save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
+        REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
         updateBell();
         var h = location.hash.replace('#', '');
         if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } var ht = $('#homeTop'); if (ht) { ht.innerHTML = updateCardHtml() + iosHintHtml(); bindHomeTop(); } var pb = $('#parBox'); if (pb) pb.outerHTML = parBoxHtml(); var sr = $('#strow'); if (sr) { var sh = statutsHtml(); if (sh) { sr.previousElementSibling && sr.previousElementSibling.matches('h2.section') && sr.previousElementSibling.remove(); sr.outerHTML = sh; bindStatuts(); } } }
-        if (h === 'boutique' || h === 'notifications' || h === 'actualites' || h === 'musique' || h === 'paroisses' || h === 'ma-paroisse') route();
+        if (h === 'boutique' || h === 'notifications' || h === 'actualites' || h === 'flash' || /^(article|produit)-/.test(h) || h === 'musique' || h === 'paroisses' || h === 'ma-paroisse') route();
       }).catch(function () { done = true; });
   }
   function inDates(a, t) { return (!a.from || a.from <= t) && (!a.to || t <= a.to); }
@@ -1723,7 +1729,12 @@
     var m = z.match(/^GMT([+-]\d{1,2})?$/); if (!m) return SRC_TZ;
     return m[1] ? parseInt(m[1], 10) * 60 : 0;
   }
-  function allActus() { var src = remoteTz(); return ((REMOTE && REMOTE.actus) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src), d: hShift(a.d, src) }); }).concat(E.actus); }
+  function allActus() {
+    var src = remoteTz(), t = isoToday();
+    var srv = ((REMOTE && REMOTE._srvFlash) || []).filter(function (x) { return x && x.texte && (!x.au || x.au >= t); })
+      .map(function (x) { return { date: x.date || t, t: x.texte, d: x.detail || '', tag: x.tag || 'Annonce', lien: x.lien || '', srv: 1 }; });
+    return srv.concat(((REMOTE && REMOTE.actus) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src), d: hShift(a.d, src) }); })).concat(E.actus);
+  }
 
   // ---------- notifications (cloche) ----------
   var seenN = load('seenN', []);
@@ -1731,7 +1742,9 @@
     var t = isoToday(), out = [];
     allAnnonces().forEach(function (a) { out.push({ id: 'a:' + (a.id || a.t), k: 'Annonce', t: a.t, d: a.d, go: a.go || '#accueil', img: a.img }); });
     var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
-    allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Actualité', t: x.t, d: x.d, go: '#actualites', date: x.date }); });
+    allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Flash info', t: x.t, d: x.d, go: '#flash', date: x.date }); });
+    var lim2 = new Date(); lim2.setDate(lim2.getDate() - 14); var oldIso = lim2.getFullYear() + '-' + pad(lim2.getMonth() + 1) + '-' + pad(lim2.getDate());
+    allArticles().slice().reverse().forEach(function (a) { if (a.notif !== false && (!a.date || a.date >= oldIso)) out.unshift({ id: 'art:' + a.id, k: 'Actualité', t: a.titre, d: artExcerpt(a, 120), go: '#article-' + a.id, img: artCover(a) }); });
     var soon = Date.now() + 3 * 86400000;
     var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? UP.apk : '#accueil' });
     myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
@@ -1961,13 +1974,13 @@
   }
 
   // ---------- boutique ----------
-  var SHOP_CATS = [['parfums', 'Parfums', '🌸'], ['encens', 'Encens', '🕯'], ['tissus', 'Tissus & soutanes', '🧵'], ['bougies', 'Bougies', '🕯'], ['accessoires', 'Accessoires', '📿'], ['livres', 'Livres & recueils', '📖']];
+  var SHOP_CATS = [['parfums', 'Parfums', '🌸'], ['encens', 'Encens', '🕯'], ['tissus', 'Tissus & soutanes', '🧵'], ['bougies', 'Bougies', '🕯'], ['accessoires', 'Accessoires', '📿'], ['livres', 'Livres & recueils', '📖'],
+    ['agro', 'Agroalimentaire', '🍯'], ['artisanat', 'Artisanat', '🧺'], ['services', 'Services', '🤝'], ['autres', 'Autres', '🛍']];
   var shopCat = 'tout', shopVille = 'tout';
   function viewBoutique() {
     setTab('menu');
     setTop('Boutique', 'Articles d’église près de chez toi', { back: true });
-    var S = (REMOTE && REMOTE.boutique) || { produits: [] };
-    var prods = (S.produits || []).filter(function (p) { return !p.masque; });
+    var prods = allProduits();
     var villes = []; prods.forEach(function (p) { if (p.ville && villes.indexOf(p.ville) < 0) villes.push(p.ville); });
     var list = prods.filter(function (p) { return (shopCat === 'tout' || p.cat === shopCat) && (shopVille === 'tout' || p.ville === shopVille); });
     var html = '<div class="shopcats"><button data-c="tout" class="' + (shopCat === 'tout' ? 'on' : '') + '">Tout</button>' + SHOP_CATS.map(function (c) { return '<button data-c="' + c[0] + '" class="' + (shopCat === c[0] ? 'on' : '') + '">' + c[2] + ' ' + c[1] + '</button>'; }).join('') + '</div>';
@@ -1976,9 +1989,10 @@
       html += '<div class="shopgrid">' + list.map(function (p) {
         var msg = encodeURIComponent('Bonjour, je vous contacte depuis Mon ECC pour l’article « ' + p.nom + ' »' + (p.prix ? ' (' + p.prix + ')' : '') + '.');
         var tel = String(p.whatsapp || '').replace(/\D/g, '');
-        return '<div class="card prod">' + (p.photo ? '<img src="' + esc(remoteUrl(p.photo)) + '" alt="" loading="lazy">' : '<div class="noimg">' + ((SHOP_CATS.filter(function (c) { return c[0] === p.cat; })[0] || [0, 0, '🛍'])[2]) + '</div>') +
+        var ph = prodPhotos(p)[0];
+        return '<div class="card prod" data-href="#produit-' + esc(p.id) + '">' + (ph ? '<img src="' + esc(remoteUrl(ph)) + '" alt="" loading="lazy">' : '<div class="noimg">' + catOf(p.cat)[2] + '</div>') +
           '<b>' + esc(p.nom) + '</b><span class="price">' + esc(p.prix || '') + '</span><small>' + esc(p.vendeur || '') + (p.ville ? ' · ' + esc(p.ville) : '') + '</small>' +
-          (tel ? '<a class="btn primary sm" href="https://wa.me/' + tel + '?text=' + msg + '" target="_blank" rel="noopener">Commander</a>' : '') + '</div>';
+          (tel ? '<a class="btn primary sm" href="https://wa.me/' + tel + '?text=' + msg + '" target="_blank" rel="noopener">WhatsApp</a>' : '') + '</div>';
       }).join('') + '</div>';
     } else {
       html += '<div class="empty"><div class="ico">🛍</div><b>La boutique ouvre bientôt</b>Parfums, encens, tissus, bougies, accessoires… Les vendeurs de chaque localité pourront présenter leurs articles ici. La commande se fera directement avec le vendeur par WhatsApp.</div>';
@@ -1988,6 +2002,7 @@
     view.innerHTML = html;
     $$('.shopcats button', view).forEach(function (b) { b.addEventListener('click', function () { shopCat = b.getAttribute('data-c'); viewBoutique(); }); });
     var sv = $('#shopVille'); if (sv) sv.addEventListener('change', function () { shopVille = sv.value; viewBoutique(); });
+    bindHrefCards();
   }
 
   // ================= MENU ☰ (tiroir) =================
@@ -2507,9 +2522,13 @@
       .catch(function () {});
   }
   function parBoxHtml() {
-    if (!profile || !profile.paroisse) return '<div id="parBox"></div>';
-    var I2 = myInfos();
-    return '<div id="parBox"><a class="card parbox" href="#ma-paroisse"><span class="pin">⛪</span><span class="pbody"><small>Ma paroisse</small><b>' + esc(profile.paroisse) + '</b><small>' + (I2.length ? I2.length + ' information' + (I2.length > 1 ? 's' : '') + ' de la semaine' : 'Infos de la semaine, itinéraire') + '</small></span>' + (I2.length ? '<span class="pbadge">' + I2.length + '</span>' : '') + I.chev + '</a></div>';
+    var par = profile && profile.paroisse, I2 = par ? myInfos() : [];
+    var arts = allArticles(), a0 = arts[0], unread = arts.filter(function (a) { return seenArt.indexOf(a.id) < 0; }).length, cov = a0 ? artCover(a0) : '';
+    return '<div class="duo" id="parBox">' +
+      '<a class="card duoc par" href="' + (par ? '#ma-paroisse' : '#paroisses') + '"><span class="dtop"><span class="dico">⛪</span>' + (I2.length ? '<span class="dbadge">' + I2.length + '</span>' : '') + '</span>' +
+        '<small>Ma paroisse</small><b>' + esc(par || 'Choisir ma paroisse') + '</b><em>' + (I2.length ? I2.length + ' info' + (I2.length > 1 ? 's' : '') + ' de la semaine' : (par ? 'Infos, itinéraire' : 'Pour recevoir ses infos')) + '</em></a>' +
+      '<a class="card duoc act" href="#actualites">' + (cov ? '<span class="dimg" style="background-image:' + esc(cssUrl(cov)) + '"></span>' : '') + '<span class="dtop"><span class="dico">📰</span>' + (unread ? '<span class="dbadge">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</span>' +
+        '<small>Actualités</small><b>' + esc(a0 ? a0.titre : 'Vie de l’Église') + '</b><em>' + (a0 ? esc(a0.date ? fmtIsoY(a0.date) : (a0.cat || '')) : 'Articles et documents') + '</em></a></div>';
   }
   function viewMaParoisse() {
     setTab('menu');
@@ -2641,7 +2660,7 @@
     function end() { refreshing = false; if (btn) btn.classList.remove('spin'); }
     if (navigator.onLine === false) { toast('Pas de connexion Internet'); end(); return; }
     fetch(REMOTE_BASE + 'contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (j) { REMOTE = j; save('remote', j); save('remoteAt', Date.now()); fetchServerContent(); }
+      if (j) { REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent(); }
       fetchParInfos();
       var U = updateInfo();
       end(); updateBell();
@@ -2670,9 +2689,9 @@
   function statutsHtml() {
     var L = allStatuts(); if (!L.length) return '';
     L.sort(function (a, b) { return (seenSt.indexOf(a.id) >= 0) - (seenSt.indexOf(b.id) >= 0); });
-    return '<h2 class="section">Actualités</h2><div class="strow" id="strow">' + L.map(function (s, i) {
+    return '<h2 class="section">Statuts</h2><div class="strow" id="strow">' + L.map(function (s, i) {
       return '<button class="stbub' + (seenSt.indexOf(s.id) >= 0 ? ' seen' : '') + '" data-st="' + i + '">' + stThumb(s) + '<small>' + esc((s.titre || 'Statut').slice(0, 14)) + '</small></button>';
-    }).join('') + '<a class="stbub all" href="#actualites"><span class="stimg txt">+</span><small>Tout voir</small></a></div>';
+    }).join('') + '<a class="stbub all" href="#flash"><span class="stimg txt">+</span><small>Tout voir</small></a></div>';
   }
   function bindStatuts() {
     var L = allStatuts();
@@ -2738,6 +2757,13 @@
   }
 
   // contenu publié depuis l'espace administrateur (script Google), ajouté à contenu.json
+  function applySrv(j) {
+    REMOTE = REMOTE || {};
+    if (j.articles) REMOTE._srvArticles = j.articles;
+    if (j.produits) REMOTE._srvProduits = j.produits;
+    if (j.flash) REMOTE._srvFlash = j.flash;
+  }
+  applySrv(load('srv', {}));
   function fetchServerContent() {
     if (!SYNC_URL || navigator.onLine === false) return;
     fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=contenu', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
@@ -2745,10 +2771,139 @@
       REMOTE = REMOTE || {};
       var base = load('remote', {}) || {};
       REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || [];
+      applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
+      var hh = (location.hash || '').replace(/^#\/?/, '');
+      if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || /^(article|produit)-/.test(hh)) route();
+      else if (!hh || hh === 'accueil') { var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
+      updateBell();
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
       var r = $('#strow'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
     }).catch(function () {});
+  }
+
+
+  // ---------- v0.0.26 : Actualités (articles façon page web), fiches boutique ----------
+  var seenArt = load('seenArt', []);
+  var ART_CATS = ['Communiqué', 'National', 'Diocèse', 'Paroisse', 'Fête', 'Jeunesse', 'Événement', 'Autre'];
+  var artCat = 'tout';
+  function cssUrl(u) { return "url('" + remoteUrl(u).replace(/'/g, '%27').replace(/"/g, '%22').replace(/\)/g, '%29') + "')"; }
+  function fmtIsoY(s) { var d = isoDate(s); return d ? d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear() : s; }
+  function allArticles() {
+    var a = ((REMOTE && REMOTE._srvArticles) || []).concat((REMOTE && REMOTE.articles) || []), seen = {};
+    return a.filter(function (x) { if (!x || !x.id || !x.titre || x.masque || seen[x.id]) return false; seen[x.id] = 1; return true; })
+      .sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
+  }
+  function artById(id) { return allArticles().filter(function (x) { return String(x.id) === id; })[0]; }
+  function artCover(a) { return a.cover || (a.photos && a.photos[0]) || ''; }
+  function artExcerpt(a, n) {
+    var t = String(a.texte || '').replace(/\[photo\s*\d+\]/gi, ' ').replace(/^#+\s*/gm, '').replace(/^[-•]\s*/gm, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
+    return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
+  }
+  function docExt(d) { var m = String(d.nom || d.url || '').toLowerCase().match(/\.([a-z0-9]{2,4})(?:$|\?)/); var e = m ? m[1] : 'fichier'; return /^(jpe?g|png|webp|gif)$/.test(e) ? 'img' : e; }
+  function fmtSize(n) { n = +n || 0; return !n ? '' : n < 1048576 ? Math.max(1, Math.round(n / 1024)) + ' Ko' : (n / 1048576).toFixed(1).replace('.', ',') + ' Mo'; }
+  function artMeta(a, isNew) {
+    return '<span class="ameta">' + (a.cat ? '<span class="chip">' + esc(a.cat) + '</span>' : '') + (isNew ? '<span class="chip hot">Nouveau</span>' : '') +
+      '<i>' + esc(a.date ? fmtIsoY(a.date) : '') + '</i>' + ((a.docs || []).length ? '<i class="dochint">📎 ' + a.docs.length + ' document' + (a.docs.length > 1 ? 's' : '') + '</i>' : '') + '</span>';
+  }
+  function artThumb(a) { var c = artCover(a); return c ? '<span class="aimg" style="background-image:' + esc(cssUrl(c)) + '"></span>' : '<span class="aimg none">📰</span>'; }
+  function artRow(a) {
+    return '<a class="card artrow" href="#article-' + esc(a.id) + '">' + artThumb(a) + '<span class="abody">' + artMeta(a, seenArt.indexOf(a.id) < 0) + '<b>' + esc(a.titre) + '</b><small>' + esc(artExcerpt(a, 90)) + '</small></span></a>';
+  }
+  function viewArticles() {
+    setTab('home');
+    setTop('Actualités', 'Vie de l’Église, communiqués, documents', { back: true });
+    var all = allArticles();
+    var cats = ART_CATS.filter(function (c) { return all.some(function (a) { return a.cat === c; }); });
+    if (artCat !== 'tout' && cats.indexOf(artCat) < 0) artCat = 'tout';
+    var list = all.filter(function (a) { return artCat === 'tout' || a.cat === artCat; });
+    var html = cats.length > 1 ? '<div class="shopcats">' + ['tout'].concat(cats).map(function (c) { return '<button data-c="' + esc(c) + '" class="' + (artCat === c ? 'on' : '') + '">' + (c === 'tout' ? 'Tout' : esc(c)) + '</button>'; }).join('') + '</div>' : '';
+    if (!list.length) html += '<div class="empty"><div class="ico">📰</div><b>Les actualités arrivent bientôt</b>Communiqués, nouvelles des diocèses et des paroisses, documents à télécharger : tout sera publié ici, et la cloche 🔔 te préviendra.</div>';
+    list.forEach(function (a, i) {
+      if (i) { html += artRow(a); return; }
+      html += '<a class="card artfeat" href="#article-' + esc(a.id) + '">' + artThumb(a) + '<span class="abody">' + artMeta(a, seenArt.indexOf(a.id) < 0) +
+        '<b>' + esc(a.titre) + '</b><small>' + esc(artExcerpt(a, 150)) + '</small><span class="aread">Lire l’article ›</span></span></a>';
+    });
+    html += '<a class="progline" href="#flash"><svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg><span>Flash info : annonces courtes, cultes et fêtes à venir</span>' + I.chev + '</a>';
+    view.innerHTML = html;
+    $$('.shopcats button', view).forEach(function (b) { b.addEventListener('click', function () { artCat = b.getAttribute('data-c'); viewArticles(); }); });
+  }
+  function artBody(a) {
+    var photos = a.photos || [], used = {}, out = '', para = [], list = [];
+    function inl(x) { return esc(x).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>'); }
+    function fp() { if (para.length) { out += '<p>' + para.map(inl).join('<br>') + '</p>'; para = []; } }
+    function fl() { if (list.length) { out += '<ul>' + list.map(function (x) { return '<li>' + inl(x) + '</li>'; }).join('') + '</ul>'; list = []; } }
+    String(a.texte || '').replace(/\r/g, '').split('\n').forEach(function (l) {
+      var t = l.trim(), m;
+      if (!t) { fp(); fl(); return; }
+      if ((m = t.match(/^\[photo\s*(\d+)\]$/i))) { fp(); fl(); var k = +m[1] - 1, p = photos[k]; if (p) { used[k] = 1; out += '<figure><img src="' + esc(remoteUrl(p)) + '" alt="" loading="lazy"></figure>'; } return; }
+      if (/^#+\s+/.test(t)) { fp(); fl(); out += '<h3>' + inl(t.replace(/^#+\s+/, '')) + '</h3>'; return; }
+      if (/^[-•]\s+/.test(t)) { fp(); list.push(t.replace(/^[-•]\s+/, '')); return; }
+      fl(); para.push(t);
+    });
+    fp(); fl();
+    var rest = photos.filter(function (p, i) { return !used[i] && p !== a.cover; });
+    if (rest.length) out += '<div class="artgal' + (rest.length === 1 ? ' one' : '') + '">' + rest.map(function (p) { return '<img src="' + esc(remoteUrl(p)) + '" alt="" loading="lazy">'; }).join('') + '</div>';
+    return out;
+  }
+  function viewArticle(id) {
+    setTab('home');
+    var a = artById(id);
+    if (!a) {
+      setTop('Actualités', '', { back: true });
+      view.innerHTML = '<div class="empty"><div class="ico">📰</div><b>Article introuvable</b>Il a peut-être été retiré. Vérifie ta connexion Internet pour voir les dernières actualités.</div><div class="two-btn"><a class="btn primary" href="#actualites">Toutes les actualités</a></div>';
+      return;
+    }
+    if (seenArt.indexOf(a.id) < 0) { seenArt.push(a.id); if (seenArt.length > 300) seenArt = seenArt.slice(-300); save('seenArt', seenArt); }
+    setTop(a.cat || 'Actualité', a.date ? fmtIsoY(a.date) : 'Mon ECC', { back: true });
+    var c = a.cover || '', docs = a.docs || [];
+    var link = 'https://monecc.github.io/#article-' + encodeURIComponent(a.id);
+    var share = a.titre + '\n\n' + artExcerpt(a, 160) + '\n\nÀ lire dans Mon ECC : ' + link;
+    var html = (c ? '<div class="arthero"><img src="' + esc(remoteUrl(c)) + '" alt=""></div>' : '') +
+      '<article class="artpage">' + artMeta(a, false) + '<h1>' + esc(a.titre) + '</h1>' + artBody(a) + '</article>';
+    if (docs.length) html += '<h2 class="section">Documents à télécharger</h2>' + docs.map(function (d) {
+      var e = docExt(d);
+      return '<a class="card docrow" href="' + esc(remoteUrl(d.url)) + '" target="_blank" rel="noopener" download><span class="dext ' + esc(e) + '">' + esc(e === 'img' ? 'IMG' : e.toUpperCase()) + '</span><span class="dtx"><b>' + esc(d.nom || 'Document') + '</b><small>' + (d.taille ? fmtSize(d.taille) + ' · ' : '') + 'Toucher pour télécharger</small></span><span class="dl">⬇</span></a>';
+    }).join('');
+    html += '<div class="two-btn artshare"><a class="btn primary wa" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' + (navigator.share ? '<button class="btn ghost" id="artShare">Partager…</button>' : '') + '</div>';
+    var more = allArticles().filter(function (x) { return x.id !== a.id; }).slice(0, 3);
+    if (more.length) html += '<h2 class="section">À lire aussi</h2>' + more.map(artRow).join('');
+    view.innerHTML = html;
+    var sb = $('#artShare'); if (sb) sb.addEventListener('click', function () { navigator.share({ title: a.titre, text: artExcerpt(a, 160), url: link }).catch(function () {}); });
+  }
+  function catOf(k) { return SHOP_CATS.filter(function (c) { return c[0] === k; })[0] || ['autres', 'Article', '🛍']; }
+  function allProduits() {
+    var S = (REMOTE && REMOTE.boutique) || {}, seen = {};
+    return ((REMOTE && REMOTE._srvProduits) || []).concat(S.produits || []).map(function (p, i) { return p && !p.id ? Object.assign({ id: 'p' + i }, p) : p; })
+      .filter(function (p) { if (!p || !p.nom || p.masque || seen[p.id]) return false; seen[p.id] = 1; return true; });
+  }
+  function prodPhotos(p) { return (p.photos && p.photos.length) ? p.photos : (p.photo ? [p.photo] : []); }
+  function telShow(t) { t = String(t || '').trim(); var d = t.replace(/\D/g, ''); return !d ? '' : (t.charAt(0) === '+' ? t : '+' + d); }
+  function viewProduit(id) {
+    setTab('menu');
+    var p = allProduits().filter(function (x) { return String(x.id) === id; })[0];
+    if (!p) { setTop('Boutique', '', { back: true }); view.innerHTML = '<div class="empty"><div class="ico">🛍</div><b>Article introuvable</b>Il a peut-être été vendu ou retiré.</div><div class="two-btn"><a class="btn primary" href="#boutique">Voir la boutique</a></div>'; return; }
+    var cat = catOf(p.cat), ph = prodPhotos(p), tel = String(p.whatsapp || '').replace(/\D/g, '');
+    setTop('Boutique', cat[2] + ' ' + cat[1], { back: true });
+    var wa = tel ? 'https://wa.me/' + tel + '?text=' + encodeURIComponent('Bonjour, je vous contacte depuis Mon ECC pour l’article « ' + p.nom + ' »' + (p.prix ? ' (' + p.prix + ')' : '') + '.') : '';
+    var html = ph.length ? '<div class="pgal" id="pgal">' + ph.map(function (u) { return '<img src="' + esc(remoteUrl(u)) + '" alt="">'; }).join('') + '</div>' + (ph.length > 1 ? '<div class="pdots" id="pdots">' + ph.map(function (u, i) { return '<i' + (i ? '' : ' class="on"') + '></i>'; }).join('') + '</div>' : '')
+      : '<div class="pgal"><div class="noimg big">' + cat[2] + '</div></div>';
+    html += '<div class="card page prodpage"><span class="chip">' + esc(cat[1]) + '</span><h1>' + esc(p.nom) + '</h1>' + (p.prix ? '<div class="price big">' + esc(p.prix) + '</div>' : '') +
+      (p.desc ? '<p>' + esc(p.desc).replace(/\n/g, '<br>') + '</p>' : '') + '</div>';
+    html += '<h2 class="section">Le vendeur</h2><div class="card seller"><span class="sav">' + esc((p.vendeur || '?').trim().charAt(0).toUpperCase()) + '</span><div><b>' + esc(p.vendeur || 'Vendeur') + '</b>' +
+      '<small>' + esc([p.paroisse, p.ville].filter(Boolean).join(' · ')) + '</small>' + (wa ? '<a class="tel" href="' + wa + '" target="_blank" rel="noopener">📞 ' + esc(telShow(p.whatsapp)) + '</a>' : '') + '</div></div>';
+    if (wa) html += '<a class="btn primary wa big" href="' + wa + '" target="_blank" rel="noopener">Contacter le vendeur sur WhatsApp</a>';
+    html += '<p class="muted" style="font-size:12px;margin-top:12px">Article vérifié par Mon ECC. La commande, le paiement et la livraison se font directement avec le vendeur.</p>';
+    view.innerHTML = html;
+    var g = $('#pgal'), dots = $('#pdots');
+    if (g && dots) g.addEventListener('scroll', function () { var k = Math.round(g.scrollLeft / g.clientWidth); $$('i', dots).forEach(function (d, i) { d.classList.toggle('on', i === k); }); }, { passive: true });
+  }
+  function bindHrefCards() {
+    $$('[data-href]', view).forEach(function (c) { c.addEventListener('click', function (e) { if (e.target.closest('a')) return; var h = c.getAttribute('data-href'); if (/^https?:/.test(h)) window.open(h, '_blank'); else location.hash = h; }); });
+  }
+  function discRowHtml() {
+    var L = [['#quiz', '❓', 'Quiz', '#16A34A']].concat(MINI);
+    return '<div class="discrow">' + L.map(function (m) { return '<a class="dchip" href="' + m[0] + '"><span style="background:' + m[3] + '1F;color:' + m[3] + '">' + m[1] + '</span>' + m[2] + '</a>'; }).join('') + '</div>';
   }
 
   // ================= ROUTEUR =================
@@ -2793,7 +2948,10 @@
     else if (hsh === 'ppf') viewPPF(false);
     else if (hsh === 'grades') viewGrades();
     else if (hsh === 'galerie') viewGalerie();
-    else if (hsh === 'actualites') viewActus();
+    else if (hsh === 'actualites') viewArticles();
+    else if (hsh === 'flash') viewFlash();
+    else if ((m = hsh.match(/^article-(.+)$/))) viewArticle(decodeURIComponent(m[1]));
+    else if ((m = hsh.match(/^produit-(.+)$/))) viewProduit(decodeURIComponent(m[1]));
     else if (hsh === 'quiz') viewQuiz();
     else if (hsh === 'themes') viewThemes();
     else if (hsh === 'favoris') viewFavs();
