@@ -1584,3 +1584,10 @@ html:not(.dark) body.is-home .shopmini { background: rgba(255,255,255,.95) !impo
 .dtile .dti { flex: none; width: 28px; height: 28px; border-radius: 10px; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 10px rgba(40,20,120,.15); }
 .dtile .dti svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .dtile b { font-size: 12px; letter-spacing: -.1px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* ===== v0.0.35 : portrait en filigrane, sans coût pour la batterie =====
+   image déjà éclaircie (pas de filtre, pas de fondu calculé), qui défile avec la page (pas de position fixe), accueil seulement */
+#bgface { display: none !important; }
+body.is-home #bgface { display: block !important; position: absolute !important; z-index: 0; left: 50% !important; top: 150px !important; width: min(80vw, 400px) !important; aspect-ratio: 570 / 620;
+  transform: translateX(-50%) !important; background: url(img/ppf-filigrane.webp) center top / contain no-repeat !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important; animation: none !important; transition: none !important; will-change: auto !important; }
+html.dark body.is-home #bgface { opacity: .7 !important; }
