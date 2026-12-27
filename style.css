@@ -1568,3 +1568,12 @@ html.dark .shopmini small { color: #C4B5FD; }
 .shopcta b { display: block; font-size: 15px; } .shopcta small { font-size: 12px; color: var(--muted); }
 .shopcta > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; margin-left: auto; }
 html:not(.dark) body.is-home .shopmini { background: rgba(255,255,255,.95) !important; }
+
+/* ===== v0.0.33 : boutique en bandeau défilant (comme les annonces) ===== */
+.annonces.shopban { margin: 0 0 18px; min-height: 112px; }
+.annonce.shopslide { background: linear-gradient(120deg, #DB2777 0%, #9D2BD8 55%, #5B34E0 100%) !important; padding: 14px 128px 20px 16px; min-height: 112px; }
+.annonce.shopslide .simg { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); width: 100px; height: 100px; border-radius: 16px; object-fit: cover; background: #fff; box-shadow: 0 8px 20px rgba(30,10,80,.35); display: grid; place-items: center; font-size: 38px; }
+.annonce.shopslide b { font-size: 16px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.annonce.shopslide .sprice { font-weight: 800; color: #FDE68A; }
+.annonce.shopslide .sgo { font-size: 11.5px; font-weight: 800; margin-top: 4px; opacity: .92; }
+.shopban .adots { left: 16px; right: auto; }

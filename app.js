@@ -210,7 +210,7 @@
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
       '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
-    startBanner();
+    startBanner(); startShopBanner();
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
     bindHomeTop();
   }
@@ -2852,7 +2852,7 @@
       applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
       var hh = (location.hash || '').replace(/^#\/?/, '');
       if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || /^(article|produit)-/.test(hh)) route();
-      else if (!hh || hh === 'accueil') { var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
+      else if (!hh || hh === 'accueil') { var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
       updateBell();
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
@@ -2983,10 +2983,29 @@
     var L = allProduits().slice(0, 8);
     var BAG = '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
     if (!L.length) return '<a class="card shopcta" href="#boutique"><span class="sbi">' + BAG + '</span><span><b>Boutique des fidèles</b><small>Articles d’église vendus par des fidèles, contact par WhatsApp</small></span>' + I.chev + '</a>';
-    return '<a class="section seclink" href="#boutique">Boutique <span>Tout voir ›</span></a><div class="shoprow">' + L.map(function (p) {
-      var ph = prodPhotos(p)[0];
-      return '<a class="shopmini" href="#produit-' + esc(p.id) + '">' + (ph ? '<img src="' + esc(remoteUrl(ph)) + '" alt="" loading="lazy">' : '<span class="noimg">' + catOf(p.cat)[2] + '</span>') + '<b>' + esc(p.nom) + '</b><small>' + esc(p.prix || '') + '</small></a>';
-    }).join('') + '<a class="shopmini more" href="#boutique"><span class="noimg">' + BAG + '</span><b>Toute la boutique</b><small>Vendre un article</small></a></div>';
+    // bandeau qui défile, comme la bande d'annonces ; un appui ouvre toute la boutique
+    return '<div class="annonces shopban" id="shopBan">' + L.map(function (p, i) {
+      var ph = prodPhotos(p)[0], cat = catOf(p.cat);
+      return '<a class="annonce shopslide' + (i === 0 ? ' on' : '') + '" href="#boutique">' +
+        (ph ? '<img class="simg" src="' + esc(remoteUrl(ph)) + '" alt="" loading="lazy">' : '<span class="simg noimg">' + cat[2] + '</span>') +
+        '<span class="ak">🛍 Boutique · ' + esc(cat[1]) + '</span><b>' + esc(p.nom) + '</b><small><span class="sprice">' + esc(p.prix || '') + '</span>' + (p.ville ? ' · ' + esc(p.ville) : '') + '</small><span class="sgo">Voir toute la boutique ›</span></a>';
+    }).join('') + (L.length > 1 ? '<div class="adots">' + L.map(function (p, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  var shopTimer = null;
+  function startShopBanner() {
+    clearInterval(shopTimer); clearTimeout(shopTimer);
+    var box = $('#shopBan'); if (!box) return;
+    var items = $$('.annonce', box), dots = $$('.adots i', box), k = 0;
+    if (items.length < 2) return;
+    shopTimer = setTimeout(function () {
+      shopTimer = setInterval(function () {
+        if (!document.body.contains(box)) { clearInterval(shopTimer); return; }
+        if (document.hidden) return;
+        items[k].classList.remove('on'); dots[k].classList.remove('on');
+        k = (k + 1) % items.length;
+        items[k].classList.add('on'); dots[k].classList.add('on');
+      }, 4500);
+    }, 2200);
   }
   function bindHrefCards() {
     $$('[data-href]', view).forEach(function (c) { c.addEventListener('click', function (e) { if (e.target.closest('a')) return; var h = c.getAttribute('data-href'); if (/^https?:/.test(h)) window.open(h, '_blank'); else location.hash = h; }); });
