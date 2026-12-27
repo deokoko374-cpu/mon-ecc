@@ -1591,3 +1591,101 @@ html:not(.dark) body.is-home .shopmini { background: rgba(255,255,255,.95) !impo
 body.is-home #bgface { display: block !important; position: absolute !important; z-index: 0; left: 50% !important; top: 150px !important; width: min(80vw, 400px) !important; aspect-ratio: 570 / 620;
   transform: translateX(-50%) !important; background: url(img/ppf-filigrane.webp) center top / contain no-repeat !important; opacity: 1 !important; filter: none !important; mix-blend-mode: normal !important; animation: none !important; transition: none !important; will-change: auto !important; }
 html.dark body.is-home #bgface { opacity: .7 !important; }
+
+/* ============ v0.0.39 : bande d'actualités animée ============ */
+.annonces.slider { overflow: hidden; border-radius: 18px; }
+.annonces.slider .annonce { transition: transform .75s cubic-bezier(.22,.8,.24,1), opacity .5s ease; opacity: 1; transform: translateX(104%); }
+.annonces.slider .annonce.on { transform: none; }
+.annonces.slider .annonce.out { transform: translateX(-104%); }
+.annonces.slider .annonce.back:not(.on):not(.out) { transform: translateX(-104%); }
+.annonces.slider .annonce.out.back { transform: translateX(104%); }
+.annonces.slider .annonce:not(.on):not(.out) { transition: none; }
+/* barre de progression façon « stories » */
+.adots.nprog { position: absolute; left: 16px; right: 16px; bottom: 7px; display: flex; gap: 5px; z-index: 3; pointer-events: none; }
+.adots.nprog i { flex: 1; height: 3px; border-radius: 3px; background: rgba(255,255,255,.3); overflow: hidden; width: auto !important; margin: 0 !important; opacity: 1 !important; }
+.adots.nprog i b { display: block; height: 100%; width: 0; background: #FDE68A; border-radius: 3px; }
+.adots.nprog i.done b { width: 100%; }
+.adots.nprog i.on b { animation: nprog 6s linear forwards; }
+@keyframes nprog { from { width: 0 } to { width: 100% } }
+
+/* diapositive d'actualité dessinée */
+.annonce.newsslide { min-height: 132px; padding: 14px 150px 22px 16px; justify-content: center; }
+.annonce.newsslide::before { opacity: .55; }
+.annonce.newsslide.ns-stores { background: radial-gradient(120px 120px at 82% 30%, rgba(253,230,138,.38), transparent 70%), linear-gradient(118deg, #3B1FB8 0%, #6A2FD8 52%, #B02CC9 100%) !important; }
+.annonce.newsslide.ns-site { background: radial-gradient(130px 120px at 80% 70%, rgba(196,181,253,.45), transparent 70%), linear-gradient(118deg, #22197A 0%, #3B35D6 55%, #6A2FD8 100%) !important; }
+.annonce.newsslide.ns-tiktok { background: radial-gradient(110px 110px at 78% 35%, rgba(236,72,153,.4), transparent 70%), radial-gradient(90px 90px at 92% 85%, rgba(34,211,238,.32), transparent 70%), linear-gradient(118deg, #160F35 0%, #2A1460 60%, #4B1C7A 100%) !important; }
+.newsslide .ntxt { position: relative; z-index: 2; display: flex; flex-direction: column; min-width: 0; }
+.newsslide .ak { color: #FDE68A; }
+.newsslide b { font-size: 16.5px; line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.newsslide small { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 12.5px; opacity: .9; }
+.newsslide .ngo { align-self: flex-start; margin-top: 6px; font-size: 11.5px; font-weight: 800; color: #2A1570; background: #FDE68A; padding: 3px 10px; border-radius: 99px; }
+/* le texte entre en glissant, un élément après l'autre */
+.newsslide.on .ntxt > * { animation: nUp .6s cubic-bezier(.2,.8,.2,1) both; }
+.newsslide.on .ntxt > :nth-child(2) { animation-delay: .12s; }
+.newsslide.on .ntxt > :nth-child(3) { animation-delay: .22s; }
+.newsslide.on .ntxt > :nth-child(4) { animation-delay: .34s; }
+@keyframes nUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+
+/* visuels */
+.nvis { position: absolute; right: 8px; top: 0; bottom: 0; width: 142px; z-index: 1; pointer-events: none; }
+.nphone { position: absolute; right: 14px; top: 50%; width: 58px; height: 108px; margin-top: -58px; border-radius: 13px; background: #111027; padding: 4px; box-shadow: 0 10px 24px rgba(10,5,40,.45), inset 0 0 0 1.5px rgba(255,255,255,.18); }
+.nphone .nscr { display: flex; flex-direction: column; align-items: center; gap: 5px; height: 100%; border-radius: 10px; background: linear-gradient(180deg, #F4F1FF, #E4DCFF); padding-top: 12px; overflow: hidden; }
+.nphone .nscr img { width: 26px; height: 26px; border-radius: 8px; box-shadow: 0 2px 6px rgba(75,47,214,.35); }
+.nphone .nscr i { display: block; width: 34px; height: 4px; border-radius: 3px; background: #C4B5FD; }
+.nphone .nscr i.s { width: 22px; background: #FACC15; }
+.nbadge { position: absolute; left: -6px; display: flex; align-items: center; gap: 5px; padding: 4px 9px 4px 6px; border-radius: 9px; background: #0B0A1A; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.22); white-space: nowrap; }
+.nbadge svg { width: 15px; height: 15px; fill: none; stroke: #fff; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.nbadge.b2 svg { fill: #FDE68A; stroke: #FDE68A; }
+.nbadge span { display: flex; flex-direction: column; line-height: 1.05; }
+.nbadge small { font-size: 7.5px !important; opacity: .8 !important; font-weight: 600; display: block !important; }
+.nbadge b { font-size: 11px !important; margin: 0 !important; display: block !important; }
+.nbadge.b1 { top: 30px; } .nbadge.b2 { top: 68px; }
+.nspark { position: absolute; right: 2px; top: 10px; color: #FDE68A; font-size: 14px; }
+.nbrowser { position: absolute; left: 0; top: 50%; margin-top: -40px; width: 112px; height: 76px; border-radius: 9px; background: #fff; overflow: hidden; box-shadow: 0 10px 22px rgba(10,5,40,.4); }
+.nbar { display: flex; align-items: center; gap: 3px; height: 15px; padding: 0 5px; background: #EDE9FE; }
+.nbar i { width: 4px; height: 4px; border-radius: 50%; background: #C4B5FD; }
+.nbar em { flex: 1; margin-left: 3px; font-style: normal; font-size: 6.5px; font-weight: 800; color: #4B2FD6; background: #fff; border-radius: 4px; padding: 1px 4px; overflow: hidden; white-space: nowrap; }
+.nbody { display: flex; gap: 7px; padding: 10px 9px; }
+.nbody img { width: 26px; height: 26px; border-radius: 7px; }
+.nbody span { display: flex; flex-direction: column; gap: 5px; flex: 1; padding-top: 2px; }
+.nbody i { display: block; height: 4px; border-radius: 3px; background: #C4B5FD; }
+.nbody i.s { width: 60%; background: #FACC15; }
+.nphone.sm { width: 40px; height: 74px; margin-top: -26px; right: 0; border-radius: 10px; padding: 3px; }
+.nphone.sm .nscr { padding-top: 8px; gap: 4px; border-radius: 8px; }
+.nphone.sm .nscr img { width: 18px; height: 18px; border-radius: 5px; }
+.nphone.sm .nscr i { width: 24px; height: 3px; }
+.nphone.sm .nscr i.s { width: 15px; }
+.nphone.dark .nscr { background: linear-gradient(180deg, #1C1240, #0B0A1A); justify-content: center; gap: 6px; padding-top: 0; }
+.nnote { font-size: 30px; line-height: 1; color: #fff; text-shadow: -2px -1px 0 #22D3EE, 2px 1px 0 #EC4899; }
+.nphone.dark em { font-style: normal; font-size: 7px; font-weight: 800; color: #FDE68A; }
+.nfx { position: absolute; color: #F472B6; font-size: 14px; }
+.nfx.h1 { left: 22px; top: 70px; } .nfx.h2 { left: 38px; top: 40px; font-size: 10px; color: #FDE68A; } .nfx.n1 { right: 0; top: 14px; color: #67E8F9; font-size: 16px; }
+
+/* animations des visuels (uniquement la diapositive affichée, quelques secondes seulement) */
+.newsslide.on .nphone { animation: nPhone .8s cubic-bezier(.2,.9,.25,1.2) .1s both, nFloat 3s ease-in-out 1s 2; }
+.newsslide.on .nbadge.b1 { animation: nSlide .6s cubic-bezier(.2,.8,.2,1) .45s both; }
+.newsslide.on .nbadge.b2 { animation: nSlide .6s cubic-bezier(.2,.8,.2,1) .65s both; }
+.newsslide.on .nspark { animation: nTwinkle 1.4s ease-in-out .9s 3 both; }
+.newsslide.on .nbrowser { animation: nPhone .8s cubic-bezier(.2,.9,.25,1.2) .1s both; }
+.newsslide.on .nphone.sm { animation: nPhone .8s cubic-bezier(.2,.9,.25,1.2) .4s both, nFloat 3s ease-in-out 1.2s 2; }
+.newsslide.on .nbar em { animation: nType 1.2s steps(16) .7s both; }
+.newsslide.on .nfx { animation: nRise 2.2s ease-out both; }
+.newsslide.on .nfx.h1 { animation-delay: .6s; } .newsslide.on .nfx.h2 { animation-delay: 1.1s; } .newsslide.on .nfx.n1 { animation-delay: .9s; }
+.newsslide.on .nnote { animation: nBeat .5s ease-in-out .7s 4; }
+@keyframes nPhone { from { opacity: 0; transform: translateY(28px) rotate(8deg) scale(.85); } to { opacity: 1; transform: none; } }
+@keyframes nFloat { 0%,100% { transform: none; } 50% { transform: translateY(-5px); } }
+@keyframes nSlide { from { opacity: 0; transform: translateX(46px); } to { opacity: 1; transform: none; } }
+@keyframes nTwinkle { 0%,100% { opacity: .2; transform: scale(.7) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(30deg); } }
+@keyframes nType { from { max-width: 0; } to { max-width: 100px; } }
+@keyframes nRise { 0% { opacity: 0; transform: translateY(14px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-34px) scale(1.15); } }
+@keyframes nBeat { 0%,100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) {
+  .annonces.slider .annonce { transition: opacity .3s; }
+  .newsslide.on *, .adots.nprog i.on b { animation: none !important; }
+  .adots.nprog i.on b { width: 100%; }
+}
+/* couverture des articles (page Actualités) */
+.arthero img { width: 100%; display: block; }
+.annonce.newsslide { padding-right: 160px; }
+.nbadge { left: 4px; }
+.newsslide b { font-size: 15.5px; }

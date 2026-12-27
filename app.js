@@ -1354,16 +1354,32 @@
   }
   function bannerHtml() {
     var lim = new Date(); lim.setDate(lim.getDate() - 30); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
-    var arts = (typeof allArticles === 'function' ? allArticles() : []).filter(function (a) { return !a.date || a.date >= limIso; }).slice(0, 3)
-      .map(function (a) { return { art: 1, t: a.titre, d: artExcerpt(a, 90), go: '#article-' + a.id, cov: artCover(a), cat: a.cat }; });
+    var today = isoToday();
+    var arts = (typeof allArticles === 'function' ? allArticles() : []).filter(function (a) { return a.une ? a.une >= today : (!a.date || a.date >= limIso); }).slice(0, 5)
+      .map(function (a) { return { art: 1, vis: a.vis, t: a.titre, d: a.resume || artExcerpt(a, 90), go: '#article-' + a.id, cov: a.vis ? '' : artCover(a), cat: a.cat }; });
     // v0.0.37 : la bande du haut sert uniquement aux actualités ; les annonces sont dans Notifications
     var list = arts.length ? arts : [{ art: 1, t: 'Les actualités de l’Église', d: 'Communiqués, nouvelles des diocèses et des paroisses, documents à télécharger : tout sera publié ici.', go: '#actualites', cov: '', cat: '' }];
     if (!list.length) list = [{ t: 'Programme de l’année ECC', d: 'Lectures bibliques et cantiques de chaque culte.', go: '#programme-ecc' }];
     return '<div class="annonces" id="annonces">' + list.map(function (a, i) {
       if (a.img) return '<a class="annonce poster' + (i === 0 ? ' on' : '') + '" href="' + esc(a.go || '#notifications') + '"' + (/^https?:/.test(a.go || '') ? ' target="_blank" rel="noopener"' : '') + '><img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="var p=this.parentNode;p.classList.remove(\'poster\');this.outerHTML=\'<span class=ak>Annonce</span><b>' + esc(a.t).replace(/'/g, '&#39;') + '</b>\'"></a>';
+      if (a.vis) return newsSlideHtml(a, i);
       if (a.art) return '<a class="annonce artslide' + (a.cov ? ' hasimg' : '') + (i === 0 ? ' on' : '') + '" href="' + esc(a.go) + '"' + (a.cov ? ' style="background-image:linear-gradient(100deg,rgba(28,14,78,.92) 0%,rgba(28,14,78,.62) 55%,rgba(28,14,78,.2) 100%),' + esc(cssUrl(a.cov)) + '"' : '') + '><span class="ak">📰 Actualité' + (a.cat ? ' · ' + esc(a.cat) : '') + '</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
       return '<a class="annonce' + (i === 0 ? ' on' : '') + '" href="' + a.go + '"><span class="ak">Annonce</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
-    }).join('') + (list.length > 1 ? '<div class="adots">' + list.map(function (a, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
+    }).join('') + (list.length > 1 ? '<div class="adots nprog">' + list.map(function (a, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"><b></b></i>'; }).join('') + '</div>' : '') + '</div>';
+  }
+  // v0.0.39 : visuels animés des actualités Mon ECC (dessinés en CSS, aucune image à charger)
+  function newsVisHtml(v) {
+    var phone = function (inner, cls) { return '<span class="nphone' + (cls ? ' ' + cls : '') + '"><span class="nscr">' + inner + '</span></span>'; };
+    var app = '<img src="logo.png" alt=""><i></i><i></i><i class="s"></i>';
+    if (v === 'stores') return '<span class="nvis v-stores">' + phone(app) +
+      '<span class="nbadge b1"><svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10.5 18.5h3"/></svg><span><small>Bientôt sur</small><b>App Store</b></span></span>' +
+      '<span class="nbadge b2"><svg viewBox="0 0 24 24"><path d="M6 3.5v17l14-8.5z"/></svg><span><small>Bientôt sur</small><b>Google Play</b></span></span><span class="nspark">✦</span></span>';
+    if (v === 'site') return '<span class="nvis v-site"><span class="nbrowser"><span class="nbar"><i></i><i></i><i></i><em>monecc.github.io</em></span><span class="nbody"><img src="logo.png" alt=""><span><i></i><i></i><i class="s"></i></span></span></span>' + phone(app, 'sm') + '</span>';
+    if (v === 'tiktok') return '<span class="nvis v-tiktok">' + phone('<span class="nnote">♪</span><em>@monecc.tg</em>', 'dark') + '<span class="nfx h1">❤</span><span class="nfx h2">❤</span><span class="nfx n1">♪</span></span>';
+    return '';
+  }
+  function newsSlideHtml(a, i) {
+    return '<a class="annonce newsslide ns-' + esc(a.vis) + (i === 0 ? ' on' : '') + '" href="' + esc(a.go) + '"><span class="ntxt"><span class="ak">📰 Actualité' + (a.cat ? ' · ' + esc(a.cat) : '') + '</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small><span class="ngo">Lire ›</span></span>' + newsVisHtml(a.vis) + '</a>';
   }
   var bannerTimer = null;
   function startBanner() {
@@ -1371,12 +1387,30 @@
     var box = $('#annonces'); if (!box) return;
     var items = $$('.annonce', box), dots = $$('.adots i', box), k = 0;
     if (items.length < 2) return;
-    bannerTimer = setInterval(function () {
+    box.classList.add('slider');
+    function go(n, back) {
+      if (n === k) return;
+      var old = items[k];
+      items.forEach(function (it) { it.classList.remove('out', 'back'); });
+      old.classList.remove('on'); old.classList.add('out'); if (back) { old.classList.add('back'); items[n].classList.add('back'); }
+      dots[k].classList.remove('on', 'done'); k = n;
+      dots.forEach(function (d, j) { d.classList.toggle('done', j < k); });
+      void items[k].offsetWidth; items[k].classList.add('on'); dots[k].classList.add('on');
+      setTimeout(function () { old.classList.remove('out', 'back'); items[k].classList.remove('back'); }, 800);
+    }
+    function tick() { bannerTimer = setInterval(function () {
       if (!document.body.contains(box)) { clearInterval(bannerTimer); return; }
-      items[k].classList.remove('on'); dots[k].classList.remove('on');
-      k = (k + 1) % items.length;
-      items[k].classList.add('on'); dots[k].classList.add('on');
-    }, 4500);
+      if (document.hidden) return;
+      go((k + 1) % items.length);
+    }, 6000); }
+    tick();
+    var x0 = null, y0 = 0, moved = false;
+    box.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; moved = false; }, { passive: true });
+    box.addEventListener('touchend', function (e) {
+      if (x0 == null) return; var dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0; x0 = null;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) { moved = true; clearInterval(bannerTimer); go(dx < 0 ? (k + 1) % items.length : (k - 1 + items.length) % items.length, dx > 0); tick(); }
+    }, { passive: true });
+    box.addEventListener('click', function (e) { if (moved) { e.preventDefault(); moved = false; } }, true);
   }
   var MINI = [
     ['#livrets', '📜', 'Livrets', '#7C3AED'],
@@ -2889,14 +2923,27 @@
   var artCat = 'tout';
   function cssUrl(u) { return "url('" + remoteUrl(u).replace(/'/g, '%27').replace(/"/g, '%22').replace(/\)/g, '%29') + "')"; }
   function fmtIsoY(s) { var d = isoDate(s); return d ? d.getDate() + ' ' + MOIS[d.getMonth()] + ' ' + d.getFullYear() : s; }
+  // v0.0.39 : actualités de Mon ECC intégrées à l'application (visibles même sans Internet)
+  var ACTUS_ECC = [
+    { id: 'ecc-stores', vis: 'stores', une: '2027-06-30', cat: 'Mon ECC', date: '2026-12-27', cover: 'img/actu-stores.webp',
+      titre: 'Mon ECC arrive sur l’App Store et Google Play', resume: 'Bientôt, installe Mon ECC en un geste sur iPhone et Android.',
+      texte: 'Bonne nouvelle : **Mon ECC sera bientôt disponible sur l’App Store et sur Google Play.**\n\nTu pourras installer l’application en un seul geste depuis la boutique de ton téléphone, et les mises à jour se feront toutes seules.\n\n## Sur quels téléphones ?\n- **iPhone et iPad** : sur l’App Store.\n- **Android** (Samsung, Tecno, Itel, Infinix…) : sur Google Play.\n\n## En attendant\n- **Android** : télécharge l’application sur https://monecc.github.io/telecharger.html\n- **iPhone** : ouvre https://monecc.github.io dans Safari, puis touche Partager et « Sur l’écran d’accueil ».\n\nLa cloche 🔔 te préviendra dès que Mon ECC sera en ligne sur les boutiques. Partage la nouvelle autour de toi !' },
+    { id: 'ecc-site', vis: 'site', une: '2027-06-30', cat: 'Mon ECC', date: '2026-12-26', cover: 'img/actu-site.webp',
+      titre: 'Mon ECC a son site web', resume: 'Cantiques, Bible et programme sur ordinateur, sans rien installer.',
+      texte: 'Mon ECC est aussi un **site web** : https://monecc.github.io\n\nSans rien installer, tu y retrouves les cantiques, la Bible, le programme des cultes, l’agenda et les actualités de l’Église, sur ordinateur, tablette ou téléphone.\n\n## Ce que tu peux faire sur le site\n- Chercher un cantique par son numéro ou ses paroles.\n- Lire les textes du jour et le programme de l’année.\n- Télécharger l’application Android.\n\nLe site et l’application sont mis à jour en même temps.' },
+    { id: 'ecc-tiktok', vis: 'tiktok', une: '2027-06-30', cat: 'Mon ECC', date: '2026-12-25', cover: 'img/actu-tiktok.webp',
+      titre: 'Suis Mon ECC sur TikTok', resume: 'Nouveautés et cantiques en vidéo sur @monecc.tg.',
+      texte: 'Mon ECC est sur **TikTok** : https://www.tiktok.com/@monecc.tg\n\nAbonne-toi pour voir les nouveautés de l’application, des cantiques en vidéo et la vie de l’Église.\n\nFacebook et YouTube arrivent bientôt.' }
+  ];
   function allArticles() {
-    var a = ((REMOTE && REMOTE._srvArticles) || []).concat((REMOTE && REMOTE.articles) || []), seen = {};
+    var a = ((REMOTE && REMOTE._srvArticles) || []).concat((REMOTE && REMOTE.articles) || []).concat(ACTUS_ECC), seen = {};
     return a.filter(function (x) { if (!x || !x.id || !x.titre || x.masque || seen[x.id]) return false; seen[x.id] = 1; return true; })
       .sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
   }
   function artById(id) { return allArticles().filter(function (x) { return String(x.id) === id; })[0]; }
   function artCover(a) { return a.cover || (a.photos && a.photos[0]) || ''; }
   function artExcerpt(a, n) {
+    if (a.resume && n <= 150) return a.resume;
     var t = String(a.texte || '').replace(/\[photo\s*\d+\]/gi, ' ').replace(/^#+\s*/gm, '').replace(/^[-•]\s*/gm, '').replace(/\*\*/g, '').replace(/\s+/g, ' ').trim();
     return t.length > n ? t.slice(0, n - 1).replace(/\s+\S*$/, '') + '…' : t;
   }
