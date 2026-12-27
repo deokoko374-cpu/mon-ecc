@@ -4,11 +4,11 @@
   "fuseau": "GMT+1",
   "annonces": [
     {
-      "id": "maj-0.0.39",
+      "id": "maj-0.0.40",
       "from": "2026-12-27",
       "to": "2027-02-28",
-      "t": "Mise à jour 0.0.39 disponible",
-      "d": "Nouvelle bande d’actualités animée en haut de l’accueil.",
+      "t": "Mise à jour 0.0.40 disponible",
+      "d": "Nouveau numéro WhatsApp officiel de Mon ECC : +228 99 84 73 82.",
       "go": "https://monecc.github.io/maj.html"
     },
     {
@@ -121,8 +121,8 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.39",
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.39.apk",
-    "notes": "Nouvelle bande d'actualités animée : Mon ECC bientôt sur l'App Store et Google Play, le site web, TikTok. Glisse du doigt pour passer d'une actualité à l'autre."
+    "version": "0.0.40",
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.40.apk",
+    "notes": "Nouveau numéro WhatsApp officiel de Mon ECC : +228 99 84 73 82. Il est dans Plus › À propos › Nous contacter, avec l'e-mail monecctogo@gmail.com."
   }
 }

@@ -873,7 +873,9 @@
     $('#openDrawer2').addEventListener('click', openDrawer);
   }
 
-  var WA = 'https://wa.me/22898956954';
+  var WA = 'https://wa.me/22899847382'; // WhatsApp officiel Mon ECC
+  var WA_TXT = '+228 99 84 73 82', MAIL_ECC = 'monecctogo@gmail.com';
+  var WA_DEO = 'https://wa.me/22898956954';
   // Numéros qui recevront les dons : à renseigner (vides = « bientôt »)
   var DONS = { mixx: '', flooz: '', mtn: '' };
   var MOMO = [
@@ -936,11 +938,14 @@
       '<li><b>Yoruba</b> et <b>English</b> — CCC Hymn : ' + BOOK.yo.length + ' et ' + BOOK.en.length + ' cantiques.</li></ul>' +
       '<p class="muted" style="font-size:13.5px">Eʋe et Goun suivent la numérotation Goun ; Yoruba et English suivent la numérotation Yoruba. Quand un cantique français indique sa référence Goun ou Yoruba, l\'application relie les versions.</p>' +
       '</div>' +
+      '<div class="card page contactecc" style="margin-top:12px"><h3>Nous contacter</h3><p>Une question, une faute dans un cantique, une idée pour l\'application ? Écris à l\'équipe Mon ECC.</p>' +
+      '<p class="muted" style="font-size:14px;margin:4px 0 10px">WhatsApp : <b>' + WA_TXT + '</b><br>E-mail : <b>' + MAIL_ECC + '</b></p>' +
+      '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:' + MAIL_ECC + '">E-mail</a></div></div>' +
       '<div class="card page designer" style="margin-top:12px"><h3>Conception et réalisation</h3>' +
       '<div class="dhead"><span class="dphoto"><img src="img/deo.webp" alt="Déo Egno-N\'tor"></span><div><b>Déo Egno-N\'tor</b><small>Concepteur de Mon ECC</small><small>Graphiste · entrepreneur · agripreneur · Togo</small><small>+228 98 95 69 54</small></div></div>' +
       '<p>Graphiste indépendant, Déo crée des identités visuelles, des logos, des affiches et des emballages (étiquettes de produits cosmétiques et agroalimentaires). Il accompagne aussi les marques sur les réseaux sociaux.</p>' +
       '<p>Il a imaginé Mon ECC pour que chaque fidèle de l\'Église du Christianisme Céleste ait les cantiques, la Bible et la vie de l\'Église dans sa poche, dans sa langue.</p>' +
-      '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
+      '<div class="two-btn"><a class="btn primary" href="' + WA_DEO + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
       '<h3>Collaborateurs</h3><p class="muted">Les noms des personnes qui participent au projet (saisie des cantiques, relecture, traduction) seront ajoutés ici.</p>' +
       '<h3>Merci</h3><p class="muted">À l\'Église du Christianisme Céleste, au Siège de Porto-Novo et à tous les chorales et fidèles qui font vivre ces cantiques.</p>' +
       '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>' +
@@ -2104,7 +2109,7 @@
       '<h3>Code de verrouillage</h3><p>Le code est facultatif. Il protège l’ouverture de l’application sur ce téléphone.</p>' +
       '<h3>Boutique</h3><p>Les articles de la boutique sont proposés par les vendeurs eux-mêmes. La commande et le paiement se font directement avec le vendeur. Mon ECC met seulement en relation.</p>' +
       '<h3>Contenus</h3><p>Les cantiques et les livrets appartiennent à l’Église du Christianisme Céleste et à leurs éditeurs. Les Bibles sont utilisées selon leur licence (indiquée sous chaque chapitre).</p>' +
-      '<h3>Contact</h3><p>Pour une question, une correction ou une demande de suppression : WhatsApp +228 98 95 69 54.</p></div>';
+      '<h3>Contact</h3><p>Pour une question, une correction ou une demande de suppression : WhatsApp +228 99 84 73 82 ou monecctogo@gmail.com.</p></div>';
   }
 
   // ---------- boutique ----------
