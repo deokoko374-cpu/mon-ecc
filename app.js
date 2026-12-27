@@ -3013,13 +3013,14 @@
   function discRowHtml() {
     var SV = function (p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; };
     var L = [
+      ['#livrets', '#7C3AED', SV('<path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h3"/>'), 'Livrets'],
       ['#quiz', '#16A34A', SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>'), 'Quiz'],
       ['#histoire', '#0EA5A0', SV('<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), 'Historique'],
       ['#grades', '#E5A800', SV('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'), 'Grades'],
       ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie'],
       ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique']
     ];
-    return '<div class="icongrid ig5">' + L.map(function (m) { return iconTile(m[0], m[1], m[2], m[3], m[4]); }).join('') + '</div>';
+    return '<div class="discgrid">' + L.map(function (m) { return '<a class="dtile" href="' + m[0] + '"><span class="dti" style="background:' + m[1] + '">' + m[2] + '</span><b>' + m[3] + '</b></a>'; }).join('') + '</div>';
   }
 
 
