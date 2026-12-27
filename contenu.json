@@ -122,7 +122,7 @@
   },
   "miseAJour": {
     "version": "0.0.37",
-    "apk": "Mon-ECC-v0.0.37.apk",
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.37.apk",
     "notes": "Bande du haut réservée aux actualités ; annonces et mises à jour rangées dans Notifications (rubriques séparées) ; lien « Toutes les actualités »."
   }
 }
