@@ -1550,3 +1550,21 @@ html.dark .fbtn { background: #262150; }
 .cjnums { display: flex !important; flex-wrap: wrap; gap: 5px; margin: 4px 0; }
 .cjnums i { font-style: normal; font-weight: 800; font-size: 13.5px; padding: 3px 8px; border-radius: 9px; background: rgba(106,47,216,.12); color: var(--violet); }
 html.dark .cjnums i { color: #C4B5FD; }
+
+/* ===== v0.0.32 : vitrine Boutique sur l'accueil ===== */
+.shoprow { display: flex; gap: 10px; overflow-x: auto; scrollbar-width: none; margin: 0 -16px 18px; padding: 2px 16px 6px; }
+.shoprow::-webkit-scrollbar { display: none; }
+.shopmini { flex: none; width: 128px; display: flex; flex-direction: column; gap: 3px; padding: 8px; border-radius: 16px; background: var(--card); border: 1px solid var(--line); text-decoration: none; color: var(--text); }
+.shopmini img, .shopmini .noimg { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 11px; background: var(--violet-soft, #EDE9FE); display: grid; place-items: center; font-size: 30px; color: var(--violet); }
+.shopmini .noimg svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; }
+.shopmini b { font-size: 12.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-top: 3px; }
+.shopmini small { font-size: 12px; font-weight: 800; color: var(--violet); }
+html.dark .shopmini small { color: #C4B5FD; }
+.shopmini.more .noimg { background: linear-gradient(140deg, #DB2777, #7C3AED); color: #fff; }
+.shopmini.more small { color: var(--muted); font-weight: 600; }
+.shopcta { display: flex; align-items: center; gap: 12px; padding: 12px 14px; margin: 0 0 18px; text-decoration: none; color: inherit; }
+.shopcta .sbi { flex: none; width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #DB2777, #7C3AED); }
+.shopcta .sbi svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; }
+.shopcta b { display: block; font-size: 15px; } .shopcta small { font-size: 12px; color: var(--muted); }
+.shopcta > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; margin-left: auto; }
+html:not(.dark) body.is-home .shopmini { background: rgba(255,255,255,.95) !important; }

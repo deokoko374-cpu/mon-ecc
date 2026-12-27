@@ -100,6 +100,22 @@
     BY_ID[h.id] = h;
     return h;
   });
+  // v0.0.32 : un seul recueil Goun — Tome 1 et Tome 2 fusionnés.
+  // Même numérotation : le texte du Tome 2 (nouvelle édition) passe devant, sauf s'il est incomplet ou difficile à lire.
+  (function () {
+    var byLabel = {};
+    BOOK.goun.forEach(function (h) { if (!h.univ) byLabel[h.label] = h; });
+    T2LIST.forEach(function (t) {
+      var h1 = byLabel[t.label];
+      t.tome2 = false;
+      if (h1) {
+        t.merged = h1.id;
+        if (!t.note) { h1.text1 = h1.text; h1.title = t.title; h1.text = t.text; if (t.sub) h1.sub = t.sub; h1._t = fold(h1.title); h1._x = fold(h1.text.replace(/\n/g, ' ')); }
+      } else { BOOK.goun.push(t); byLabel[t.label] = t; }
+    });
+    function key(h) { return h.univ ? -1 : parseInt(h.label, 10) * 2 + (/bis/.test(h.label) ? 1 : 0); }
+    BOOK.goun.sort(function (a, b) { return key(a) - key(b); });
+  })();
   function toast(msg) {
     var t = $('#toast'); t.textContent = msg; t.hidden = false;
     clearTimeout(toast._t); toast._t = setTimeout(function () { t.hidden = true; }, 2000);
@@ -246,7 +262,7 @@
   function recBodyHtml() {
     var n = function (lg) { return BOOK[lg].filter(function (h) { return !h.univ; }).length; };
     return '<h2 class="section">Recueils</h2><div class="reclist">' + LANGS.map(function (lg) {
-      return '<a class="card recbig" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><span class="rb"><b>' + LANG[lg].name + '</b><small>' + n(lg) + ' cantiques' + (lg === 'goun' ? ' · Tome 1 et Tome 2' : '') + '</small></span>' + I.chev + '</a>';
+      return '<a class="card recbig" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><span class="rb"><b>' + LANG[lg].name + '</b><small>' + n(lg) + ' cantiques' + (lg === 'goun' ? ' · Tomes 1 et 2 réunis' : '') + '</small></span>' + I.chev + '</a>';
     }).join('') + '</div>' +
       '<div class="two-btn" style="margin-top:14px"><a class="btn primary" href="#themes">Cantiques par thème</a><a class="btn ghost" href="#favoris">Mes favoris</a></div>' +
       '<a class="progline" href="#cantiques-jour" style="margin-top:12px">' + I.music + '<span>Cantiques du jour</span>' + I.chev + '</a>' +
@@ -278,7 +294,7 @@
       var html = '<div class="card choice"><div class="choice-title">Cantique<b>n° ' + esc(label) + '</b>Choisis la langue :</div><div class="lang-buttons">' +
         LANGS.map(function (lg) { return langBtn(lg, found[lg]); }).join('') + '</div>';
       var n0 = parseInt(m[1], 10);
-      if (!m[2] && t2Has(n0)) html += '<a class="lang-btn goun t2btn" href="#h-goun2-' + n0 + '"><span class="code">GOUN T2</span><span class="t">' + esc(BY_ID['goun2-' + n0].title) + '</span></a>';
+      if (false) html += '<a class="lang-btn goun t2btn" href="#h-goun2-' + n0 + '"><span class="code">GOUN T2</span><span class="t">' + esc(BY_ID['goun2-' + n0].title) + '</span></a>';
       var notes = [];
       LANGS.forEach(function (lg) {
         var h = found[lg]; if (!h || !h.eq) return;
@@ -302,7 +318,7 @@
     var order = [settings.lang].concat(LANGS.filter(function (l) { return l !== settings.lang; }));
     var hits = [];
     order.forEach(function (lg) {
-      (lg === 'goun' ? BOOK.goun.concat(T2LIST) : BOOK[lg]).forEach(function (h) {
+      BOOK[lg].forEach(function (h) {
         var inTitle = words.every(function (w) { return h._t.indexOf(w) >= 0; });
         if (inTitle || words.every(function (w) { return h._x.indexOf(w) >= 0; })) hits.push({ h: h, score: inTitle ? 0 : 1 });
       });
@@ -373,6 +389,7 @@
     html += '<div class="duo2">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a></div>';
     var nb = newsBarHtml();
     var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
+    html += shopHomeHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
     return html;
@@ -441,6 +458,7 @@
 
   function viewHymn(id) {
     var h = BY_ID[id];
+    if (h && h.merged && BY_ID[h.merged]) { id = h.merged; h = BY_ID[id]; }
     if (!h) { location.replace('#accueil'); return; }
     addRecent(id);
     setTab('themes');
@@ -463,8 +481,7 @@
       '<h1>' + esc(h.title) + '</h1>' + (h.sub ? '<div class="sub">' + esc(h.sub) + '</div>' : '') + (h.ref ? '<div class="ref">' + (h.univ ? '' : 'Référence : ') + esc(h.ref) + '</div>' : '') +
       '<div class="likebar"><button class="like' + (isFav(id) ? ' on' : '') + '" id="likeBtn">' + I.heart + '<span>' + (isFav(id) ? 'Dans mes favoris' : 'J\'aime') + '</span></button>' +
       '<button class="like ghost" id="shareHymn">' + I.share + '<span>Partager</span></button></div></div>' +
-      (h.lang === 'goun' && !h.univ && !h.tome2 && t2Has(parseInt(h.label, 10)) ? '<a class="progline" href="#h-goun2-' + parseInt(h.label, 10) + '">📖<span>Voir la version du Tome 2</span>' + I.chev + '</a>' : '') +
-      (h.tome2 && BY_ID['goun-' + h.n] ? '<a class="progline" href="#h-goun-' + h.n + '">📖<span>Voir la version du Tome 1</span>' + I.chev + '</a>' : '') +
+
       (h.note ? '<div class="banner warn">⚠ ' + esc(h.note) + '</div>' : '') +
       '<article class="card lyrics">' + renderLyrics(h.text) + '</article>' +
       '<div class="hymn-nav"><button id="prevBtn"' + (prev ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prev ? 'N° ' + esc(prev.label) + (prev.univ ? ' · Universel' : '') : '—') + '</b></button>' +
@@ -912,7 +929,7 @@
       '<div class="card page" style="margin-top:12px"><h3>L\'application</h3><p>Les cantiques de l\'Église du Christianisme Céleste, la Bible et ton agenda d\'église réunis dans ton téléphone, utilisables sans connexion Internet.</p>' +
       '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
       '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
-      '<li><b>Goun</b> — Tome 1 (Ota ohan lẹ tọn) : ' + BOOK.goun.length + ' cantiques en texte ; Tome 2 (Ohanwe Awetọ 2, BNSC) : ' + T2LIST.length + ' cantiques saisis (saisie en cours).</li>' +
+      '<li><b>Goun</b> — Tomes 1 et 2 réunis (Ota ohan lẹ tọn et Ohanwe Awetọ 2, BNSC) : ' + BOOK.goun.filter(function (h) { return !h.univ; }).length + ' cantiques en texte (saisie du Tome 2 en cours).</li>' +
       '<li><b>Ordres du culte</b> — Saint-Siège de Porto-Novo ; Saint-Siège d’Imeko (Nigeria, édition de 1991).</li>' +
       '<li><b>Texte biblique et cantiques 2027</b> — livret du Saint-Siège de Porto-Novo ; « 2027 Bible Lessons » du Saint-Siège d’Imeko, cantiques du HTRC.</li>' +
       '<li><b>Bible</b> — Louis Segond 1910, Ancien et Nouveau Testament (domaine public).</li>' +
@@ -1364,6 +1381,7 @@
 
   // ---------- Goun : tomes ----------
   function viewGounTomes() {
+    return viewBook('goun');
     setTab('themes');
     setTop('Recueil Goun', 'Choisis le tome', { back: true });
     view.innerHTML = '<div class="bigcards">' +
@@ -2959,6 +2977,16 @@
     view.innerHTML = html;
     var g = $('#pgal'), dots = $('#pdots');
     if (g && dots) g.addEventListener('scroll', function () { var k = Math.round(g.scrollLeft / g.clientWidth); $$('i', dots).forEach(function (d, i) { d.classList.toggle('on', i === k); }); }, { passive: true });
+  }
+  // vitrine de la boutique sur l'accueil (sous Flash info)
+  function shopHomeHtml() {
+    var L = allProduits().slice(0, 8);
+    var BAG = '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>';
+    if (!L.length) return '<a class="card shopcta" href="#boutique"><span class="sbi">' + BAG + '</span><span><b>Boutique des fidèles</b><small>Articles d’église vendus par des fidèles, contact par WhatsApp</small></span>' + I.chev + '</a>';
+    return '<a class="section seclink" href="#boutique">Boutique <span>Tout voir ›</span></a><div class="shoprow">' + L.map(function (p) {
+      var ph = prodPhotos(p)[0];
+      return '<a class="shopmini" href="#produit-' + esc(p.id) + '">' + (ph ? '<img src="' + esc(remoteUrl(ph)) + '" alt="" loading="lazy">' : '<span class="noimg">' + catOf(p.cat)[2] + '</span>') + '<b>' + esc(p.nom) + '</b><small>' + esc(p.prix || '') + '</small></a>';
+    }).join('') + '<a class="shopmini more" href="#boutique"><span class="noimg">' + BAG + '</span><b>Toute la boutique</b><small>Vendre un article</small></a></div>';
   }
   function bindHrefCards() {
     $$('[data-href]', view).forEach(function (c) { c.addEventListener('click', function (e) { if (e.target.closest('a')) return; var h = c.getAttribute('data-href'); if (/^https?:/.test(h)) window.open(h, '_blank'); else location.hash = h; }); });
