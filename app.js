@@ -193,11 +193,11 @@
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML =
-      '<section class="hero"><h1>Quel cantique ?</h1><p>Numéro ou mots du cantique, dans 5 langues.</p>' +
+      '<section class="hero slim"><h1>Quel cantique ? <small>5 langues</small></h1>' +
       '<label class="searchbox">' + I.search +
-      '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Ex. 12 ou « kafu Mawu »" value="' + esc(lastQuery) + '">' +
-      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="liveBox">' + liveCardHtml() + '</div>' + recueilsHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+      '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Numéro ou mots du cantique" value="' + esc(lastQuery) + '">' +
+      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label><div id="liveBox">' + liveCardHtml() + '</div></section>' +
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div>' + recueilsHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -1270,10 +1270,14 @@
     return E.annonces.filter(function (a) { return a.from <= t && t <= a.to; });
   }
   function bannerHtml() {
-    var list = allAnnonces();
+    var lim = new Date(); lim.setDate(lim.getDate() - 30); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
+    var arts = (typeof allArticles === 'function' ? allArticles() : []).filter(function (a) { return !a.date || a.date >= limIso; }).slice(0, 3)
+      .map(function (a) { return { art: 1, t: a.titre, d: artExcerpt(a, 90), go: '#article-' + a.id, cov: artCover(a), cat: a.cat }; });
+    var list = arts.concat(allAnnonces());
     if (!list.length) list = [{ t: 'Programme de l’année ECC', d: 'Lectures bibliques et cantiques de chaque culte.', go: '#programme-ecc' }];
     return '<div class="annonces" id="annonces">' + list.map(function (a, i) {
       if (a.img) return '<a class="annonce poster' + (i === 0 ? ' on' : '') + '" href="' + esc(a.go || '#notifications') + '"' + (/^https?:/.test(a.go || '') ? ' target="_blank" rel="noopener"' : '') + '><img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="var p=this.parentNode;p.classList.remove(\'poster\');this.outerHTML=\'<span class=ak>Annonce</span><b>' + esc(a.t).replace(/'/g, '&#39;') + '</b>\'"></a>';
+      if (a.art) return '<a class="annonce artslide' + (a.cov ? ' hasimg' : '') + (i === 0 ? ' on' : '') + '" href="' + esc(a.go) + '"' + (a.cov ? ' style="background-image:linear-gradient(100deg,rgba(28,14,78,.92) 0%,rgba(28,14,78,.62) 55%,rgba(28,14,78,.2) 100%),' + esc(cssUrl(a.cov)) + '"' : '') + '><span class="ak">📰 Actualité' + (a.cat ? ' · ' + esc(a.cat) : '') + '</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
       return '<a class="annonce' + (i === 0 ? ' on' : '') + '" href="' + a.go + '"><span class="ak">Annonce</span><b>' + esc(a.t) + '</b><small>' + esc(a.d) + '</small></a>';
     }).join('') + (list.length > 1 ? '<div class="adots">' + list.map(function (a, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div>';
   }
@@ -2255,9 +2259,9 @@
   function liveCardHtml() {
     var b = liveNow(); if (!b) return '';
     var c = b.c, st = b.st;
-    if (st.phase === 'before') return '<a class="card livecard soon" href="#culte-' + c.id + '"><span class="lk"><i></i>Bientôt</span><b>' + esc(c.titre) + '</b><small>Commence dans ' + inTxt(st.inMin) + ' (' + hm(culteStartMin(c)) + ') · touche pour suivre</small></a>';
-    var s = c.steps[st.step];
-    return '<a class="card livecard" href="#culte-' + c.id + '"><span class="lk"><i></i>En direct</span><b>' + STEP_ICO[s[0]] + ' ' + esc(s[1]) + '</b><small>' + esc(c.titre) + ' · étape ' + (st.step + 1) + '/' + c.steps.length + '</small><span class="lbar"><span style="width:' + Math.round((st.overall || 0) * 100) + '%"></span></span></a>';
+    if (st.phase === 'before') return '<a class="livestrip soon" href="#culte-' + c.id + '"><span class="lk"><i></i>Bientôt</span><span class="lt"><b>' + esc(c.titre) + '</b><small>dans ' + inTxt(st.inMin) + ' · ' + hm(culteStartMin(c)) + '</small></span>' + I.chev + '</a>';
+    var s2 = c.steps[st.step];
+    return '<a class="livestrip" href="#culte-' + c.id + '"><span class="lk"><i></i>En direct</span><span class="lt"><b>' + STEP_ICO[s2[0]] + ' ' + esc(s2[1]) + '</b><small>' + esc(c.titre) + ' · étape ' + (st.step + 1) + '/' + c.steps.length + '</small></span>' + I.chev + '</a>';
   }
   function refreshLiveCard() {
     var box = $('#liveBox'); if (!box) return;
@@ -2522,13 +2526,10 @@
       .catch(function () {});
   }
   function parBoxHtml() {
-    var par = profile && profile.paroisse, I2 = par ? myInfos() : [];
-    var arts = allArticles(), a0 = arts[0], unread = arts.filter(function (a) { return seenArt.indexOf(a.id) < 0; }).length, cov = a0 ? artCover(a0) : '';
-    return '<div class="duo" id="parBox">' +
-      '<a class="card duoc par" href="' + (par ? '#ma-paroisse' : '#paroisses') + '"><span class="dtop"><span class="dico">⛪</span>' + (I2.length ? '<span class="dbadge">' + I2.length + '</span>' : '') + '</span>' +
-        '<small>Ma paroisse</small><b>' + esc(par || 'Choisir ma paroisse') + '</b><em>' + (I2.length ? I2.length + ' info' + (I2.length > 1 ? 's' : '') + ' de la semaine' : (par ? 'Infos, itinéraire' : 'Pour recevoir ses infos')) + '</em></a>' +
-      '<a class="card duoc act" href="#actualites">' + (cov ? '<span class="dimg" style="background-image:' + esc(cssUrl(cov)) + '"></span>' : '') + '<span class="dtop"><span class="dico">📰</span>' + (unread ? '<span class="dbadge">' + (unread > 9 ? '9+' : unread) + '</span>' : '') + '</span>' +
-        '<small>Actualités</small><b>' + esc(a0 ? a0.titre : 'Vie de l’Église') + '</b><em>' + (a0 ? esc(a0.date ? fmtIsoY(a0.date) : (a0.cat || '')) : 'Articles et documents') + '</em></a></div>';
+    if (!profile || !profile.paroisse) return '<div id="parBox"></div>';
+    var I2 = myInfos();
+    return '<div id="parBox"><a class="card parbox slim" href="#ma-paroisse"><span class="pin">⛪</span><span class="pbody"><small>Ma paroisse</small><b>' + esc(profile.paroisse) + '</b></span>' +
+      '<em>' + (I2.length ? I2.length + ' info' + (I2.length > 1 ? 's' : '') : 'Infos, itinéraire') + '</em>' + (I2.length ? '<span class="pbadge">' + I2.length + '</span>' : '') + I.chev + '</a></div>';
   }
   function viewMaParoisse() {
     setTab('menu');
@@ -2774,7 +2775,7 @@
       applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
       var hh = (location.hash || '').replace(/^#\/?/, '');
       if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || /^(article|produit)-/.test(hh)) route();
-      else if (!hh || hh === 'accueil') { var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
+      else if (!hh || hh === 'accueil') { var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
       updateBell();
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
@@ -2902,9 +2903,22 @@
     $$('[data-href]', view).forEach(function (c) { c.addEventListener('click', function (e) { if (e.target.closest('a')) return; var h = c.getAttribute('data-href'); if (/^https?:/.test(h)) window.open(h, '_blank'); else location.hash = h; }); });
   }
   function discRowHtml() {
-    var L = [['#quiz', '❓', 'Quiz', '#16A34A']].concat(MINI);
-    return '<div class="discrow">' + L.map(function (m) { return '<a class="dchip" href="' + m[0] + '"><span style="background:' + m[3] + '1F;color:' + m[3] + '">' + m[1] + '</span>' + m[2] + '</a>'; }).join('') + '</div>';
+    var SV = function (p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; };
+    var L = [
+      ['#actualites', '#4B2FD6', SV('<rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/>'), 'Actualités', allArticles().some(function (a) { return seenArt.indexOf(a.id) < 0; })],
+      ['#flash', '#F59E0B', SV('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'), 'Flash info'],
+      ['#quiz', '#16A34A', SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>'), 'Quiz'],
+      ['#livrets', '#7C3AED', SV('<path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h3"/>'), 'Livrets'],
+      ['#histoire', '#0EA5A0', SV('<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), 'Historique'],
+      ['#ppf', '#2F55E0', SV('<path d="M12 3v18M6 9h12"/>'), 'PPF & successeurs'],
+      ['#grades', '#E5A800', SV('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'), 'Grades'],
+      ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie'],
+      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique'],
+      ['#favoris', '#F43F5E', I.heart, 'Favoris']
+    ];
+    return '<div class="icongrid ig5">' + L.map(function (m) { return iconTile(m[0], m[1], m[2], m[3], m[4]); }).join('') + '</div>';
   }
+
 
   // ================= ROUTEUR =================
   function route() {
