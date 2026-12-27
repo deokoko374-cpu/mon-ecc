@@ -1356,7 +1356,8 @@
     var lim = new Date(); lim.setDate(lim.getDate() - 30); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
     var arts = (typeof allArticles === 'function' ? allArticles() : []).filter(function (a) { return !a.date || a.date >= limIso; }).slice(0, 3)
       .map(function (a) { return { art: 1, t: a.titre, d: artExcerpt(a, 90), go: '#article-' + a.id, cov: artCover(a), cat: a.cat }; });
-    var list = arts.concat(allAnnonces());
+    // v0.0.37 : la bande du haut sert uniquement aux actualités ; les annonces sont dans Notifications
+    var list = arts.length ? arts : [{ art: 1, t: 'Les actualités de l’Église', d: 'Communiqués, nouvelles des diocèses et des paroisses, documents à télécharger : tout sera publié ici.', go: '#actualites', cov: '', cat: '' }];
     if (!list.length) list = [{ t: 'Programme de l’année ECC', d: 'Lectures bibliques et cantiques de chaque culte.', go: '#programme-ecc' }];
     return '<div class="annonces" id="annonces">' + list.map(function (a, i) {
       if (a.img) return '<a class="annonce poster' + (i === 0 ? ' on' : '') + '" href="' + esc(a.go || '#notifications') + '"' + (/^https?:/.test(a.go || '') ? ' target="_blank" rel="noopener"' : '') + '><img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="var p=this.parentNode;p.classList.remove(\'poster\');this.outerHTML=\'<span class=ak>Annonce</span><b>' + esc(a.t).replace(/'/g, '&#39;') + '</b>\'"></a>';
@@ -1833,7 +1834,7 @@
     var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
     allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Flash info', t: x.t, d: x.d, go: '#flash', date: x.date }); });
     var lim2 = new Date(); lim2.setDate(lim2.getDate() - 14); var oldIso = lim2.getFullYear() + '-' + pad(lim2.getMonth() + 1) + '-' + pad(lim2.getDate());
-    allArticles().slice().reverse().forEach(function (a) { if (a.notif !== false && (!a.date || a.date >= oldIso)) out.unshift({ id: 'art:' + a.id, k: 'Actualité', t: a.titre, d: artExcerpt(a, 120), go: '#article-' + a.id, img: artCover(a) }); });
+    if (false) allArticles().slice().reverse().forEach(function (a) { if (a.notif !== false && (!a.date || a.date >= oldIso)) out.unshift({ id: 'art:' + a.id, k: 'Actualité', t: a.titre, d: artExcerpt(a, 120), go: '#article-' + a.id, img: artCover(a) }); });
     var soon = Date.now() + 3 * 86400000;
     var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? UP.apk : '#accueil' });
     myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
@@ -1848,13 +1849,23 @@
   }
   function viewNotifications() {
     setTab('home');
-    setTop('Notifications', 'Annonces, actualités et rappels', { back: true });
+    setTop('Notifications', 'Annonces, flash info et rappels', { back: true });
     var list = notifList();
-    view.innerHTML = list.length ? list.map(function (x) {
-      var isNew = seenN.indexOf(x.id) < 0;
-      return '<a class="card notif' + (isNew ? ' new' : '') + '" href="' + x.go + '">' + (x.img ? '<img src="' + esc(remoteUrl(x.img)) + '" alt="">' : '') +
-        '<div><span class="chip">' + esc(x.k) + '</span>' + (isNew ? ' <span class="chip hot">Nouveau</span>' : '') + '<b>' + esc(x.t) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</div></a>';
-    }).join('') : '<div class="empty"><div class="ico">🔔</div><b>Aucune notification</b>Les annonces de l’Église, les fêtes à venir et tes rappels apparaîtront ici.</div>';
+    var GROUPS = [['Annonces', function (x) { return x.k === 'Annonce' || x.k === 'Mise à jour'; }], ['Ma paroisse', function (x) { return x.k === 'Ma paroisse'; }],
+      ['Rappels', function (x) { return x.k === 'Rappel'; }], ['Flash info', function () { return true; }]];
+    var done = {}, html = '';
+    GROUPS.forEach(function (g) {
+      var items = list.filter(function (x) { return !done[x.id] && g[1](x); });
+      if (!items.length) return;
+      items.forEach(function (x) { done[x.id] = 1; });
+      html += '<h2 class="section">' + g[0] + '</h2>' + items.map(function (x) {
+        var isNew = seenN.indexOf(x.id) < 0;
+        return '<a class="card notif' + (isNew ? ' new' : '') + '" href="' + x.go + '">' + (x.img ? '<img src="' + esc(remoteUrl(x.img)) + '" alt="">' : '') +
+          '<div><span class="chip">' + esc(x.k) + '</span>' + (isNew ? ' <span class="chip hot">Nouveau</span>' : '') + '<b>' + esc(x.t) + '</b>' + (x.d ? '<small>' + esc(x.d) + '</small>' : '') + '</div></a>';
+      }).join('');
+    });
+    view.innerHTML = (html || '<div class="empty"><div class="ico">🔔</div><b>Aucune notification</b>Les annonces de l’Église, les flash info et tes rappels apparaîtront ici.</div>') +
+      '<a class="progline" href="#actualites" style="margin-top:14px"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/></svg><span>Les actualités sont à part : bande du haut de l’accueil</span>' + I.chev + '</a>';
     seenN = list.map(function (x) { return x.id; }); save('seenN', seenN); updateBell();
   }
 
@@ -2956,6 +2967,7 @@
     html += '<div class="two-btn artshare"><a class="btn primary wa" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' + (navigator.share ? '<button class="btn ghost" id="artShare">Partager…</button>' : '') + '</div>';
     var more = allArticles().filter(function (x) { return x.id !== a.id; }).slice(0, 3);
     if (more.length) html += '<h2 class="section">À lire aussi</h2>' + more.map(artRow).join('');
+    html += '<a class="progline" href="#actualites" style="margin-top:12px"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/></svg><span>Toutes les actualités</span>' + I.chev + '</a>';
     view.innerHTML = html;
     var sb = $('#artShare'); if (sb) sb.addEventListener('click', function () { navigator.share({ title: a.titre, text: artExcerpt(a, 160), url: link }).catch(function () {}); });
     bindSbars(view); fetchSocial(['art:' + a.id]);
@@ -3106,7 +3118,7 @@
     function reload() {
       if (!SYNC_URL || navigator.onLine === false) { $('#cmList').innerHTML = '<p class="muted">Connexion Internet nécessaire pour voir les commentaires.</p>'; return; }
       fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=comments&id=' + encodeURIComponent(cible), { redirect: 'follow' })
-        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) paint(j.comments || []); else $('#cmList').innerHTML = '<p class="muted">Les commentaires ne sont pas encore disponibles.</p>'; })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) paint(j.comments || []); else $('#cmList').innerHTML = '<p class="muted">Les commentaires seront ouverts très bientôt : le serveur de Mon ECC est en cours de mise à jour.</p>'; })
         .catch(function () { $('#cmList').innerHTML = '<p class="muted">Pas de connexion Internet.</p>'; });
     }
     reload();
@@ -3118,7 +3130,7 @@
         .then(function (r) { return r.json(); }).then(function (j) {
           btn.disabled = false; btn.textContent = 'Publier';
           if (j && j.ok) { tx.value = ''; reload(); }
-          else toast(j && j.error === 'limite' ? 'Tu as beaucoup commenté aujourd’hui, réessaie demain' : 'Commentaire impossible pour le moment');
+          else toast(j && j.error === 'limite' ? 'Tu as beaucoup commenté aujourd’hui, réessaie demain' : 'Les commentaires seront ouverts très bientôt (serveur en cours de mise à jour)');
         }).catch(function () { btn.disabled = false; btn.textContent = 'Publier'; toast('Pas de connexion Internet'); });
     });
   }
