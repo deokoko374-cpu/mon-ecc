@@ -192,12 +192,20 @@
   function viewHome() {
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
-    view.innerHTML = bannerHtml() +
-      '<section class="hero slim"><h1>Quel cantique ? <small>5 langues</small></h1>' +
+    view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
+    startBanner();
+    clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
+    bindHomeTop();
+  }
+  // barre de recherche des cantiques (page Cantiques)
+  function searchHtml() {
+    return '<section class="hero slim"><h1>Quel cantique ? <small>5 langues</small></h1>' +
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Numéro ou mots du cantique" value="' + esc(lastQuery) + '">' +
-      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label><div id="liveBox">' + liveCardHtml() + '</div></section>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="results"></div><div id="homeExtra"></div>';
+      '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label></section>';
+  }
+  function bindSearch() {
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -207,9 +215,6 @@
       voiceSearch(function (alts) { var v = null; alts.forEach(function (t) { var q = spokenToQuery(t); if (v == null && /^\d+$/.test(q)) v = q; }); if (v == null) v = spokenToQuery(alts[0]); var qq = $('#q'); if (!qq) return; qq.value = v; lastQuery = v; $('#qclear').hidden = !v; renderResults(); qq.blur(); });
     });
     renderResults();
-    startBanner();
-    clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
-    bindHomeTop();
   }
 
   function espaceHtml() {
@@ -236,17 +241,22 @@
   }
   function cantTileHtml() {
     return '<a class="card canttile" href="#recueils"><span class="cti"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>' +
-      '<span class="ctb"><b>Recueils de cantiques</b><span class="ctl">' + LANGS.map(function (lg) { return '<span class="pill ' + lg + '">' + LANG[lg].short + '</span>'; }).join('') + '</span></span>' + I.chev + '</a>';
+      '<span class="ctb"><b>Cantiques</b><small>Rechercher un cantique · 5 recueils</small></span><span class="ctsearch">' + I.search + '</span></a>';
   }
-  function viewRecueils() {
-    setTab('themes');
-    setTop('Cantiques', 'Recueils en 5 langues', { back: true });
+  function recBodyHtml() {
     var n = function (lg) { return BOOK[lg].filter(function (h) { return !h.univ; }).length; };
-    view.innerHTML = '<div class="reclist">' + LANGS.map(function (lg) {
+    return '<h2 class="section">Recueils</h2><div class="reclist">' + LANGS.map(function (lg) {
       return '<a class="card recbig" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><span class="rb"><b>' + LANG[lg].name + '</b><small>' + n(lg) + ' cantiques' + (lg === 'goun' ? ' · Tome 1 et Tome 2' : '') + '</small></span>' + I.chev + '</a>';
     }).join('') + '</div>' +
       '<div class="two-btn" style="margin-top:14px"><a class="btn primary" href="#themes">Cantiques par thème</a><a class="btn ghost" href="#favoris">Mes favoris</a></div>' +
-      '<a class="progline" href="#recents" style="margin-top:12px">' + I.music + '<span>Consultés récemment</span>' + I.chev + '</a>';
+      '<a class="progline" href="#cantiques-jour" style="margin-top:12px">' + I.music + '<span>Cantiques du jour</span>' + I.chev + '</a>' +
+      '<a class="progline" href="#recents" style="margin-top:8px">' + I.music + '<span>Consultés récemment</span>' + I.chev + '</a>';
+  }
+  function viewRecueils() {
+    setTab('themes');
+    setTop('Cantiques', 'Recherche et recueils en 5 langues', { back: true });
+    view.innerHTML = searchHtml() + '<div id="results"></div><div id="recExtra"></div>';
+    bindSearch();
   }
   function langBtn(lang, h) {
     if (!h) return '<button class="lang-btn ' + lang + '" disabled><span class="code">' + LANG[lang].short + '</span><span class="t">Pas de cantique à ce numéro</span></button>';
@@ -255,8 +265,9 @@
 
   function renderResults() {
     var raw = lastQuery.trim();
-    var res = $('#results'), extra = $('#homeExtra');
-    if (!raw) { res.innerHTML = ''; extra.innerHTML = homeExtra(); return; }
+    var res = $('#results'), extra = $('#recExtra');
+    if (!res || !extra) return;
+    if (!raw) { res.innerHTML = ''; extra.innerHTML = recBodyHtml(); return; }
     extra.innerHTML = '';
     var m = raw.match(/^(\d{1,3})\s*(bis)?$/i);
     if (m) {
@@ -344,7 +355,7 @@
   }
   function homeExtra() {
     var v = verseOfDay(), hod = hymnOfDay();
-    var lj = lectureDuJour(), cj = cantiqueDuJour();
+    var lj = lectureDuJour(), wh = weekHymns();
     var html = cantTileHtml();
     if (lj) {
       var s0 = lj.x.d.s[0];
@@ -352,30 +363,54 @@
     } else {
       html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>';
     }
-    if (cj && cj.href) {
-      var ch = cj.href.indexOf('#h-') === 0 ? BY_ID[cj.href.slice(3)] : null;
-      html += '<a class="card daycard alt" href="' + cj.href + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(ch ? ch.title : 'Goun Tome 2 n°' + cj.num) + '</span><span class="dr">' + (ch ? LANG[ch.lang].name + (ch.tome2 ? ' T2' : '') + ' n°' + esc(ch.label) : '') + ' · programme ' + (cj.country === 'nigeria' ? 'Nigeria' : 'Bénin') + ' n°' + cj.num + '</span></a></div>';
+    if (wh) {
+      var t0 = wh.items[wh.today] || wh.items[0];
+      html += '<a class="card daycard alt" href="#cantiques-jour"><span class="dk">Cantiques du jour</span><span class="dv">' + esc(t0.title) + '</span><span class="dr">' + wh.items.length + ' cantiques programmés · tout voir ›</span></a></div>';
     } else {
       html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     }
-    if (lj && lj.x.w.y2027) html += '<a class="progline" href="#tb-pn">' + I.church + '<span>Texte biblique 2027 · ' + esc(lj.x.w.theme) + '</span>' + I.chev + '</a>';
-    else if (lj || cj) html += '<a class="progline" href="#tb-pn">' + I.church + '<span>Texte biblique et cantiques' + (cj ? ' · ' + esc(cj.w.theme) : '') + '</span>' + I.chev + '</a>';
-    if (false) html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>' +
-      '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
-    html += parBoxHtml();
-    var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
-    var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
-
+    var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
+    html += '<div class="duo2">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a></div>';
+    var nb = newsBarHtml();
+    var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
-    var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
-    var nb = newsBarHtml();
-    if (rec.length) html += '<a class="section seclink" href="#recents">Consultés récemment <span>Tout voir (' + rec.length + ') ›</span></a><div class="recrow">' + rec.slice(0, 12).map(function (h) {
-      return '<a class="recchip" href="#h-' + h.id + '"><span class="pill ' + h.lang + '">' + esc(h.label) + '</span><b>' + esc(h.title) + '</b></a>';
-    }).join('') + '</div>';
-    var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     return html;
+  }
+  // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
+  function weekHymns() {
+    var t = isoToday(), wk = weekOf(t), country, list, w, idx = 0;
+    if (wk) { country = (settings.lang === 'yo' || settings.lang === 'en') ? 'nigeria' : 'benin'; w = wk.w; list = w.hymns && w.hymns[country]; idx = wk.idx; }
+    else {
+      var pn = (E.tb2027 && E.tb2027.pn) || [], tt = isoDate(t);
+      for (var i = 0; i < pn.length; i++) {
+        var st = isoDate(pn[i].days[0].date); st.setDate(st.getDate() - ((st.getDay() + 4) % 7));
+        var en = new Date(st); en.setDate(en.getDate() + 6);
+        if (tt >= st && tt <= en) { w = pn[i]; idx = Math.round((tt - st) / 86400000); break; }
+      }
+      country = 'benin'; list = w && w.hymns;
+    }
+    if (!list || !list.length) return null;
+    var items = list.map(function (num) {
+      var href = progTarget(country, num, settings.lang) || progTarget(country, num, country === 'nigeria' ? 'yo' : 'goun') || progTarget(country, num, 'ewe');
+      var h = href && href.indexOf('#h-') === 0 ? BY_ID[href.slice(3)] : null;
+      return { num: num, href: href || '', title: h ? h.title : (href ? 'Goun Tome 2 n°' + num : 'Cantique n°' + num), sub: h ? LANG[h.lang].name + (h.tome2 ? ' T2' : '') + ' n°' + h.label : '' };
+    });
+    return { w: w, country: country, items: items, today: idx % items.length };
+  }
+  function viewCantiquesJour() {
+    setTab('themes');
+    var wh = weekHymns();
+    setTop('Cantiques du jour', wh && wh.w.theme ? wh.w.theme : 'Programme de la semaine', { back: true });
+    if (!wh) { view.innerHTML = '<div class="empty"><div class="ico">🎵</div><b>Pas de programme cette semaine</b>Les cantiques programmés apparaîtront ici.</div>'; return; }
+    var J7 = ['Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche', 'Lundi', 'Mardi'];
+    view.innerHTML = '<div class="banner">Tous les cantiques programmés cette semaine · programme ' + (wh.country === 'nigeria' ? 'Nigeria' : 'Bénin') + '. Celui d’aujourd’hui est mis en avant.</div>' +
+      '<div class="cjlist">' + wh.items.map(function (x, k) {
+        var tag = wh.items.length === 7 ? J7[k] : 'N°' + (k + 1);
+        return '<a class="card cjrow' + (k === wh.today ? ' today' : '') + '" href="' + esc(x.href || '#recueils') + '"><span class="cjn">' + esc(x.num) + '</span><span class="cjb"><small>' + tag + (k === wh.today ? ' · aujourd’hui' : '') + '</small><b>' + esc(x.title) + '</b>' + (x.sub ? '<em>' + esc(x.sub) + '</em>' : '') + '</span>' + I.chev + '</a>';
+      }).join('') + '</div>' +
+      '<a class="progline" href="#tb-pn" style="margin-top:12px">' + I.church + '<span>Textes bibliques et programme complet</span>' + I.chev + '</a>';
   }
 
   function viewBook(lang) {
@@ -2548,10 +2583,8 @@
       .catch(function () {});
   }
   function parBoxHtml() {
-    if (!profile || !profile.paroisse) return '<div id="parBox"></div>';
-    var I2 = myInfos();
-    return '<div id="parBox"><a class="card parbox slim" href="#ma-paroisse"><span class="pin">⛪</span><span class="pbody"><small>Ma paroisse</small><b>' + esc(profile.paroisse) + '</b></span>' +
-      '<em>' + (I2.length ? I2.length + ' info' + (I2.length > 1 ? 's' : '') : 'Infos, itinéraire') + '</em>' + (I2.length ? '<span class="pbadge">' + I2.length + '</span>' : '') + I.chev + '</a></div>';
+    var par = profile && profile.paroisse, I2 = par ? myInfos() : [];
+    return '<a class="card mini2 par" id="parBox" href="' + (par ? '#ma-paroisse' : '#paroisses') + '"><span class="m2i">⛪</span><span class="m2b"><small>Ma paroisse</small><b>' + esc(par || 'Choisir ma paroisse') + '</b></span>' + (I2.length ? '<span class="pbadge">' + I2.length + '</span>' : '') + '</a>';
   }
   function viewMaParoisse() {
     setTab('menu');
@@ -2991,6 +3024,7 @@
     else if (hsh === 'quiz') viewQuiz();
     else if (hsh === 'themes') viewThemes();
     else if (hsh === 'recueils') viewRecueils();
+    else if (hsh === 'cantiques-jour') viewCantiquesJour();
     else if (hsh === 'favoris') viewFavs();
     else if (hsh === 'bible') viewBible();
     else if (hsh === 'agenda') viewAgenda();
@@ -3072,7 +3106,7 @@
       });
     } catch (e) {}
   }
-  setInterval(calmAnims, 3000);
+  setInterval(calmAnims, 8000);
   window.addEventListener('hashchange', function () { setTimeout(calmAnims, 400); });
   document.addEventListener('visibilitychange', function () {
     document.documentElement.classList.toggle('paused', document.hidden);

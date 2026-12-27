@@ -1451,3 +1451,49 @@ html:not(.dark) body.is-home .canttile { background: rgba(255,255,255,.92) !impo
 #splash .sp-tag { font-size: 14px; font-weight: 700; color: #FDE68A; }
 #splash .sp-foot { position: absolute; bottom: calc(26px + env(safe-area-inset-bottom, 0px)); font-size: 11px; letter-spacing: .2em; text-transform: uppercase; opacity: .6; }
 @keyframes spIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* ===== v0.0.30 : accueil aéré + économie d'énergie renforcée =====
+   - plus d'image ni de bulles en arrière-plan (fond fixe = travail permanent du téléphone)
+   - plus d'animation décorative en boucle */
+#bgface, #bgblobs { display: none !important; }
+body { background: linear-gradient(180deg, #F3F0FF 0%, #F6F7FF 45%, #FFFFFF 100%) !important; }
+html.dark body { background: #12102B !important; }
+.hero, .hero::before, .hero::after, .hero h1, .mini span, .annonce.on b, .livestrip .lk i, #view.enter .icongrid .ti { animation: none !important; }
+.hero { background-size: 100% 100% !important; }
+.hero::before, .hero::after { display: none !important; }
+/* accueil */
+body.is-home .annonces { margin: 2px 0 16px; }
+body.is-home .livestrip { margin: 0 0 16px; background: linear-gradient(120deg, #16A34A, #0EA5A0); border: 0; }
+body.is-home .livestrip:not(.soon) { background: linear-gradient(120deg, #DC2626, #E11D48); }
+.canttile { padding: 10px 12px; margin: 0 0 16px; gap: 12px; border-radius: 16px; }
+.canttile .cti { width: 38px; height: 38px; border-radius: 12px; }
+.canttile .cti svg { width: 19px; height: 19px; }
+.canttile .ctb { gap: 1px; }
+.canttile b { font-size: 15px; } .canttile small { font-size: 12px; color: var(--muted); }
+.canttile .ctsearch { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: var(--violet-soft, #EDE9FE); color: var(--violet); }
+.canttile .ctsearch svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2.2; }
+body.is-home .daycards { margin-top: 0; margin-bottom: 16px; }
+.duo2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 18px; }
+.mini2 { display: flex; align-items: center; gap: 9px; padding: 10px; text-decoration: none; color: inherit; border-radius: 15px; min-width: 0; position: relative; }
+.mini2 .m2i { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; font-size: 15px; background: rgba(22,163,74,.13); }
+.mini2.rec .m2i { background: rgba(106,47,216,.12); }
+.mini2 .m2b { min-width: 0; display: flex; flex-direction: column; flex: 1; }
+.mini2 small { font-size: 10px; font-weight: 800; letter-spacing: .3px; text-transform: uppercase; color: #16A34A; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini2.rec small { color: var(--violet); }
+html.dark .mini2.rec small { color: #C4B5FD; }
+.mini2 b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mini2 .pbadge, .mini2 .m2n { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; font-size: 11px; font-weight: 800; display: grid; place-items: center; }
+.mini2 .m2n { background: var(--violet-soft, #EDE9FE); color: var(--violet); }
+html:not(.dark) body.is-home .mini2 { background: rgba(255,255,255,.95) !important; border-color: rgba(106,47,216,.12) !important; }
+/* cantiques du jour */
+.cjlist { display: flex; flex-direction: column; gap: 8px; }
+.cjrow { display: flex; align-items: center; gap: 12px; padding: 11px 12px; text-decoration: none; color: inherit; }
+.cjrow .cjn { flex: none; min-width: 46px; height: 40px; padding: 0 6px; border-radius: 12px; display: grid; place-items: center; font-weight: 800; font-size: 15px; background: var(--violet-soft, #EDE9FE); color: var(--violet); }
+.cjrow .cjb { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cjrow small { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: .3px; color: var(--muted); }
+.cjrow b { font-size: 15px; } .cjrow em { font-style: normal; font-size: 12px; color: var(--muted); }
+.cjrow > svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--muted); stroke-width: 2; }
+.cjrow.today { border: 2px solid #FACC15 !important; background: linear-gradient(120deg, #FFFBEB, #fff) !important; }
+html.dark .cjrow.today { background: #2A2440 !important; }
+.cjrow.today .cjn { background: #FACC15; color: #422006; }
+.cjrow.today small { color: #B45309; }
