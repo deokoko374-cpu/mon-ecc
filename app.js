@@ -192,12 +192,12 @@
   function viewHome() {
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
-    view.innerHTML =
+    view.innerHTML = bannerHtml() +
       '<section class="hero slim"><h1>Quel cantique ? <small>5 langues</small></h1>' +
       '<label class="searchbox">' + I.search +
       '<input id="q" type="search" inputmode="search" autocomplete="off" placeholder="Numéro ou mots du cantique" value="' + esc(lastQuery) + '">' +
       '<button class="clear" id="qclear" aria-label="Effacer"' + (lastQuery ? '' : ' hidden') + '>' + I.x + '</button><button class="mic" id="qmic" type="button" aria-label="Recherche vocale">' + I.mic + '</button></label><div id="liveBox">' + liveCardHtml() + '</div></section>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div>' + recueilsHtml() + bannerHtml() + '<div id="results"></div><div id="homeExtra"></div>';
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="results"></div><div id="homeExtra"></div>';
     var q = $('#q');
     q.addEventListener('input', function () { lastQuery = q.value; $('#qclear').hidden = !q.value; renderResults(); });
     $('#qclear').addEventListener('click', function (e) { e.preventDefault(); q.value = ''; lastQuery = ''; $('#qclear').hidden = true; renderResults(); q.focus(); });
@@ -212,6 +212,42 @@
     bindHomeTop();
   }
 
+  function espaceHtml() {
+    var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
+    var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
+    return '<h2 class="section">Mon espace</h2><div class="icongrid ig5">' +
+      iconTile('#textes', '#1F6FD1', '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2"/></svg>', 'Textes & cantiques') +
+      iconTile('#bible', '#2F55E0', I.book, 'Bible') +
+      iconTile('#programme', '#E5A800', I.church, 'Programme') +
+      iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
+      iconTile('#agenda', '#6A2FD8', I.cal, 'Agenda') +
+      iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
+      iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
+      iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
+      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') +
+      iconTile('#boutique', '#DB2777', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>', 'Boutique') + '</div>' +
+      '<h2 class="section">Découvrir</h2>' + discRowHtml();
+  }
+  // écran d'ouverture : le logo de l'Église n'apparaît qu'ici
+  function hideSplash() {
+    var sp = document.getElementById('splash'); if (!sp) return;
+    var t0 = window.__splashT0 || Date.now(), wait = Math.max(300, 1600 - (Date.now() - t0));
+    setTimeout(function () { sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 550); }, wait);
+  }
+  function cantTileHtml() {
+    return '<a class="card canttile" href="#recueils"><span class="cti"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/></svg></span>' +
+      '<span class="ctb"><b>Recueils de cantiques</b><span class="ctl">' + LANGS.map(function (lg) { return '<span class="pill ' + lg + '">' + LANG[lg].short + '</span>'; }).join('') + '</span></span>' + I.chev + '</a>';
+  }
+  function viewRecueils() {
+    setTab('themes');
+    setTop('Cantiques', 'Recueils en 5 langues', { back: true });
+    var n = function (lg) { return BOOK[lg].filter(function (h) { return !h.univ; }).length; };
+    view.innerHTML = '<div class="reclist">' + LANGS.map(function (lg) {
+      return '<a class="card recbig" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><span class="rb"><b>' + LANG[lg].name + '</b><small>' + n(lg) + ' cantiques' + (lg === 'goun' ? ' · Tome 1 et Tome 2' : '') + '</small></span>' + I.chev + '</a>';
+    }).join('') + '</div>' +
+      '<div class="two-btn" style="margin-top:14px"><a class="btn primary" href="#themes">Cantiques par thème</a><a class="btn ghost" href="#favoris">Mes favoris</a></div>' +
+      '<a class="progline" href="#recents" style="margin-top:12px">' + I.music + '<span>Consultés récemment</span>' + I.chev + '</a>';
+  }
   function langBtn(lang, h) {
     if (!h) return '<button class="lang-btn ' + lang + '" disabled><span class="code">' + LANG[lang].short + '</span><span class="t">Pas de cantique à ce numéro</span></button>';
     return '<button class="lang-btn ' + lang + '" data-go="' + h.id + '"><span class="code">' + LANG[lang].short + '</span><span class="t">' + esc(h.title) + '</span></button>';
@@ -309,7 +345,7 @@
   function homeExtra() {
     var v = verseOfDay(), hod = hymnOfDay();
     var lj = lectureDuJour(), cj = cantiqueDuJour();
-    var html = '';
+    var html = cantTileHtml();
     if (lj) {
       var s0 = lj.x.d.s[0];
       html += '<div class="daycards"><a class="card daycard" href="#bible-' + s0.r1.b + '-' + s0.r1.c + '-' + s0.r1.v + '"><span class="dk">' + (lj.today ? 'Lecture du jour' : (lj.diff === 1 ? 'Lecture de demain' : 'Prochaine lecture')) + '</span><span class="dv">' + esc(lj.x.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('\n')) + '</span><span class="dr">' + esc(lj.x.d.fr + ' ' + isoDate(lj.x.d.date).getDate() + ' ' + MOIS[isoDate(lj.x.d.date).getMonth()]) + ' · ' + esc(lj.x.w.theme) + '</span></a>';
@@ -330,18 +366,7 @@
     html += parBoxHtml();
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
-    html += '<h2 class="section">Mon espace</h2><div class="icongrid ig5">' +
-      iconTile('#textes', '#1F6FD1', '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2"/></svg>', 'Textes & cantiques') +
-      iconTile('#bible', '#2F55E0', I.book, 'Bible') +
-      iconTile('#programme', '#E5A800', I.church, 'Programme') +
-      iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
-      iconTile('#agenda', '#6A2FD8', I.cal, 'Agenda') +
-      iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
-      iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
-      iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
-      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') +
-      iconTile('#boutique', '#DB2777', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>', 'Boutique') + '</div>' +
-      '<h2 class="section">Découvrir</h2>' + discRowHtml();
+
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
@@ -787,14 +812,11 @@
     setTab('menu');
     setTop('Plus', 'Mon ECC v' + D.version, { back: true });
     var items = [
-      ['#favoris', 'Favoris', favs.length ? favs.length + ' cantique' + (favs.length > 1 ? 's' : '') : 'Cantiques aimés', 'c-rose', I.heart],
       ['#themes', 'Cantiques par thème', 'Classés par occasion', 'c-teal', I.music],
       ['#recap', 'Jours de culte', 'Cultes et fêtes de l’année', 'c-blue', I.cal],
-      ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star],
-      ['#actualites', 'Actualités', 'Articles et documents', 'c-violet', '<svg viewBox="0 0 24 24"><rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/></svg>'],
-      ['#flash', 'Flash info', 'Annonces courtes', 'c-rose', '<svg viewBox="0 0 24 24"><path d="M13 3L5 14h6l-1 7 8-11h-6z"/></svg>']
+      ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star]
     ];
-    view.innerHTML = '<div class="menu-grid">' + items.map(function (i) {
+    view.innerHTML = espaceHtml() + '<h2 class="section">Autres</h2><div class="menu-grid">' + items.map(function (i) {
       return '<a class="card menu-item" href="' + i[0] + '"><span class="mi ' + i[3] + '">' + i[4] + '</span><b>' + i[1] + '</b><small>' + i[2] + '</small></a>';
     }).join('') + '</div>' +
       '<button class="card tile" id="openDrawer2" style="width:100%;margin-top:12px;text-align:left"><span class="ti c-violet">' + I.burger + '</span><span><b>Profil, thème, paramètres…</b><small>Aussi avec le bouton ☰ en haut à droite</small></span></button>';
@@ -1420,7 +1442,7 @@
     return '<p class="tb-src">' + src + ' · heures du livret (GMT+1). Touche une lecture pour l’ouvrir dans la Bible, un numéro de cantique pour choisir la langue.</p>';
   }
   function viewTextes() {
-    setTab('menu');
+    setTab('textes');
     setTop('Texte biblique et cantiques', 'Église du Christianisme Céleste · 2027', { back: true });
     var t = isoToday(), next = null;
     tbPnAll().some(function (w) { return w.days.some(function (d) { if (d.date >= t) { next = { w: w, d: d }; return true; } return false; }); });
@@ -1441,7 +1463,7 @@
     return html;
   }
   function viewTbPn() {
-    setTab('menu');
+    setTab('textes');
     setTop('Saint-Siège Porto-Novo', 'Textes bibliques & cantiques 2027', { back: true });
     var t = isoToday(), curM = 0, curW = null, html = '';
     tbPnAll().forEach(function (w) { var z = w.days[w.days.length - 1].date; if (!curW && z >= t) curW = w; });
@@ -1478,7 +1500,7 @@
     else if (curW && TB.fin2026.indexOf(curW) >= 0) setTimeout(function () { var el = $('#tbw26-' + curW.n); if (el) el.scrollIntoView({ block: 'start' }); }, 60);
   }
   function viewTbIm() {
-    setTab('menu');
+    setTab('textes');
     setTop('Saint-Siège Imeko', 'Bible Lessons 2027 · Nigeria', { back: true });
     var t = isoToday(), curM = t >= '2027-01-01' && t <= '2027-12-31' ? +t.slice(5, 7) - 1 : 0, html = '';
     html += tbMonthBar(MOIS_LONG, curM) + tbNote('Source : « 2027 Bible Lessons &amp; Parishes », Celestial Church of Christ Worldwide (Imeko) ; cantiques : Hymn Technical Review Council (HTRC)');
@@ -1716,7 +1738,7 @@
         REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
         updateBell();
         var h = location.hash.replace('#', '');
-        if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } var ht = $('#homeTop'); if (ht) { ht.innerHTML = updateCardHtml() + iosHintHtml(); bindHomeTop(); } var pb = $('#parBox'); if (pb) pb.outerHTML = parBoxHtml(); var sr = $('#strow'); if (sr) { var sh = statutsHtml(); if (sh) { sr.previousElementSibling && sr.previousElementSibling.matches('h2.section') && sr.previousElementSibling.remove(); sr.outerHTML = sh; bindStatuts(); } } }
+        if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } var ht = $('#homeTop'); if (ht) { ht.innerHTML = updateCardHtml() + iosHintHtml(); bindHomeTop(); } var pb = $('#parBox'); if (pb) pb.outerHTML = parBoxHtml(); var sr = $('#strow'); if (sr) { var sh = statutsHtml(); if (sh) { sr.previousElementSibling && sr.previousElementSibling.matches('.section') && sr.previousElementSibling.remove(); sr.outerHTML = sh; bindStatuts(); } } }
         if (h === 'boutique' || h === 'notifications' || h === 'actualites' || h === 'flash' || /^(article|produit)-/.test(h) || h === 'musique' || h === 'paroisses' || h === 'ma-paroisse') route();
       }).catch(function () { done = true; });
   }
@@ -2690,7 +2712,7 @@
   function statutsHtml() {
     var L = allStatuts(); if (!L.length) return '';
     L.sort(function (a, b) { return (seenSt.indexOf(a.id) >= 0) - (seenSt.indexOf(b.id) >= 0); });
-    return '<h2 class="section">Statuts</h2><div class="strow" id="strow">' + L.map(function (s, i) {
+    return '<a class="section seclink" href="#flash">Flash info <span>Tout voir ›</span></a><div class="strow" id="strow">' + L.map(function (s, i) {
       return '<button class="stbub' + (seenSt.indexOf(s.id) >= 0 ? ' seen' : '') + '" data-st="' + i + '">' + stThumb(s) + '<small>' + esc((s.titre || 'Statut').slice(0, 14)) + '</small></button>';
     }).join('') + '<a class="stbub all" href="#flash"><span class="stimg txt">+</span><small>Tout voir</small></a></div>';
   }
@@ -2968,6 +2990,7 @@
     else if ((m = hsh.match(/^produit-(.+)$/))) viewProduit(decodeURIComponent(m[1]));
     else if (hsh === 'quiz') viewQuiz();
     else if (hsh === 'themes') viewThemes();
+    else if (hsh === 'recueils') viewRecueils();
     else if (hsh === 'favoris') viewFavs();
     else if (hsh === 'bible') viewBible();
     else if (hsh === 'agenda') viewAgenda();
@@ -3056,6 +3079,7 @@
   });
   route();
   setTimeout(calmAnims, 400);
+  hideSplash();
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();
   setTimeout(fetchRemote, 600);
