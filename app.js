@@ -364,8 +364,7 @@
       html += '<div class="daycards"><a class="card daycard" href="#bible-' + v[0] + '-' + v[1] + '-' + v[2] + '"><span class="dk">Verset du jour</span><span class="dv" id="vod">…</span><span class="dr">' + esc(bookName(v[0])) + ' ' + v[1] + ':' + v[2] + '</span></a>';
     }
     if (wh) {
-      var t0 = wh.items[wh.today] || wh.items[0];
-      html += '<a class="card daycard alt" href="#cantiques-jour"><span class="dk">Cantiques du jour</span><span class="dv">' + esc(t0.title) + '</span><span class="dr">' + wh.items.length + ' cantiques programmés · tout voir ›</span></a></div>';
+      html += '<a class="card daycard alt" href="#cantiques-jour"><span class="dk">Cantiques du jour</span><span class="dv cjnums">' + wh.items.map(function (x) { return '<i>' + esc(x.num) + '</i>'; }).join('') + '</span><span class="dr">' + wh.items.length + ' cantiques · ' + LANG[wh.lang].name + ' · tout voir ›</span></a></div>';
     } else {
       html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     }
@@ -381,7 +380,8 @@
   // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
   function weekHymns() {
     var t = isoToday(), wk = weekOf(t), country, list, w, idx = 0;
-    if (wk) { country = (settings.lang === 'yo' || settings.lang === 'en') ? 'nigeria' : 'benin'; w = wk.w; list = w.hymns && w.hymns[country]; idx = wk.idx; }
+    var lang = (profile && LANGS.indexOf(profile.langue) >= 0) ? profile.langue : settings.lang;
+    if (wk) { country = (lang === 'yo' || lang === 'en') ? 'nigeria' : 'benin'; w = wk.w; list = w.hymns && w.hymns[country]; idx = wk.idx; }
     else {
       var pn = (E.tb2027 && E.tb2027.pn) || [], tt = isoDate(t);
       for (var i = 0; i < pn.length; i++) {
@@ -393,22 +393,20 @@
     }
     if (!list || !list.length) return null;
     var items = list.map(function (num) {
-      var href = progTarget(country, num, settings.lang) || progTarget(country, num, country === 'nigeria' ? 'yo' : 'goun') || progTarget(country, num, 'ewe');
+      var href = progTarget(country, num, lang) || progTarget(country, num, country === 'nigeria' ? 'yo' : 'goun') || progTarget(country, num, 'ewe');
       var h = href && href.indexOf('#h-') === 0 ? BY_ID[href.slice(3)] : null;
       return { num: num, href: href || '', title: h ? h.title : (href ? 'Goun Tome 2 n°' + num : 'Cantique n°' + num), sub: h ? LANG[h.lang].name + (h.tome2 ? ' T2' : '') + ' n°' + h.label : '' };
     });
-    return { w: w, country: country, items: items, today: idx % items.length };
+    return { w: w, country: country, lang: lang, items: items, today: idx % items.length };
   }
   function viewCantiquesJour() {
     setTab('themes');
     var wh = weekHymns();
     setTop('Cantiques du jour', wh && wh.w.theme ? wh.w.theme : 'Programme de la semaine', { back: true });
     if (!wh) { view.innerHTML = '<div class="empty"><div class="ico">🎵</div><b>Pas de programme cette semaine</b>Les cantiques programmés apparaîtront ici.</div>'; return; }
-    var J7 = ['Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche', 'Lundi', 'Mardi'];
-    view.innerHTML = '<div class="banner">Tous les cantiques programmés cette semaine · programme ' + (wh.country === 'nigeria' ? 'Nigeria' : 'Bénin') + '. Celui d’aujourd’hui est mis en avant.</div>' +
-      '<div class="cjlist">' + wh.items.map(function (x, k) {
-        var tag = wh.items.length === 7 ? J7[k] : 'N°' + (k + 1);
-        return '<a class="card cjrow' + (k === wh.today ? ' today' : '') + '" href="' + esc(x.href || '#recueils') + '"><span class="cjn">' + esc(x.num) + '</span><span class="cjb"><small>' + tag + (k === wh.today ? ' · aujourd’hui' : '') + '</small><b>' + esc(x.title) + '</b>' + (x.sub ? '<em>' + esc(x.sub) + '</em>' : '') + '</span>' + I.chev + '</a>';
+    view.innerHTML = '<div class="banner">Les cantiques programmés pour le culte, dans ta langue (' + LANG[wh.lang].name + '). Touche un cantique pour l’ouvrir.</div>' +
+      '<div class="cjlist">' + wh.items.map(function (x) {
+        return '<a class="card cjrow" href="' + esc(x.href || '#recueils') + '"><span class="cjn">' + esc(x.num) + '</span><span class="cjb"><b>' + esc(x.title) + '</b>' + (x.sub ? '<em>' + esc(x.sub) + '</em>' : '') + '</span>' + I.chev + '</a>';
       }).join('') + '</div>' +
       '<a class="progline" href="#tb-pn" style="margin-top:12px">' + I.church + '<span>Textes bibliques et programme complet</span>' + I.chev + '</a>';
   }
@@ -851,7 +849,7 @@
       ['#recap', 'Jours de culte', 'Cultes et fêtes de l’année', 'c-blue', I.cal],
       ['#fetes', 'Fêtes chrétiennes', 'Calendrier 2027', 'c-gold', I.star]
     ];
-    view.innerHTML = espaceHtml() + '<h2 class="section">Autres</h2><div class="menu-grid">' + items.map(function (i) {
+    view.innerHTML = espaceHtml() + '<div style="margin:6px 0 14px">' + socialHtml() + '</div><h2 class="section">Autres</h2><div class="menu-grid">' + items.map(function (i) {
       return '<a class="card menu-item" href="' + i[0] + '"><span class="mi ' + i[3] + '">' + i[4] + '</span><b>' + i[1] + '</b><small>' + i[2] + '</small></a>';
     }).join('') + '</div>' +
       '<button class="card tile" id="openDrawer2" style="width:100%;margin-top:12px;text-align:left"><span class="ti c-violet">' + I.burger + '</span><span><b>Profil, thème, paramètres…</b><small>Aussi avec le bouton ☰ en haut à droite</small></span></button>';
@@ -897,6 +895,16 @@
     $('#shareBtn').addEventListener('click', function () { shareText('Mon ECC : les cantiques en Eʋe, Français, Goun, Yoruba et English, la Bible Louis Segond, le programme de l’ECC et un agenda, dans ton téléphone.'); });
   }
 
+  var TIKTOK = 'https://www.tiktok.com/@monecc.tg';
+  function socialHtml() {
+    var TT = '<svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>';
+    var FB = '<svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>';
+    var YT = '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/></svg>';
+    return '<div class="card follow"><b>Suivez-nous sur</b><div class="fwrap">' +
+      '<a class="fbtn tt" href="' + TIKTOK + '" target="_blank" rel="noopener"><span>' + TT + '</span>TikTok<small>@monecc.tg</small></a>' +
+      '<span class="fbtn fb soon"><span>' + FB + '</span>Facebook<small>Bientôt</small></span>' +
+      '<span class="fbtn yt soon"><span>' + YT + '</span>YouTube<small>Bientôt</small></span></div></div>';
+  }
   function viewApropos() {
     setTab('menu');
     setTop('À propos', 'Mon ECC', { back: true });
@@ -912,13 +920,14 @@
       '<p class="muted" style="font-size:13.5px">Eʋe et Goun suivent la numérotation Goun ; Yoruba et English suivent la numérotation Yoruba. Quand un cantique français indique sa référence Goun ou Yoruba, l\'application relie les versions.</p>' +
       '</div>' +
       '<div class="card page designer" style="margin-top:12px"><h3>Conception et réalisation</h3>' +
-      '<div class="dhead"><span class="dav">DE</span><div><b>Déo Egno-N\'tor</b><small>Graphiste · entrepreneur · agripreneur · Togo</small></div></div>' +
+      '<div class="dhead"><span class="dphoto"><img src="img/deo.webp" alt="Déo Egno-N\'tor"></span><div><b>Déo Egno-N\'tor</b><small>Concepteur de Mon ECC</small><small>Graphiste · entrepreneur · agripreneur · Togo</small><small>+228 98 95 69 54</small></div></div>' +
       '<p>Graphiste indépendant, Déo crée des identités visuelles, des logos, des affiches et des emballages (étiquettes de produits cosmétiques et agroalimentaires). Il accompagne aussi les marques sur les réseaux sociaux.</p>' +
       '<p>Il a imaginé Mon ECC pour que chaque fidèle de l\'Église du Christianisme Céleste ait les cantiques, la Bible et la vie de l\'Église dans sa poche, dans sa langue.</p>' +
       '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
       '<h3>Collaborateurs</h3><p class="muted">Les noms des personnes qui participent au projet (saisie des cantiques, relecture, traduction) seront ajoutés ici.</p>' +
       '<h3>Merci</h3><p class="muted">À l\'Église du Christianisme Céleste, au Siège de Porto-Novo et à tous les chorales et fidèles qui font vivre ces cantiques.</p>' +
       '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>' +
+      '<div style="margin-top:12px">' + socialHtml() + '</div>' +
       '<button class="btn ghost" id="seeIntro" style="margin-top:12px">Revoir la présentation</button>';
     $('#seeIntro').addEventListener('click', showIntro);
   }
@@ -968,6 +977,7 @@
         (nstat === 'granted' ? '' : '<button class="btn primary" id="askNotif">Autoriser les notifications</button>') + '</div>' : '') +
       '<div class="card setting"><b>Code de verrouillage</b><small>' + (lockOn() ? 'Activé : l\'application demande ton code à l\'ouverture.' : 'Facultatif : protège l\'ouverture de l\'application par un code à 4 chiffres.') + '</small>' +
       (lockOn() ? '<div class="two-btn"><button class="btn ghost" id="pinChange">Changer le code</button><button class="btn ghost" id="pinOff">Désactiver</button></div>' : '<button class="btn primary" id="pinSet">Activer un code</button>') + '</div>' +
+      '<div style="margin:2px 0 10px">' + socialHtml() + '</div>' +
       '<a class="card tile setrow" href="#sauvegarde"><span class="ti c-teal"><svg viewBox="0 0 24 24"><path d="M7 18a4.5 4.5 0 0 1-.6-9 6 6 0 0 1 11.6 1.5A3.8 3.8 0 0 1 17.5 18z"/><path d="M12 11v6M9.5 13.5 12 11l2.5 2.5"/></svg></span><span><b>Sauvegarde et restauration</b><small>Retrouver tes données sur un autre téléphone</small></span>' + I.chev + '</a>' +
       '<div class="card setting"><b>Données</b><small>' + favs.length + ' favori(s) et ' + notes.length + ' note(s) enregistrés sur ce téléphone.</small>' +
       '<button class="btn ghost" id="clearFav">Effacer les favoris</button></div>';
@@ -1201,16 +1211,6 @@
       toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré');
       go();
     });
-  }
-
-  function viewCommunaute() {
-    setTab('menu');
-    setTop('Communauté', 'Bientôt dans Mon ECC', { back: true });
-    view.innerHTML = '<div class="card page"><div class="soonbadge">En préparation</div><h3>Discuter entre fidèles</h3><p>Bientôt, les membres inscrits pourront échanger directement dans l\'application :</p>' +
-      '<ul><li>un salon général et un salon par paroisse ;</li><li>les sujets de prière partagés, avec « Je prie pour toi » ;</li><li>les annonces de la paroisse (veillées, convocations) ;</li><li>les messages privés entre membres.</li></ul>' +
-      '<p class="muted" style="font-size:13.5px">Cette partie demande un serveur en ligne : elle arrivera dans une prochaine version.</p></div>' +
-      '<div class="stack" style="margin-top:14px"><button class="btn ghost" id="shareApp">Inviter des fidèles à installer Mon ECC</button></div>';
-    $('#shareApp').addEventListener('click', function () { shareText('Rejoins-moi sur Mon ECC : cantiques en 5 langues, Bible Louis Segond et agenda de l\'église.'); });
   }
 
   // ================= v0.0.6 : PROGRAMME ECC, TOME 2, LIVRETS, DÉCOUVRIR =================
@@ -1650,6 +1650,7 @@
     setTab('menu');
     setTop('Historique de l’ECC', 'Depuis 1947', { back: true });
     view.innerHTML = '<div class="card hero-ecc"><b>29 septembre 1947</b><small>Porto-Novo · naissance du Christianisme Céleste</small></div>' +
+      '<a class="card tile" href="#ppf" style="margin-bottom:12px"><span class="ti" style="background:#2F55E0">✝</span><span><b>Le Prophète Fondateur et ses successeurs</b><small>Samuel Biléou Joseph Oschoffa et les chefs de l’Église</small></span>' + I.chev + '</a>' +
       '<div class="card page timeline">' + storyHtml(E.hist) + '</div>' +
       '<p class="muted" style="font-size:12.5px;margin-top:10px">Sources : encyclopédies et travaux publiés sur l’ECC (Wikipédia, Dictionary of African Christian Biography). Les dates de la vie de l’Église sont celles retenues par la tradition céleste.</p>';
   }
@@ -2791,7 +2792,10 @@
         run(6000);
       }
       $('#stCap').innerHTML = (s.titre && (s.img || s.video) ? '<b>' + esc(s.titre) + '</b>' : '') + (s.texte ? '<p>' + esc(s.texte) + '</p>' : '') +
-        (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '"' + (/^https?:/.test(s.lien) ? ' target="_blank" rel="noopener"' : '') + ' id="stGo">Voir plus</a>' : '');
+        (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '"' + (/^https?:/.test(s.lien) ? ' target="_blank" rel="noopener"' : '') + ' id="stGo">Voir plus</a>' : '') +
+        sbarHtml('st:' + s.id, (s.titre || 'Mon ECC') + (s.texte ? '\n' + s.texte : '') + '\n\nVu dans Mon ECC : https://monecc.github.io/');
+      bindSbars($('#stCap'), function (c) { close(); setTimeout(function () { openComments(c); }, 260); });
+      fetchSocial(['st:' + s.id]);
       var g = $('#stGo'); if (g && !/^https?:/.test(s.lien)) g.addEventListener('click', close);
     }
     function next() { if (i < L.length - 1) { i++; show(); } else close(); }
@@ -2921,11 +2925,13 @@
       var e = docExt(d);
       return '<a class="card docrow" href="' + esc(remoteUrl(d.url)) + '" target="_blank" rel="noopener" download><span class="dext ' + esc(e) + '">' + esc(e === 'img' ? 'IMG' : e.toUpperCase()) + '</span><span class="dtx"><b>' + esc(d.nom || 'Document') + '</b><small>' + (d.taille ? fmtSize(d.taille) + ' · ' : '') + 'Toucher pour télécharger</small></span><span class="dl">⬇</span></a>';
     }).join('');
+    html += sbarHtml('art:' + a.id, share);
     html += '<div class="two-btn artshare"><a class="btn primary wa" href="https://wa.me/?text=' + encodeURIComponent(share) + '" target="_blank" rel="noopener">Partager sur WhatsApp</a>' + (navigator.share ? '<button class="btn ghost" id="artShare">Partager…</button>' : '') + '</div>';
     var more = allArticles().filter(function (x) { return x.id !== a.id; }).slice(0, 3);
     if (more.length) html += '<h2 class="section">À lire aussi</h2>' + more.map(artRow).join('');
     view.innerHTML = html;
     var sb = $('#artShare'); if (sb) sb.addEventListener('click', function () { navigator.share({ title: a.titre, text: artExcerpt(a, 160), url: link }).catch(function () {}); });
+    bindSbars(view); fetchSocial(['art:' + a.id]);
   }
   function catOf(k) { return SHOP_CATS.filter(function (c) { return c[0] === k; })[0] || ['autres', 'Article', '🛍']; }
   function allProduits() {
@@ -2960,20 +2966,126 @@
   function discRowHtml() {
     var SV = function (p) { return '<svg viewBox="0 0 24 24">' + p + '</svg>'; };
     var L = [
-      ['#actualites', '#4B2FD6', SV('<rect x="3" y="5" width="14" height="15" rx="2"/><path d="M17 9h3v9a2 2 0 0 1-2 2M7 9h6M7 13h6M7 16h4"/>'), 'Actualités', allArticles().some(function (a) { return seenArt.indexOf(a.id) < 0; })],
-      ['#flash', '#F59E0B', SV('<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'), 'Flash info'],
       ['#quiz', '#16A34A', SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>'), 'Quiz'],
-      ['#livrets', '#7C3AED', SV('<path d="M6 4h9l3 3v13H6z"/><path d="M9 10h6M9 14h6M9 18h3"/>'), 'Livrets'],
       ['#histoire', '#0EA5A0', SV('<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), 'Historique'],
-      ['#ppf', '#2F55E0', SV('<path d="M12 3v18M6 9h12"/>'), 'PPF & successeurs'],
       ['#grades', '#E5A800', SV('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'), 'Grades'],
       ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie'],
-      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique'],
-      ['#favoris', '#F43F5E', I.heart, 'Favoris']
+      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique']
     ];
     return '<div class="icongrid ig5">' + L.map(function (m) { return iconTile(m[0], m[1], m[2], m[3], m[4]); }).join('') + '</div>';
   }
 
+
+  // ---------- v0.0.31 : J'aime, commentaires et partage (comme sur Facebook) ----------
+  var socialCnt = load('socialCnt', {}), myLikes = load('myLikes', {});
+  var EMOJIS = ['🙏', '❤️', '🙌', '😊', '👏', '🔥', '✝️', '🕊️', 'Amen'];
+  function myPhone() { try { return profile ? fullPhone(profile) : ''; } catch (e) { return ''; } }
+  function sbarHtml(cible, share) {
+    var c = socialCnt[cible] || {}, on = !!myLikes[cible];
+    return '<div class="sbar" data-c="' + esc(cible) + '" data-share="' + esc(share || '') + '">' +
+      '<button class="sl' + (on ? ' on' : '') + '" type="button"><span class="ic">' + (on ? '❤️' : '🤍') + '</span>J’aime<b>' + (c.l || '') + '</b></button>' +
+      '<button class="sc" type="button"><span class="ic">💬</span>Commenter<b>' + (c.c || '') + '</b></button>' +
+      '<button class="ss" type="button"><span class="ic">↗</span>Partager</button></div>';
+  }
+  function bindSbars(root, onComment) {
+    $$('.sbar', root || view).forEach(function (bar) {
+      if (bar._bound) return; bar._bound = 1;
+      var cible = bar.getAttribute('data-c');
+      bar.querySelector('.sl').addEventListener('click', function (e) { e.stopPropagation(); toggleLike(cible); });
+      bar.querySelector('.sc').addEventListener('click', function (e) { e.stopPropagation(); if (onComment) onComment(cible); else openComments(cible); });
+      bar.querySelector('.ss').addEventListener('click', function (e) { e.stopPropagation(); shareText(bar.getAttribute('data-share') || 'Mon ECC'); });
+    });
+  }
+  function paintSbars(cible) {
+    $$('.sbar').forEach(function (bar) {
+      var k = bar.getAttribute('data-c'); if (cible && k !== cible) return;
+      var c = socialCnt[k] || {}, on = !!myLikes[k], l = bar.querySelector('.sl');
+      l.classList.toggle('on', on); l.querySelector('.ic').textContent = on ? '❤️' : '🤍'; l.querySelector('b').textContent = c.l || '';
+      bar.querySelector('.sc b').textContent = c.c || '';
+    });
+  }
+  function fetchSocial(cibles) {
+    if (!SYNC_URL || !cibles.length || navigator.onLine === false) return;
+    fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=social&ids=' + encodeURIComponent(cibles.slice(0, 60).join(',')) + '&phone=' + encodeURIComponent(myPhone()), { redirect: 'follow' })
+      .then(function (r) { return r.json(); }).then(function (j) {
+        if (!j || !j.ok || !j.data) return;
+        Object.keys(j.data).forEach(function (k) { var d = j.data[k]; socialCnt[k] = { l: d.l || 0, c: d.c || 0 }; if (d.me) myLikes[k] = 1; else if (d.me === false) delete myLikes[k]; });
+        save('socialCnt', socialCnt); save('myLikes', myLikes); paintSbars();
+      }).catch(function () {});
+  }
+  function toggleLike(cible) {
+    if (!SYNC_URL || navigator.onLine === false) { toast('Connexion Internet nécessaire'); return; }
+    var on = !myLikes[cible], c = socialCnt[cible] = socialCnt[cible] || {};
+    if (on) { myLikes[cible] = 1; c.l = (c.l || 0) + 1; } else { delete myLikes[cible]; c.l = Math.max(0, (c.l || 1) - 1); }
+    save('myLikes', myLikes); save('socialCnt', socialCnt); paintSbars(cible);
+    fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'like', cible: cible, phone: myPhone(), on: on }), redirect: 'follow' })
+      .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok && j.likes != null) { c.l = j.likes; save('socialCnt', socialCnt); paintSbars(cible); } }).catch(function () {});
+  }
+  function cmWhen(s) { var d = new Date(s); if (isNaN(d)) return ''; return d.getDate() + ' ' + MOIS[d.getMonth()].slice(0, 4) + '. ' + pad(d.getHours()) + 'h' + pad(d.getMinutes()); }
+  function openComments(cible) {
+    var adm = ADMIN_BUILD ? (load('admin', {}) || {}).code : '';
+    openSheet('<div class="cmts"><b style="font-size:17px">Commentaires</b><div id="cmList" class="cmlist"><p class="muted">Chargement…</p></div>' +
+      '<div class="emrow">' + EMOJIS.map(function (e) { return '<button type="button" data-em="' + e + '">' + e + '</button>'; }).join('') + '</div>' +
+      '<div class="cmform"><textarea id="cmTx" rows="2" maxlength="500" placeholder="Écris un commentaire… Les émojis de ton clavier marchent aussi."></textarea><button class="btn primary" id="cmGo" type="button">Publier</button></div>' +
+      '<p class="muted" style="font-size:11.5px;margin-top:6px">Ton nom et ta paroisse s’affichent avec ton commentaire. Reste respectueux : un commentaire déplacé est retiré.</p></div>');
+    var box = $('#sheetBody'), tx = $('#cmTx');
+    $$('[data-em]', box).forEach(function (b) {
+      b.addEventListener('click', function () { var e = b.getAttribute('data-em'), a = tx.selectionStart || tx.value.length; tx.value = tx.value.slice(0, a) + e + ' ' + tx.value.slice(a); tx.focus(); tx.selectionStart = tx.selectionEnd = a + e.length + 1; });
+    });
+    function paint(list) {
+      var c = socialCnt[cible] = socialCnt[cible] || {}; c.c = list.length; save('socialCnt', socialCnt); paintSbars(cible);
+      $('#cmList').innerHTML = list.length ? list.map(function (m) {
+        return '<div class="cm"><span class="cav">' + esc(String(m.nom || '?').trim().charAt(0).toUpperCase()) + '</span><div class="cmb"><b>' + esc(m.nom || 'Fidèle') + '</b><small>' + esc([m.paroisse, cmWhen(m.date)].filter(Boolean).join(' · ')) + '</small><p>' + esc(m.texte).replace(/\n/g, '<br>') + '</p>' +
+          (adm ? '<button class="cmdel" data-del="' + esc(m.id) + '" type="button">Retirer</button>' : '') + '</div></div>';
+      }).join('') : '<p class="muted">Aucun commentaire pour l’instant. Sois le premier !</p>';
+      $$('#cmList [data-del]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!confirm('Retirer ce commentaire pour tout le monde ?')) return;
+          fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'adminDelete', adminCode: adm, type: 'commentaire', id: b.getAttribute('data-del') }), redirect: 'follow' })
+            .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) { toast('Commentaire retiré'); reload(); } else toast('Impossible de retirer'); }).catch(function () { toast('Pas de connexion Internet'); });
+        });
+      });
+    }
+    function reload() {
+      if (!SYNC_URL || navigator.onLine === false) { $('#cmList').innerHTML = '<p class="muted">Connexion Internet nécessaire pour voir les commentaires.</p>'; return; }
+      fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=comments&id=' + encodeURIComponent(cible), { redirect: 'follow' })
+        .then(function (r) { return r.json(); }).then(function (j) { if (j && j.ok) paint(j.comments || []); else $('#cmList').innerHTML = '<p class="muted">Les commentaires ne sont pas encore disponibles.</p>'; })
+        .catch(function () { $('#cmList').innerHTML = '<p class="muted">Pas de connexion Internet.</p>'; });
+    }
+    reload();
+    $('#cmGo').addEventListener('click', function () {
+      var t = tx.value.trim(); if (!t) { toast('Écris ton commentaire'); return; }
+      if (!SYNC_URL || navigator.onLine === false) { toast('Connexion Internet nécessaire'); return; }
+      var btn = $('#cmGo'); btn.disabled = true; btn.textContent = '…';
+      fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'comment', cible: cible, phone: myPhone(), nom: (profile && profile.nom) || '', paroisse: (profile && profile.paroisse) || '', texte: t }), redirect: 'follow' })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          btn.disabled = false; btn.textContent = 'Publier';
+          if (j && j.ok) { tx.value = ''; reload(); }
+          else toast(j && j.error === 'limite' ? 'Tu as beaucoup commenté aujourd’hui, réessaie demain' : 'Commentaire impossible pour le moment');
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Publier'; toast('Pas de connexion Internet'); });
+    });
+  }
+  // fil de la communauté : articles et statuts, avec J'aime, commentaires et partage
+  function viewCommunaute() {
+    setTab('menu');
+    setTop('Communauté', 'Aime, commente et partage', { back: true });
+    var t = isoToday();
+    var posts = allArticles().map(function (a) { return { k: 'art:' + a.id, date: a.date || '', cat: a.cat || 'Actualité', titre: a.titre, texte: artExcerpt(a, 220), img: artCover(a), go: '#article-' + a.id, share: a.titre + '\n\nÀ lire dans Mon ECC : https://monecc.github.io/#article-' + encodeURIComponent(a.id) }; });
+    ((REMOTE && REMOTE.statuts) || []).filter(function (x) { return x && x.id && (x.titre || x.texte || x.img) && (!x.au || x.au >= t); }).forEach(function (x) {
+      posts.push({ k: 'st:' + x.id, date: x.du || '', cat: 'Statut', titre: x.titre || '', texte: x.texte || '', img: x.img || '', go: '', share: (x.titre || 'Mon ECC') + (x.texte ? '\n' + x.texte : '') + '\n\nVu dans Mon ECC : https://monecc.github.io/' });
+    });
+    posts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
+    view.innerHTML = '<div class="card comhead"><b>Le fil de la communauté</b><small>Les nouvelles de l’Église : aime, commente et partage avec les autres fidèles.</small></div>' +
+      (posts.length ? posts.map(function (p) {
+        return '<div class="card post"><div class="phead"><img src="logo.png" alt=""><span><b>Mon ECC</b><small>' + esc([p.cat, p.date ? fmtIsoY(p.date) : ''].filter(Boolean).join(' · ')) + '</small></span></div>' +
+          (p.go ? '<a class="pbody" href="' + p.go + '">' : '<div class="pbody">') + (p.titre ? '<b>' + esc(p.titre) + '</b>' : '') + (p.texte ? '<p>' + esc(p.texte) + '</p>' : '') +
+          (p.img ? '<img class="pimg" src="' + esc(remoteUrl(p.img)) + '" alt="" loading="lazy">' : '') + (p.go ? '<span class="aread">Lire la suite ›</span></a>' : '</div>') + sbarHtml(p.k, p.share) + '</div>';
+      }).join('') : '<div class="empty"><div class="ico">💬</div><b>Le fil arrive bientôt</b>Les articles et les statuts de l’Église apparaîtront ici. Tu pourras les aimer, les commenter et les partager.</div>') +
+      '<div class="stack" style="margin-top:14px"><button class="btn ghost" id="shareApp">Inviter des fidèles à installer Mon ECC</button></div>';
+    bindSbars(view);
+    fetchSocial(posts.map(function (p) { return p.k; }));
+    $('#shareApp').addEventListener('click', function () { shareText('Rejoins-moi sur Mon ECC : cantiques en 5 langues, Bible et vie de l’Église. Télécharge-la ici : https://monecc.github.io/telecharger.html'); });
+  }
 
   // ================= ROUTEUR =================
   function route() {
