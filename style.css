@@ -1702,5 +1702,5 @@ html.dark .about-head h1, html.dark .welcome h1 { color: #fff; }
 #splash .sp-foot { opacity: .9; }
 #splash .sp-foot img { width: 46px; height: 46px; border-radius: 50%; background: #fff; padding: 3px; border: 2px solid #FACC15; display: block; object-fit: contain; }
 .about-head h1 img.wmk, .welcome h1 img.wmk, .lock-box b img.wmk, #topTitle img.wmk { width: auto; border-radius: 0; box-shadow: none; margin: 0 auto; }
-.about-head h1 img.wmk { height: 34px; } .welcome h1 img.wmk { height: 32px; } .lock-box b img.wmk { height: 28px; } #topTitle img.wmk { height: 19px; margin: 0; }
+.about-head h1 img.wmk { height: 34px; } .welcome h1 img.wmk { height: 32px; } .lock-box b img.wmk { height: 28px; } #topTitle img.wmk { height: 22px; margin: 0; }
 .about-head h1, .welcome h1 { margin-top: 14px; margin-bottom: 10px; }
