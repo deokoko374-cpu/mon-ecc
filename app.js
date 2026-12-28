@@ -172,7 +172,7 @@
   // ---------- barre du haut ----------
   function setTop(title, sub, opts) {
     opts = opts || {};
-    if (title === 'Mon ECC') $('#topTitle').innerHTML = '<img class="wmk" src="img/monecc-scota-blanc.png" alt="Mon ECC">'; else $('#topTitle').textContent = title;
+    if (title === 'Mon ECC') $('#topTitle').innerHTML = '<img class="wmk" src="img/monecc-nom-blanc.png" alt="Mon ECC">'; else $('#topTitle').textContent = title;
     $('#topSub').textContent = sub || '';
     $('#topSub').hidden = !sub;
     $('#topSub').classList.toggle('homesub', !!opts.isHome);
@@ -927,7 +927,7 @@
   function viewApropos() {
     setTab('menu');
     setTop('À propos', 'Mon ECC', { back: true });
-    view.innerHTML = '<div class="card about-head"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-scota-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-scota-blanc.png" alt=""></h1><div class="muted">Version ' + D.version + '</div></div>' +
+    view.innerHTML = '<div class="card about-head"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><div class="muted">Version ' + D.version + '</div></div>' +
       '<div class="card page" style="margin-top:12px"><h3>L\'application</h3><p>Les cantiques de l\'Église du Christianisme Céleste, la Bible et ton agenda d\'église réunis dans ton téléphone, utilisables sans connexion Internet.</p>' +
       '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
       '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
@@ -1127,7 +1127,7 @@
     setTop(editing ? 'Mon profil' : 'Bienvenue', editing ? 'Modifier mes informations' : 'Inscription', { back: !!editing, isHome: !editing });
     var pc = paysOf(p.cc) || ['TG', 'Togo', '228'];
     var opt = '<span class="opt">facultatif</span>';
-    view.innerHTML = (editing ? '' : '<div class="welcome"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-scota-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-scota-blanc.png" alt=""></h1><p>Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.</p></div>') +
+    view.innerHTML = (editing ? '' : '<div class="welcome"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><p>Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.</p></div>') +
       '<form class="card page form" id="reg" autocomplete="on" novalidate>' +
       '<label for="rn" style="margin-top:0">Nom et prénoms <span class="req">*</span></label><input id="rn" autocomplete="name" placeholder="Ex. Kodjo Mensah" value="' + esc(p.nom) + '">' +
       '<label for="rt">Numéro de téléphone <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn"><span class="fl">' + flag(pc[0]) + '</span>+' + pc[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
@@ -2028,7 +2028,7 @@
   function lockOn() { return !!load('pin', null); }
   function showLock() {
     var el = document.createElement('div'); el.id = 'lock';
-    el.innerHTML = '<div class="lock-box"><img src="logo.png" alt=""><b><img class="wmk" src="img/monecc-scota-blanc.png" alt="Mon ECC"></b><small>Entre ton code</small><div class="pinbox"><i></i><i></i><i></i><i></i></div><div class="pad">' +
+    el.innerHTML = '<div class="lock-box"><img src="logo.png" alt=""><b><img class="wmk" src="img/monecc-nom-blanc.png" alt="Mon ECC"></b><small>Entre ton code</small><div class="pinbox"><i></i><i></i><i></i><i></i></div><div class="pad">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return '<button ' + (k === '' ? 'disabled' : 'data-k="' + k + '"') + '>' + k + '</button>'; }).join('') +
       '</div><button class="linkbtn" id="pinForgot">Code oublié ?</button><div id="pinRec" hidden><small>Écris le numéro de téléphone de ton inscription :</small><input id="pinTel" type="tel" inputmode="tel"><button class="btn primary" id="pinTelOk">Enlever le code</button></div></div>';
     document.body.appendChild(el);

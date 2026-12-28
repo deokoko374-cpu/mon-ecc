@@ -1690,7 +1690,7 @@ html.dark body.is-home #bgface { opacity: .7 !important; }
 .nbadge { left: 4px; }
 .newsslide b { font-size: 15.5px; }
 
-/* ===== v0.0.41 : nouveau logo (icône + « Mon ECC » en Scota, sous l'icône) ===== */
+/* ===== v0.0.41 : nouveau logo (icône + « Mon ECC » sous l’icône) ===== */
 .wmk { display: inline-block; height: 1em; width: auto; vertical-align: middle; }
 .wmk-b { display: none; } html.dark .wmk-n { display: none; } html.dark .wmk-b { display: inline-block; }
 #topTitle .wmk { height: 19px; display: block; }
@@ -1698,7 +1698,7 @@ html.dark body.is-home #bgface { opacity: .7 !important; }
 html.dark .about-head h1, html.dark .welcome h1 { color: #fff; }
 .about-head h1 .wmk { height: 34px; } .welcome h1 .wmk { height: 32px; }
 .lock-box b .wmk { height: 28px; }
-#splash .sp-logo { width: min(240px, 62vw); height: auto; display: block; margin-top: 6px; filter: drop-shadow(0 14px 26px rgba(10,5,40,.35)); }
+#splash .sp-logo { width: min(270px, 70vw); height: auto; display: block; margin-top: 6px; filter: drop-shadow(0 14px 26px rgba(10,5,40,.35)); }
 #splash .sp-foot { opacity: .9; }
 #splash .sp-foot img { width: 46px; height: 46px; border-radius: 50%; background: #fff; padding: 3px; border: 2px solid #FACC15; display: block; object-fit: contain; }
 .about-head h1 img.wmk, .welcome h1 img.wmk, .lock-box b img.wmk, #topTitle img.wmk { width: auto; border-radius: 0; box-shadow: none; margin: 0 auto; }

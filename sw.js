@@ -1,5 +1,5 @@
 // Mon ECC — fonctionnement hors connexion (version web)
-const CACHE = 'mon-ecc-v0.0.41';
+const CACHE = 'mon-ecc-v0.0.42';
 const CORE = [
   "./",
   "app.js",
@@ -29,8 +29,8 @@ const CORE = [
   "img/membre-h.webp",
   "img/membre-f.webp",
   "img/monecc-logo-splash.webp",
-  "img/monecc-scota-nuit.png",
-  "img/monecc-scota-blanc.png",
+  "img/monecc-nom-nuit.png",
+  "img/monecc-nom-blanc.png",
   "fonts/andika-400Regular.woff2",
   "fonts/andika-400Regular_Italic.woff2",
   "fonts/andika-700Bold.woff2",
