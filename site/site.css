@@ -212,3 +212,4 @@ form.form{background:#fff;border-radius:28px;padding:36px;box-shadow:var(--ombre
 .cta .lead,.carte.s .lead{color:#DDD6FE}
 .cta .eyebrow,.carte.s .eyebrow{color:var(--jaune)}
 @media (max-width:980px){.hero .t2{transform:translateX(-95%) rotate(-7deg)}.hero .t1{transform:translateX(-5%) rotate(4deg)}}
+.tel img{aspect-ratio:390/844;background:#ECE8FA}
