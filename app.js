@@ -252,7 +252,7 @@
   // écran d'ouverture : le logo de l'Église n'apparaît qu'ici
   function hideSplash() {
     var sp = document.getElementById('splash'); if (!sp) return;
-    var t0 = window.__splashT0 || Date.now(), wait = Math.max(300, 1600 - (Date.now() - t0));
+    var t0 = window.__splashT0 || Date.now(), wait = Math.max(300, 3000 - (Date.now() - t0)); // au moins 3 secondes, avant le code
     setTimeout(function () { sp.classList.add('out'); setTimeout(function () { if (sp.parentNode) sp.parentNode.removeChild(sp); }, 550); }, wait);
   }
   function cantTileHtml() {
@@ -1875,7 +1875,7 @@
     var lim2 = new Date(); lim2.setDate(lim2.getDate() - 14); var oldIso = lim2.getFullYear() + '-' + pad(lim2.getMonth() + 1) + '-' + pad(lim2.getDate());
     if (false) allArticles().slice().reverse().forEach(function (a) { if (a.notif !== false && (!a.date || a.date >= oldIso)) out.unshift({ id: 'art:' + a.id, k: 'Actualité', t: a.titre, d: artExcerpt(a, 120), go: '#article-' + a.id, img: artCover(a) }); });
     var soon = Date.now() + 3 * 86400000;
-    var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? apkUrl(UP.apk) : '#accueil' });
+    var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? apkUrl(updApk(UP)) : '#accueil' });
     myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
     notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
     return out;
@@ -2028,7 +2028,7 @@
   function lockOn() { return !!load('pin', null); }
   function showLock() {
     var el = document.createElement('div'); el.id = 'lock';
-    el.innerHTML = '<div class="lock-box"><img src="logo.png" alt=""><b><img class="wmk" src="img/monecc-nom-blanc.png" alt="Mon ECC"></b><small>Entre ton code</small><div class="pinbox"><i></i><i></i><i></i><i></i></div><div class="pad">' +
+    el.innerHTML = '<div class="lock-box"><span class="lock-ecc"><img src="img/ecc-logo.webp" alt="Église du Christianisme Céleste"></span><b><img class="wmk" src="img/monecc-nom-blanc.png" alt="Mon ECC"></b><small>Entre ton code</small><div class="pinbox"><i></i><i></i><i></i><i></i></div><div class="pad">' +
       [1, 2, 3, 4, 5, 6, 7, 8, 9, '', 0, '⌫'].map(function (k) { return '<button ' + (k === '' ? 'disabled' : 'data-k="' + k + '"') + '>' + k + '</button>'; }).join('') +
       '</div><button class="linkbtn" id="pinForgot">Code oublié ?</button><div id="pinRec" hidden><small>Écris le numéro de téléphone de ton inscription :</small><input id="pinTel" type="tel" inputmode="tel"><button class="btn primary" id="pinTelOk">Enlever le code</button></div></div>';
     document.body.appendChild(el);
@@ -2686,15 +2686,15 @@
 
   // ---------- mises à jour ----------
   // v0.0.38 : un lien d'APK incomplet est toujours complété avec l'adresse du site
+  function updApk(U) { return ADMIN_BUILD ? U.apkAdmin : U.apk; }
   function apkUrl(u) { u = String(u || ''); return /^https?:\/\//.test(u) ? u : REMOTE_BASE + u.replace(/^\.?\/+/, ''); }
   function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
   function updateCardHtml() {
     var U = REMOTE && REMOTE.miseAJour;
-    if (ADMIN_BUILD) return '';
-    if (!U || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
+    if (!U || !updApk(U) || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
     if (load('updDismiss', '') === U.version) return '';
     return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
-      '<div class="pact"><a class="btn primary sm" href="' + esc(apkUrl(U.apk)) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
+      '<div class="pact"><a class="btn primary sm" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
   }
   function bindUpdateCard() {
     var l = $('#updLater'); if (l) l.addEventListener('click', function () { save('updDismiss', REMOTE.miseAJour.version); var c = $('#updCard'); if (c) c.remove(); });
@@ -2768,13 +2768,13 @@
   }
   // ---------- actualiser : nouveau contenu et mises à jour ----------
   function updateInfo() {
-    if (ADMIN_BUILD) return null;
     var U = REMOTE && REMOTE.miseAJour;
+    if (ADMIN_BUILD && !(U && U.apkAdmin)) return null;
     return (U && U.version && verNum(U.version) > verNum(D.version)) ? U : null;
   }
   function updateSheet(U) {
     openSheet('<div class="updsheet"><span class="upbig">⬆️</span><b>Mise à jour disponible</b><small>Version ' + esc(U.version) + ' · tu as la ' + esc(D.version) + '</small><p>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</p></div>' +
-      (NATIVE ? '<a class="btn primary" href="' + esc(apkUrl(U.apk)) + '" target="_blank" rel="noopener">Télécharger la mise à jour</a><p class="hint" style="margin-top:8px">Quand le téléchargement est fini, ouvre le fichier et touche « Installer ». Tes favoris et ton profil sont conservés.</p>'
+      (NATIVE ? '<a class="btn primary" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener">Télécharger la mise à jour</a><p class="hint" style="margin-top:8px">Quand le téléchargement est fini, ouvre le fichier et touche « Installer ». Tes favoris et ton profil sont conservés.</p>'
         : '<button class="btn primary" id="updWeb">Mettre à jour maintenant</button>') +
       '<button class="btn ghost" data-close style="margin-top:8px">Plus tard</button>');
     var w = $('#updWeb'); if (w) w.addEventListener('click', function () { webUpdateNow(true); });

@@ -1704,3 +1704,15 @@ html.dark .about-head h1, html.dark .welcome h1 { color: #fff; }
 .about-head h1 img.wmk, .welcome h1 img.wmk, .lock-box b img.wmk, #topTitle img.wmk { width: auto; border-radius: 0; box-shadow: none; margin: 0 auto; }
 .about-head h1 img.wmk { height: 34px; } .welcome h1 img.wmk { height: 32px; } .lock-box b img.wmk { height: 28px; } #topTitle img.wmk { height: 22px; margin: 0; }
 .about-head h1, .welcome h1 { margin-top: 14px; margin-bottom: 10px; }
+
+/* v0.0.44 : le logo de l'Église en premier à l'ouverture (au moins 3 s), puis le code */
+#splash .sp-in { gap: 14px; }
+#splash .sp-card { width: min(300px, 78vw); background: #fff; border-radius: 26px; padding: 18px 18px 14px; border: 3px solid #FACC15; box-shadow: 0 0 0 9px rgba(250,204,21,.14), 0 22px 46px rgba(8,4,40,.45); }
+#splash .sp-ecc { width: 100%; height: auto; display: block; }
+#splash .sp-mon { height: 30px; width: auto; display: block; margin-top: 10px; opacity: .95; }
+#splash .sp-tag { font-size: 12.5px; font-weight: 700; letter-spacing: .08em; color: #FDE68A; }
+#splash .sp-bar { position: absolute; bottom: calc(34px + env(safe-area-inset-bottom, 0px)); width: 120px; height: 4px; border-radius: 4px; background: rgba(255,255,255,.18); overflow: hidden; }
+#splash .sp-bar i { display: block; height: 100%; width: 100%; background: #FACC15; border-radius: 4px; transform-origin: left; animation: spBar 3s linear both; }
+@keyframes spBar { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+.lock-box .lock-ecc { display: block; width: 168px; background: #fff; border-radius: 18px; padding: 10px 10px 8px; border: 2px solid #FACC15; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+.lock-box .lock-ecc img { width: 100%; height: auto; border-radius: 0; box-shadow: none; display: block; }
