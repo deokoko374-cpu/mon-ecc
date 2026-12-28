@@ -916,13 +916,14 @@
 
   var TIKTOK = 'https://www.tiktok.com/@monecc.tg';
   var YOUTUBE = 'https://www.youtube.com/@Monecctogo';
+  var FACEBOOK = 'https://www.facebook.com/@moneccworld';
   function socialHtml() {
     var TT = '<svg viewBox="0 0 24 24"><path d="M14 3v11.5a3.5 3.5 0 1 1-3.5-3.5"/><path d="M14 3c.4 2.6 2.2 4.4 5 4.6"/></svg>';
     var FB = '<svg viewBox="0 0 24 24"><path d="M14 8h3V4h-3a4 4 0 0 0-4 4v3H7v4h3v6h4v-6h3l1-4h-4V8z"/></svg>';
     var YT = '<svg viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="4"/><path d="M10.5 9.5v5l4-2.5z"/></svg>';
     return '<div class="card follow"><b>Suivez-nous sur</b><div class="fwrap">' +
       '<a class="fbtn tt" href="' + TIKTOK + '" target="_blank" rel="noopener"><span>' + TT + '</span>TikTok<small>@monecc.tg</small></a>' +
-      '<span class="fbtn fb soon"><span>' + FB + '</span>Facebook<small>Bientôt</small></span>' +
+      '<a class="fbtn fb" href="' + FACEBOOK + '" target="_blank" rel="noopener"><span>' + FB + '</span>Facebook<small>@moneccworld</small></a>' +
       '<a class="fbtn yt" href="' + YOUTUBE + '" target="_blank" rel="noopener"><span>' + YT + '</span>YouTube<small>@Monecctogo</small></a></div></div>';
   }
   function viewApropos() {
@@ -2939,7 +2940,7 @@
       texte: 'Mon ECC est aussi un **site web** : https://monecc.github.io\n\nSans rien installer, tu y retrouves les cantiques, la Bible, le programme des cultes, l’agenda et les actualités de l’Église, sur ordinateur, tablette ou téléphone.\n\n## Ce que tu peux faire sur le site\n- Chercher un cantique par son numéro ou ses paroles.\n- Lire les textes du jour et le programme de l’année.\n- Télécharger l’application Android.\n\nLe site et l’application sont mis à jour en même temps.' },
     { id: 'ecc-tiktok', vis: 'tiktok', une: '2027-06-30', cat: 'Mon ECC', date: '2026-12-25', cover: 'img/actu-tiktok.webp',
       titre: 'Suis Mon ECC sur TikTok', resume: 'Nouveautés et cantiques en vidéo sur @monecc.tg.',
-      texte: 'Mon ECC est sur **TikTok** : https://www.tiktok.com/@monecc.tg\n\nAbonne-toi pour voir les nouveautés de l’application, des cantiques en vidéo et la vie de l’Église.\n\nMon ECC est aussi sur **YouTube** : https://www.youtube.com/@Monecctogo (tutoriels d’installation sur Android et iPhone). Facebook arrive bientôt.' }
+      texte: 'Mon ECC est sur **TikTok** : https://www.tiktok.com/@monecc.tg\n\nAbonne-toi pour voir les nouveautés de l’application, des cantiques en vidéo et la vie de l’Église.\n\nMon ECC est aussi sur **YouTube** : https://www.youtube.com/@Monecctogo (tutoriels d’installation sur Android et iPhone), et sur **Facebook** : https://www.facebook.com/@moneccworld' }
   ];
   function allArticles() {
     var a = ((REMOTE && REMOTE._srvArticles) || []).concat((REMOTE && REMOTE.articles) || []).concat(ACTUS_ECC), seen = {};
