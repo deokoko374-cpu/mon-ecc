@@ -1132,38 +1132,66 @@
   }
 
   // ================= INSCRIPTION / PROFIL =================
+  // v0.0.48 : étape 1 = numéro WhatsApp + code à 4 chiffres (donné sur la page de téléchargement),
+  // étape 2 = paroisse, ville, pays, grade et âge. Sans code : nom, numéro et sexe en plus.
   var GRADES = ['Membre', 'Choriste', 'Visionnaire', 'Prophète', 'Prophétesse', 'Leader', 'Senior Leader', 'Évangéliste', 'Senior Évangéliste', 'Wolijah', 'Pasteur', 'Mère / Maman'];
-  function viewInscription(editing) {
-    var p = Object.assign({ nom: '', cc: 'TG', tel: '', email: '', sexe: '', grade: '', paroisse: '', ville: '', pays: '', langue: settings.lang, naissance: '' }, profile || {});
+  var GRADE_VISIT = 'Visiteur / pas encore membre';
+  function ccPicker(cur, onPick) {
+    openSheet('<b style="font-size:17px">Choisis ton pays</b><label class="searchbox card" style="margin:12px 0;box-shadow:none">' + I.search + '<input id="ccq" type="search" placeholder="Rechercher un pays ou un indicatif"></label><div class="cclist" id="ccl"></div>');
+    function draw(q) {
+      var f = fold(q || '').replace(/^\+/, '');
+      var list = PAYS.filter(function (c) { return !f || fold(c[1]).indexOf(f) >= 0 || c[2].indexOf(f) === 0 || c[0].toLowerCase() === f; });
+      if (f) list.sort(function (x, y) { var sx = (fold(x[1]).indexOf(f) === 0 || x[2] === f) ? 0 : 1, sy = (fold(y[1]).indexOf(f) === 0 || y[2] === f) ? 0 : 1; return sx - sy; });
+      else list = ['TG', 'BJ', 'GH', 'NG', 'CI', 'BF', 'ML', 'FR'].map(paysOf).filter(Boolean).concat([null], list);
+      $('#ccl').innerHTML = list.map(function (c) {
+        if (!c) return '<div class="ccsep">Tous les pays</div>';
+        return '<button type="button" data-c="' + c[0] + '"' + (c[0] === cur ? ' class="on"' : '') + '><span class="fl">' + flag(c[0]) + '</span><span class="nm">' + esc(c[1]) + '</span><span class="dc">+' + c[2] + '</span></button>';
+      }).join('') || '<div class="hint">Aucun pays trouvé.</div>';
+      $$('#ccl button').forEach(function (b) { b.addEventListener('click', function () { closeSheet(); onPick(b.getAttribute('data-c')); }); });
+    }
+    draw(''); $('#ccq').addEventListener('input', function () { draw(this.value); });
+  }
+  function ccBtnHtml(cc) { var c = paysOf(cc) || ['TG', 'Togo', '228']; return '<span class="fl">' + flag(c[0]) + '</span>+' + c[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>'; }
+  function paysByName(n) { n = fold(n || ''); if (!n) return ''; var c = PAYS.filter(function (x) { return fold(x[1]) === n || x[0].toLowerCase() === n; })[0]; return c ? c[0] : ''; }
+  function regErr(msg) { var el = $('#regErr'); if (!el) return; el.textContent = msg; el.hidden = !msg; if (msg) el.scrollIntoView({ block: 'center' }); }
+  function welcomeHtml(txt) { return '<div class="welcome"><h1 class="wlogo"><img class="wmk-n" src="img/monecc-logo-clair.png" alt="Mon ECC"><img class="wmk-b" src="img/monecc-logo-sombre.png" alt=""></h1><p>' + txt + '</p></div>'; }
+
+  function viewInscription(editing, st) {
+    if (!editing && !st && SYNC_URL) return viewConnexion();
+    st = st || {};
+    var p = Object.assign({ nom: '', cc: 'TG', tel: '', email: '', sexe: '', grade: '', paroisse: '', ville: '', pays: '', langue: settings.lang, naissance: '', code: '' }, profile || {}, st.p || {});
+    var viaCode = !editing && !!st.viaCode;
+    var cc = p.cc || 'TG';
     setTab(editing ? 'menu' : null);
     setTop(editing ? 'Mon profil' : 'Bienvenue', editing ? 'Modifier mes informations' : 'Inscription', { back: !!editing, isHome: !editing });
-    var pc = paysOf(p.cc) || ['TG', 'Togo', '228'];
-    var opt = '<span class="opt">facultatif</span>';
-    view.innerHTML = (editing ? '' : '<div class="welcome"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><p>Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.</p></div>') +
+    var req = ' <span class="req">*</span>', opt = '<span class="opt">facultatif</span>';
+    var age = String(p.naissance || '').replace(/^\d{4}-\d\d-\d\d$/, function (d) { var a = new Date().getFullYear() - +d.slice(0, 4); return a > 0 && a < 120 ? String(a) : ''; });
+    var grades = GRADES.concat([GRADE_VISIT]);
+    view.innerHTML = (editing ? '' : welcomeHtml(viaCode ? 'Bienvenue, ' + esc(p.nom.split(/\s+/)[0]) + ' ! Encore quelques informations pour commencer.' : 'Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.')) +
       '<form class="card page form" id="reg" autocomplete="on" novalidate>' +
-      '<label for="rn" style="margin-top:0">Nom et prénoms <span class="req">*</span></label><input id="rn" autocomplete="name" placeholder="Ex. Kodjo Mensah" value="' + esc(p.nom) + '">' +
-      '<label for="rt">Numéro WhatsApp <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn"><span class="fl">' + flag(pc[0]) + '</span>+' + pc[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
-      '<label for="rp">Paroisse <span class="req">*</span></label><input id="rp" list="parlist" autocomplete="off" placeholder="Choisis ou écris ta paroisse" value="' + esc(p.paroisse) + '"><datalist id="parlist"><option value="Pas encore de paroisse">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist><p class="hint" style="margin-top:4px">Pour recevoir les informations de ta paroisse. Pas encore de paroisse ? Choisis « Pas encore de paroisse ».</p>' +
-      (editing ? '' : '<div id="rv0w" hidden><label for="rv0">Ville <span class="req">*</span></label><input id="rv0" autocomplete="address-level2" placeholder="Ex. Lomé"></div>') +
-      '<div class="err" id="regErr" hidden></div>' +
-      '<div id="optBox"' + (editing ? '' : ' hidden') + '>' +
-      '<h3 class="opt-title">Informations facultatives</h3><p class="hint" style="margin-top:0">Tu peux laisser ces champs vides.</p>' +
+      (viaCode
+        ? '<div class="idsum"><b>' + esc(p.nom) + '</b><span>' + flag(cc) + ' +' + (paysOf(cc) || [0, 0, ''])[2] + ' ' + esc(p.tel) + (p.sexe ? ' · ' + esc(p.sexe) : '') + '</span><button type="button" class="linkbtn" id="notMe">Ce n’est pas moi</button></div>'
+        : '<label for="rn" style="margin-top:0">Nom et prénoms' + req + '</label><input id="rn" autocomplete="name" placeholder="Ex. Kodjo Mensah" value="' + esc(p.nom) + '">' +
+          '<label for="rt">Numéro WhatsApp' + req + '</label><div class="phone"><button type="button" class="cc" id="ccBtn">' + ccBtnHtml(cc) + '</button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
+          '<label>Sexe' + req + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>') +
+      '<label for="rp"' + (viaCode ? ' style="margin-top:0"' : '') + '>Paroisse' + req + '</label><input id="rp" list="parlist" autocomplete="off" placeholder="Choisis ou écris ta paroisse" value="' + esc(p.paroisse) + '"><datalist id="parlist"><option value="Pas encore de paroisse">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist>' +
+      '<div class="two"><div><label for="rv">Ville' + req + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
+      '<div><label for="rpy">Pays' + req + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + ((p.pays || cc) === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
+      '<div class="two"><div><label for="rg">Grade' + req + '</label><select id="rg"><option value="">Choisir…</option>' + grades.map(function (g) { return '<option' + (p.grade === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + (p.grade && grades.indexOf(p.grade) < 0 ? '<option selected>' + esc(p.grade) + '</option>' : '') + '</select></div>' +
+      '<div><label for="rb">Âge' + req + '</label><input id="rb" type="number" inputmode="numeric" min="5" max="110" placeholder="Ex. 28" value="' + esc(age) + '"></div></div>' +
       '<label for="re">E-mail ' + opt + '</label><input id="re" type="email" inputmode="email" autocomplete="email" placeholder="nom@exemple.com" value="' + esc(p.email) + '">' +
-      '<label>Sexe ' + opt + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
-      '<label for="rg">Grade dans l\'Église ' + opt + '</label><input id="rg" list="grades" placeholder="Ex. Leader, Choriste…" value="' + esc(p.grade) + '"><datalist id="grades">' + GRADES.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
-
-      '<div class="two"><div><label for="rv">Ville ' + opt + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
-      '<div><label for="rpy">Pays ' + opt + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + (p.pays === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
-      '<label for="rb">Âge ' + opt + '</label><input id="rb" type="number" inputmode="numeric" min="5" max="110" placeholder="Ex. 28" value="' + esc(String(p.naissance || '').replace(/^\d{4}-\d\d-\d\d$/, function (d) { var a = new Date().getFullYear() - +d.slice(0, 4); return a > 0 && a < 120 ? a : ''; })) + '">' +
-      '<label>Langue de cantiques préférée ' + opt + '</label><div class="cats" id="lgs">' + LANGS.map(function (l) { return '<button type="button" data-v="' + l + '" class="' + (p.langue === l ? 'on' : '') + '">' + LANG[l].name + '</button>'; }).join('') + '</div>' +
-      '<label for="rc">Code secret ' + opt + '</label><input id="rc" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 à 6 chiffres" value="' + esc(p.code || '') + '">' +
-      '<p class="hint" style="margin-top:6px">Il te permettra de retrouver tes favoris et tes notes sur un autre téléphone, avec le même numéro.</p></div>' +
-      (editing ? '' : '<p class="hint" style="margin-top:14px">Tu pourras compléter ton profil plus tard (sexe, âge, grade, e-mail…) dans « Plus » → « Mon profil ».</p>') +
-      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'administrateur de Mon ECC (Déo Egno-N\'tor) pour gérer ton compte. Ton code secret n\'est jamais visible par l\'administrateur.</p>'
+      (editing
+        ? '<h3 class="opt-title">Préférences</h3>' +
+          '<label>Langue de cantiques préférée ' + opt + '</label><div class="cats" id="lgs">' + LANGS.map(function (l) { return '<button type="button" data-v="' + l + '" class="' + (p.langue === l ? 'on' : '') + '">' + LANG[l].name + '</button>'; }).join('') + '</div>' +
+          '<label for="rc">Code secret ' + opt + '</label><input id="rc" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 à 6 chiffres" value="' + esc(p.code || '') + '">' +
+          '<p class="hint" style="margin-top:6px">C’est aussi le code à 4 chiffres de la page de téléchargement. Il te permet de retrouver tes données sur un autre téléphone.</p>'
+        : '') +
+      '<div class="err" id="regErr" hidden></div>' +
+      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'administrateur de Mon ECC (Déo Egno-N\'tor) pour gérer ton compte. Ton code n\'est jamais visible par l\'administrateur.</p>'
         : '<p class="consent">🔒 Tes informations restent sur ton téléphone.</p>') +
       (editing && SYNC_URL ? '<div class="syncbox" id="syncbox"></div>' : '') +
       '<div class="stack" style="margin-top:14px"><button class="btn primary" type="submit">' + (editing ? 'Enregistrer' : 'Commencer') + '</button></div></form>';
-    var cc = pc[0];
+
     function pickOne(sel, key) {
       $$(sel + ' button', view).forEach(function (b) {
         b.addEventListener('click', function () {
@@ -1175,61 +1203,42 @@
       });
     }
     pickOne('#sx', 'sexe'); pickOne('#lgs', 'langue');
+    if ($('#notMe')) $('#notMe').addEventListener('click', function () { viewConnexion(); });
+    if ($('#ccBtn')) $('#ccBtn').addEventListener('click', function () {
+      ccPicker(cc, function (c) { cc = c; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!$('#rpy').value || !editing) $('#rpy').value = cc; $('#rt').focus(); });
+    });
     function parMatch(v) { v = fold(v || ''); if (!v) return null; var L = allParoisses().filter(function (x) { return fold(x.nom) === v; }); if (!L.length) return null; return L.filter(function (x) { return (x.pays || '').toUpperCase() === cc; })[0] || L[0]; }
-    var rv0w = $('#rv0w');
-    if (rv0w) $('#rp').addEventListener('input', function () { var v = this.value.trim(); rv0w.hidden = !v || !!parMatch(v); });
+    $('#rp').addEventListener('change', function () { var m = parMatch(this.value); if (m && m.ville && !$('#rv').value.trim()) $('#rv').value = m.ville; if (m && m.pays && /^[A-Z]{2}$/.test(m.pays) && paysOf(m.pays)) $('#rpy').value = m.pays; });
     var sb = $('#syncbox');
     if (sb) {
-      var st = load('syncState', null);
+      var ss = load('syncState', null);
       var msg = !profile.code ? ['', 'Ajoute un code secret pour sauvegarder tes données en ligne.'] :
-        (st && st.st === 'ok' ? ['ok', 'Données sauvegardées en ligne'] : (st && st.st === 'wait' ? ['wait', 'En attente de connexion Internet'] : ['', 'Sauvegarde en ligne active']));
-      sb.innerHTML = '<span class="dotst ' + msg[0] + '"></span><span>' + msg[1] + (st && st.at ? ' · ' + new Date(st.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</span>';
+        (ss && ss.st === 'ok' ? ['ok', 'Données sauvegardées en ligne'] : (ss && ss.st === 'wait' ? ['wait', 'En attente de connexion Internet'] : ['', 'Sauvegarde en ligne active']));
+      sb.innerHTML = '<span class="dotst ' + msg[0] + '"></span><span>' + msg[1] + (ss && ss.at ? ' · ' + new Date(ss.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</span>';
     }
-    $('#ccBtn').addEventListener('click', function () {
-      openSheet('<b style="font-size:17px">Choisis ton pays</b><label class="searchbox card" style="margin:12px 0;box-shadow:none">' + I.search + '<input id="ccq" type="search" placeholder="Rechercher un pays ou un indicatif"></label><div class="cclist" id="ccl"></div>');
-      function draw(q) {
-        var f = fold(q || '').replace(/^\+/, '');
-        var list = PAYS.filter(function (c) { return !f || fold(c[1]).indexOf(f) >= 0 || c[2].indexOf(f) === 0 || c[0].toLowerCase() === f; });
-        if (f) list.sort(function (x, y) {
-          var sx = (fold(x[1]).indexOf(f) === 0 || x[2] === f) ? 0 : 1, sy = (fold(y[1]).indexOf(f) === 0 || y[2] === f) ? 0 : 1;
-          return sx - sy;
-        });
-        var top = ['TG', 'BJ', 'GH', 'NG', 'CI', 'BF', 'ML', 'FR'];
-        if (!f) list = top.map(paysOf).filter(Boolean).concat([null], list);
-        $('#ccl').innerHTML = list.map(function (c) {
-          if (!c) return '<div class="ccsep">Tous les pays</div>';
-          return '<button type="button" data-c="' + c[0] + '"' + (c[0] === cc ? ' class="on"' : '') + '><span class="fl">' + flag(c[0]) + '</span><span class="nm">' + esc(c[1]) + '</span><span class="dc">+' + c[2] + '</span></button>';
-        }).join('') || '<div class="hint">Aucun pays trouvé.</div>';
-        $$('#ccl button').forEach(function (b) {
-          b.addEventListener('click', function () {
-            cc = b.getAttribute('data-c'); var c = paysOf(cc);
-            $('#ccBtn').innerHTML = '<span class="fl">' + flag(cc) + '</span>+' + c[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg>';
-            if (!$('#rpy').value) $('#rpy').value = cc;
-            closeSheet(); $('#rt').focus();
-          });
-        });
-      }
-      draw('');
-      $('#ccq').addEventListener('input', function () { draw(this.value); });
-    });
     $('#reg').addEventListener('submit', function (e) {
       e.preventDefault();
-      var nom = $('#rn').value.trim(), tel = $('#rt').value.replace(/[^\d]/g, '');
+      var nom = viaCode ? p.nom : $('#rn').value.trim().replace(/\s+/g, ' ');
+      var tel = viaCode ? String(p.tel) : $('#rt').value.replace(/[^\d]/g, '').replace(/^0+/, '');
+      var par = $('#rp').value.trim(), ville = $('#rv').value.trim(), pays = $('#rpy').value, grade = $('#rg').value, ag = $('#rb').value.trim();
+      var mail = $('#re').value.trim(), code = $('#rc') ? $('#rc').value.trim() : (p.code || '');
       var err = '';
-      var par = $('#rp').value.trim(), pm = parMatch(par), v0 = $('#rv0') ? $('#rv0').value.trim() : '';
       if (nom.length < 2) err = 'Écris ton nom et tes prénoms.';
       else if (tel.length < 6 || tel.length > 15) err = 'Écris un numéro WhatsApp valide.';
+      else if (!p.sexe) err = 'Choisis Homme ou Femme.';
       else if (par.length < 2) err = 'Choisis ta paroisse (ou « Pas encore de paroisse »).';
-      else if ($('#rv0') && !pm && v0.length < 2) err = 'Écris ta ville.';
-      var mail = $('#re').value.trim();
-      if (!err && mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) err = 'L\'e-mail ne semble pas valide (ou laisse-le vide).';
-      var code = $('#rc').value.trim();
-      if (!err && code && !/^\d{4,6}$/.test(code)) err = 'Le code secret doit compter 4 à 6 chiffres (ou laisse-le vide).';
-      if (err) { var el = $('#regErr'); el.textContent = err; el.hidden = false; el.scrollIntoView({ block: 'center' }); return; }
+      else if (ville.length < 2) err = 'Écris ta ville.';
+      else if (!pays) err = 'Choisis ton pays.';
+      else if (!grade) err = 'Choisis ton grade dans l’Église (ou « Visiteur »).';
+      else if (!/^\d{1,3}$/.test(ag) || +ag < 5 || +ag > 110) err = 'Écris ton âge (en années).';
+      else if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) err = 'L\'e-mail ne semble pas valide (ou laisse-le vide).';
+      else if (code && !/^\d{4,6}$/.test(code)) err = 'Le code secret doit compter 4 à 6 chiffres (ou laisse-le vide).';
+      if (err) { regErr(err); return; }
+      regErr('');
       var isNew = !profile;
-      profile = { nom: nom, cc: cc, indicatif: paysOf(cc)[2], tel: tel, email: mail, sexe: p.sexe, grade: $('#rg').value.trim(), paroisse: par,
-        ville: $('#rv').value.trim() || v0 || (pm && pm.ville) || '', pays: $('#rpy').value || cc, naissance: $('#rb').value, langue: p.langue || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
-      if (tzOfPays($('#rpy').value || cc) != null && settings.tz !== 'auto') { settings.tz = 'auto'; save('settings', settings); }
+      profile = { nom: nom, cc: cc, indicatif: (paysOf(cc) || [0, 0, '228'])[2], tel: tel, email: mail, sexe: p.sexe, grade: grade, paroisse: par,
+        ville: ville, pays: pays, naissance: ag, langue: p.langue || settings.lang || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
+      if (tzOfPays(pays || cc) != null && settings.tz !== 'auto') { settings.tz = 'auto'; save('settings', settings); }
       save('profile', profile); applyTz(); if (typeof resyncReminders === 'function') resyncReminders();
       var go = function () {
         if (isNew) { if (location.hash === '#accueil') route(); else location.hash = '#accueil'; }
@@ -1237,24 +1246,63 @@
       };
       if (SYNC_URL) {
         var btn = $('#reg button[type=submit]'); btn.textContent = 'Connexion…'; btn.disabled = true;
-        var req = isNew ? registerRemote(code) : api({ action: 'update', phone: fullPhone(profile), code: code, profile: publicProfile(profile), device: device(), version: D.version });
-        req.then(function (r) {
+        var rq = isNew ? registerRemote(code) : api({ action: 'update', phone: fullPhone(profile), code: code, profile: publicProfile(profile), device: device(), version: D.version });
+        rq.then(function (r) {
           btn.disabled = false;
-          if (r && r.status === 'restored') { restoreData(r.data); setSyncState('ok'); toast('Bon retour, ' + nom.split(/\s+/)[0] + ' ! Tes données ont été récupérées'); go(); return; }
+          if (r && r.status === 'restored') { if (r.data) restoreData(r.data); setSyncState('ok'); toast('Bienvenue, ' + nom.split(/\s+/)[0] + ' !'); go(); return; }
           if (r && r.status === 'exists') { askCodeSheet(go); return; }
           setSyncState(r && r.ok ? 'ok' : 'err');
           if (r && r.ok && code) pushData();
           toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré'); go();
         }).catch(function () {
-          try { localStorage.setItem('cc.pendingReg', 'true'); } catch (e) {}
+          try { localStorage.setItem('cc.pendingReg', 'true'); } catch (e2) {}
           setSyncState('wait'); btn.disabled = false;
           toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' ! (envoi dès qu\'Internet revient)' : 'Profil enregistré'); go();
         });
         return;
       }
-      if (profile.langue && LANGS.indexOf(profile.langue) >= 0) { settings.lang = profile.langue; themeLang = profile.langue; save('settings', settings); }
       toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré');
       go();
+    });
+  }
+
+  // étape 1 : numéro WhatsApp + code à 4 chiffres
+  function viewConnexion() {
+    var cc = 'TG';
+    setTab(null);
+    setTop('Bienvenue', 'Inscription', { isHome: true });
+    view.innerHTML = welcomeHtml('Cantiques en 5 langues, Bible, agenda… Connecte-toi avec ton numéro WhatsApp et ton code.') +
+      '<form class="card page form" id="lg" novalidate>' +
+      '<label for="lt" style="margin-top:0">Numéro WhatsApp <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn">' + ccBtnHtml(cc) + '</button><input id="lt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00"></div>' +
+      '<label for="lk">Code à 4 chiffres <span class="req">*</span></label><input id="lk" class="codein" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="• • • •">' +
+      '<p class="hint" style="margin-top:6px">C’est le code affiché sur la page de téléchargement, celui que tu as envoyé sur WhatsApp.</p>' +
+      '<div class="err" id="regErr" hidden></div>' +
+      '<div class="stack" style="margin-top:14px"><button class="btn primary" type="submit">Continuer</button><button class="btn" type="button" id="noCode">Je n’ai pas de code</button></div></form>';
+    $('#ccBtn').addEventListener('click', function () { ccPicker(cc, function (c) { cc = c; $('#ccBtn').innerHTML = ccBtnHtml(cc); $('#lt').focus(); }); });
+    $('#noCode').addEventListener('click', function () { viewInscription(false, { viaCode: false, p: { cc: cc, tel: $('#lt').value.replace(/[^\d]/g, '').replace(/^0+/, '') } }); window.scrollTo(0, 0); });
+    $('#lg').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var tel = $('#lt').value.replace(/[^\d]/g, '').replace(/^0+/, ''), code = $('#lk').value.replace(/\D/g, '');
+      if (tel.length < 6 || tel.length > 15) { regErr('Écris ton numéro WhatsApp.'); return; }
+      if (!/^\d{4,6}$/.test(code)) { regErr('Écris ton code à 4 chiffres.'); return; }
+      regErr('');
+      var btn = $('#lg button[type=submit]'); btn.disabled = true; btn.textContent = 'Vérification…';
+      var c = paysOf(cc) || ['TG', 'Togo', '228'];
+      api({ action: 'login', phone: '+' + c[2] + tel, code: code }).then(function (r) {
+        btn.disabled = false; btn.textContent = 'Continuer';
+        if (r && r.ok && r.profile) {
+          var pr = r.profile, pp = { nom: pr.nom || '', sexe: pr.sexe || '', cc: c[0], tel: tel, code: code, email: pr.email || '', grade: pr.grade || '', paroisse: pr.paroisse || '', ville: pr.ville || '', pays: paysByName(pr.paysNom) || c[0], naissance: pr.naissance || '' };
+          if (r.data) restoreData(r.data);
+          if (!pp.nom || !pp.sexe) { viewInscription(false, { viaCode: false, p: pp }); return; }
+          viewInscription(false, { viaCode: true, p: pp }); window.scrollTo(0, 0); return;
+        }
+        if (r && r.error === 'code') regErr('Ce code ne correspond pas à ce numéro. Vérifie-le, ou touche « Je n’ai pas de code ».');
+        else if (r && r.error === 'inconnu') regErr('Ce numéro n’est pas encore inscrit. Vérifie l’indicatif et le numéro, ou touche « Je n’ai pas de code ».');
+        else regErr('Le serveur n’a pas répondu. Réessaie, ou touche « Je n’ai pas de code ».');
+      }).catch(function () {
+        btn.disabled = false; btn.textContent = 'Continuer';
+        regErr('Pas de connexion Internet. Réessaie, ou touche « Je n’ai pas de code ».');
+      });
     });
   }
 

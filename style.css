@@ -1724,3 +1724,15 @@ html.dark .pcard { background: linear-gradient(135deg, #2A2360, #3B3410); border
 .pcard p { margin: 6px 0 12px; color: var(--muted); font-size: 14.5px; }
 .pcard .pcx { position: absolute; top: 10px; right: 10px; width: 32px; height: 32px; border: 0; border-radius: 50%; background: rgba(0,0,0,.06); display: grid; place-items: center; color: var(--muted); }
 .pcard .pcx svg { width: 16px; height: 16px; }
+
+/* v0.0.48 : connexion numéro + code, résumé d'identité */
+.codein { font-size: 26px !important; letter-spacing: .5em; text-align: center; font-weight: 800; }
+.idsum { display: flex; flex-direction: column; gap: 2px; padding: 14px 16px; border-radius: 16px; background: var(--violet-soft, #F1EDFE); margin-bottom: 6px; }
+html.dark .idsum { background: #262150; }
+.idsum b { font-size: 17px; } .idsum span { color: var(--muted); font-size: 14.5px; }
+.linkbtn { align-self: flex-start; border: 0; background: none; padding: 4px 0 0; color: var(--violet, #4B2FD6); font: inherit; font-weight: 700; font-size: 14px; cursor: pointer; }
+
+.admc p { color: var(--muted); font-size: 14.5px; margin: 6px 0 12px; }
+
+.welcome .wlogo { margin: 6px 0 10px; } .welcome .wlogo img { width: 168px; height: auto; border-radius: 0; box-shadow: none; margin: 0 auto; }
+.welcome .wlogo .wmk-b { display: none; } html.dark .welcome .wlogo .wmk-n { display: none; } html.dark .welcome .wlogo .wmk-b { display: block; }
