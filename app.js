@@ -209,10 +209,20 @@
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + profilCardHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
     startBanner(); startShopBanner();
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
     bindHomeTop();
+    var pc = $('#pcard');
+    if (pc) {
+      $('#pcGo').addEventListener('click', function () { location.hash = '#profil'; });
+      $('#pcX').addEventListener('click', function () { save('profilCardOff', Date.now()); pc.remove(); });
+    }
+  }
+  function profilCardHtml() {
+    if (!profile || (profile.sexe && profile.grade && profile.naissance)) return '';
+    var off = load('profilCardOff', 0); if (off && Date.now() - off < 14 * 864e5) return '';
+    return '<div class="card pcard" id="pcard"><button class="pcx" id="pcX" aria-label="Fermer">' + I.x + '</button><b>Complète ton profil</b><p>Ajoute ton sexe, ton âge et ton grade dans l’Église : 30 secondes, et Mon ECC s’adapte mieux à toi.</p><button class="btn primary" id="pcGo" type="button">Compléter mon profil</button></div>';
   }
   // barre de recherche des cantiques (page Cantiques)
   function searchHtml() {
@@ -1132,19 +1142,23 @@
     view.innerHTML = (editing ? '' : '<div class="welcome"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><p>Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.</p></div>') +
       '<form class="card page form" id="reg" autocomplete="on" novalidate>' +
       '<label for="rn" style="margin-top:0">Nom et prénoms <span class="req">*</span></label><input id="rn" autocomplete="name" placeholder="Ex. Kodjo Mensah" value="' + esc(p.nom) + '">' +
-      '<label for="rt">Numéro de téléphone <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn"><span class="fl">' + flag(pc[0]) + '</span>+' + pc[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
+      '<label for="rt">Numéro WhatsApp <span class="req">*</span></label><div class="phone"><button type="button" class="cc" id="ccBtn"><span class="fl">' + flag(pc[0]) + '</span>+' + pc[2] + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
+      '<label for="rp">Paroisse <span class="req">*</span></label><input id="rp" list="parlist" autocomplete="off" placeholder="Choisis ou écris ta paroisse" value="' + esc(p.paroisse) + '"><datalist id="parlist"><option value="Pas encore de paroisse">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist><p class="hint" style="margin-top:4px">Pour recevoir les informations de ta paroisse. Pas encore de paroisse ? Choisis « Pas encore de paroisse ».</p>' +
+      (editing ? '' : '<div id="rv0w" hidden><label for="rv0">Ville <span class="req">*</span></label><input id="rv0" autocomplete="address-level2" placeholder="Ex. Lomé"></div>') +
       '<div class="err" id="regErr" hidden></div>' +
+      '<div id="optBox"' + (editing ? '' : ' hidden') + '>' +
       '<h3 class="opt-title">Informations facultatives</h3><p class="hint" style="margin-top:0">Tu peux laisser ces champs vides.</p>' +
       '<label for="re">E-mail ' + opt + '</label><input id="re" type="email" inputmode="email" autocomplete="email" placeholder="nom@exemple.com" value="' + esc(p.email) + '">' +
       '<label>Sexe ' + opt + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
       '<label for="rg">Grade dans l\'Église ' + opt + '</label><input id="rg" list="grades" placeholder="Ex. Leader, Choriste…" value="' + esc(p.grade) + '"><datalist id="grades">' + GRADES.map(function (g) { return '<option value="' + esc(g) + '">'; }).join('') + '</datalist>' +
-      '<label for="rp">Paroisse ' + opt + '</label><input id="rp" list="parlist" placeholder="Ex. Paroisse Saint Raphaël" value="' + esc(p.paroisse) + '"><datalist id="parlist">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist><p class="hint" style="margin-top:4px">Choisis ta paroisse pour recevoir ses informations de la semaine.</p>' +
+
       '<div class="two"><div><label for="rv">Ville ' + opt + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
       '<div><label for="rpy">Pays ' + opt + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + (p.pays === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
-      '<label for="rb">Date de naissance ' + opt + '</label><input id="rb" type="date" value="' + esc(p.naissance) + '">' +
+      '<label for="rb">Âge ' + opt + '</label><input id="rb" type="number" inputmode="numeric" min="5" max="110" placeholder="Ex. 28" value="' + esc(String(p.naissance || '').replace(/^\d{4}-\d\d-\d\d$/, function (d) { var a = new Date().getFullYear() - +d.slice(0, 4); return a > 0 && a < 120 ? a : ''; })) + '">' +
       '<label>Langue de cantiques préférée ' + opt + '</label><div class="cats" id="lgs">' + LANGS.map(function (l) { return '<button type="button" data-v="' + l + '" class="' + (p.langue === l ? 'on' : '') + '">' + LANG[l].name + '</button>'; }).join('') + '</div>' +
       '<label for="rc">Code secret ' + opt + '</label><input id="rc" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 à 6 chiffres" value="' + esc(p.code || '') + '">' +
-      '<p class="hint" style="margin-top:6px">Il te permettra de retrouver tes favoris et tes notes sur un autre téléphone, avec le même numéro.</p>' +
+      '<p class="hint" style="margin-top:6px">Il te permettra de retrouver tes favoris et tes notes sur un autre téléphone, avec le même numéro.</p></div>' +
+      (editing ? '' : '<p class="hint" style="margin-top:14px">Tu pourras compléter ton profil plus tard (sexe, âge, grade, e-mail…) dans « Plus » → « Mon profil ».</p>') +
       (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'administrateur de Mon ECC (Déo Egno-N\'tor) pour gérer ton compte. Ton code secret n\'est jamais visible par l\'administrateur.</p>'
         : '<p class="consent">🔒 Tes informations restent sur ton téléphone.</p>') +
       (editing && SYNC_URL ? '<div class="syncbox" id="syncbox"></div>' : '') +
@@ -1161,6 +1175,9 @@
       });
     }
     pickOne('#sx', 'sexe'); pickOne('#lgs', 'langue');
+    function parMatch(v) { v = fold(v || ''); if (!v) return null; var L = allParoisses().filter(function (x) { return fold(x.nom) === v; }); if (!L.length) return null; return L.filter(function (x) { return (x.pays || '').toUpperCase() === cc; })[0] || L[0]; }
+    var rv0w = $('#rv0w');
+    if (rv0w) $('#rp').addEventListener('input', function () { var v = this.value.trim(); rv0w.hidden = !v || !!parMatch(v); });
     var sb = $('#syncbox');
     if (sb) {
       var st = load('syncState', null);
@@ -1199,16 +1216,19 @@
       e.preventDefault();
       var nom = $('#rn').value.trim(), tel = $('#rt').value.replace(/[^\d]/g, '');
       var err = '';
-      if (nom.length < 2) err = 'Écris ton nom.';
-      else if (tel.length < 6 || tel.length > 15) err = 'Écris un numéro de téléphone valide.';
+      var par = $('#rp').value.trim(), pm = parMatch(par), v0 = $('#rv0') ? $('#rv0').value.trim() : '';
+      if (nom.length < 2) err = 'Écris ton nom et tes prénoms.';
+      else if (tel.length < 6 || tel.length > 15) err = 'Écris un numéro WhatsApp valide.';
+      else if (par.length < 2) err = 'Choisis ta paroisse (ou « Pas encore de paroisse »).';
+      else if ($('#rv0') && !pm && v0.length < 2) err = 'Écris ta ville.';
       var mail = $('#re').value.trim();
       if (!err && mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) err = 'L\'e-mail ne semble pas valide (ou laisse-le vide).';
       var code = $('#rc').value.trim();
       if (!err && code && !/^\d{4,6}$/.test(code)) err = 'Le code secret doit compter 4 à 6 chiffres (ou laisse-le vide).';
       if (err) { var el = $('#regErr'); el.textContent = err; el.hidden = false; el.scrollIntoView({ block: 'center' }); return; }
       var isNew = !profile;
-      profile = { nom: nom, cc: cc, indicatif: paysOf(cc)[2], tel: tel, email: mail, sexe: p.sexe, grade: $('#rg').value.trim(), paroisse: $('#rp').value.trim(),
-        ville: $('#rv').value.trim(), pays: $('#rpy').value, naissance: $('#rb').value, langue: p.langue || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
+      profile = { nom: nom, cc: cc, indicatif: paysOf(cc)[2], tel: tel, email: mail, sexe: p.sexe, grade: $('#rg').value.trim(), paroisse: par,
+        ville: $('#rv').value.trim() || v0 || (pm && pm.ville) || '', pays: $('#rpy').value || cc, naissance: $('#rb').value, langue: p.langue || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
       if (tzOfPays($('#rpy').value || cc) != null && settings.tz !== 'auto') { settings.tz = 'auto'; save('settings', settings); }
       save('profile', profile); applyTz(); if (typeof resyncReminders === 'function') resyncReminders();
       var go = function () {
