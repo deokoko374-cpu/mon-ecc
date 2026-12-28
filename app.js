@@ -954,10 +954,9 @@
       '<p class="muted" style="font-size:14px;margin:4px 0 10px">WhatsApp : <b>' + WA_TXT + '</b><br>E-mail : <b>' + MAIL_ECC + '</b></p>' +
       '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:' + MAIL_ECC + '">E-mail</a></div></div>' +
       '<div class="card page designer" style="margin-top:12px"><h3>Conception et réalisation</h3>' +
-      '<div class="dhead"><span class="dphoto"><img src="img/deo.webp" alt="Déo Egno-N\'tor"></span><div><b>Déo Egno-N\'tor</b><small>Concepteur de Mon ECC</small><small>Graphiste · entrepreneur · agripreneur · Togo</small><small>+228 98 95 69 54</small></div></div>' +
-      '<p>Graphiste indépendant, Déo crée des identités visuelles, des logos, des affiches et des emballages (étiquettes de produits cosmétiques et agroalimentaires). Il accompagne aussi les marques sur les réseaux sociaux.</p>' +
-      '<p>Il a imaginé Mon ECC pour que chaque fidèle de l\'Église du Christianisme Céleste ait les cantiques, la Bible et la vie de l\'Église dans sa poche, dans sa langue.</p>' +
-      '<div class="two-btn"><a class="btn primary" href="' + WA_DEO + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:contact@egnoagency.com">E-mail</a></div>' +
+      '<div class="dhead"><span class="dphoto"><img src="logo.png" alt="Mon ECC"></span><div><b>Équipe Mon ECC</b><small>Des fidèles au service des fidèles</small><small>Togo · Bénin</small></div></div>' +
+      '<p>Mon ECC est réalisée par l\'équipe Mon ECC, pour que chaque fidèle de l\'Église du Christianisme Céleste ait les cantiques, la Bible et la vie de l\'Église dans sa poche, dans sa langue.</p>' +
+      '<div class="two-btn"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">WhatsApp</a><a class="btn ghost" href="mailto:' + MAIL_ECC + '">E-mail</a></div>' +
       '<h3>Collaborateurs</h3><p class="muted">Les noms des personnes qui participent au projet (saisie des cantiques, relecture, traduction) seront ajoutés ici.</p>' +
       '<h3>Merci</h3><p class="muted">À l\'Église du Christianisme Céleste, au Siège de Porto-Novo et à tous les chorales et fidèles qui font vivre ces cantiques.</p>' +
       '<p style="margin-top:10px"><a href="#conditions">Conditions d\'utilisation et confidentialité ›</a></p></div>' +
@@ -972,7 +971,7 @@
     var faq = [
       ['Comment revenir à l\'accueil ?', 'Touche le logo en haut à gauche ou la petite maison en haut à droite. La flèche ‹ te ramène à l\'écran précédent.'],
       ['Comment trouver un cantique par son numéro ?', 'Dans Accueil, tape le numéro (par exemple 12). Cinq boutons apparaissent : EƲE, FR, GOUN, YO et EN.'],
-      ['Pourquoi dois-je m\'inscrire ?', 'Ton nom et ton numéro servent à te saluer et prépareront la future discussion entre fidèles. Les autres informations sont facultatives. Pour l\'instant, elles restent uniquement sur ton téléphone. Tu peux les modifier dans Plus › Mon profil.'],
+      ['Pourquoi dois-je m\'inscrire ?', 'Ton inscription permet à l\'équipe Mon ECC de te saluer, de t\'envoyer les informations de ta paroisse et de retrouver tes favoris et tes notes sur un autre téléphone avec ton numéro et ton code à 4 chiffres.'],
       ['Pourquoi le n°12 Eʋe et le n°12 Français ne sont pas le même chant ?', 'Le recueil français a sa propre numérotation. Les recueils Eʋe et Goun suivent la même. Sous les boutons, l\'application indique la version correspondante.'],
       ['Comment passer d\'une langue à l\'autre ?', 'Sur la page d\'un cantique, touche EƲE, FR ou GOUN en haut. Un bouton grisé veut dire que la traduction n\'est pas encore liée.'],
       ['Comment ajouter un cantique à mes favoris ?', 'Touche « J\'aime » (le cœur) sur la page du cantique. Il apparaît aussitôt dans Favoris.'],
@@ -1187,7 +1186,7 @@
           '<p class="hint" style="margin-top:6px">C’est aussi le code à 4 chiffres de la page de téléchargement. Il te permet de retrouver tes données sur un autre téléphone.</p>'
         : '') +
       '<div class="err" id="regErr" hidden></div>' +
-      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'administrateur de Mon ECC (Déo Egno-N\'tor) pour gérer ton compte. Ton code n\'est jamais visible par l\'administrateur.</p>'
+      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'équipe Mon ECC pour gérer ton compte. Ton code n\'est jamais visible par l\'équipe.</p>'
         : '<p class="consent">🔒 Tes informations restent sur ton téléphone.</p>') +
       (editing && SYNC_URL ? '<div class="syncbox" id="syncbox"></div>' : '') +
       '<div class="stack" style="margin-top:14px"><button class="btn primary" type="submit">' + (editing ? 'Enregistrer' : 'Commencer') + '</button></div></form>';
@@ -1939,13 +1938,18 @@
   var seenN = load('seenN', []);
   function notifList() {
     var t = isoToday(), out = [];
-    allAnnonces().forEach(function (a) { out.push({ id: 'a:' + (a.id || a.t), k: 'Annonce', t: a.t, d: a.d, go: a.go || '#accueil', img: a.img }); });
+    // v0.0.50 : les notifications ne montrent que les annonces publiées en ligne (contenu.json), les infos de la paroisse et les rappels
+    var src0 = remoteTz();
+    ((REMOTE && REMOTE.affiches) || []).map(function (x) { return { id: x.id, from: x.from, to: x.to, t: hShift(x.titre || '', src0), d: hShift(x.texte || '', src0), go: x.lien || '', img: x.img }; })
+      .concat(((REMOTE && REMOTE.annonces) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src0), d: hShift(a.d, src0) }); }))
+      .filter(function (a) { return inDates(a, t); })
+      .forEach(function (a) { out.push({ id: 'a:' + (a.id || a.t), k: 'Annonce', t: a.t, d: a.d, go: a.go || '#accueil', img: a.img }); });
     var lim = new Date(); lim.setDate(lim.getDate() + 7); var limIso = lim.getFullYear() + '-' + pad(lim.getMonth() + 1) + '-' + pad(lim.getDate());
-    allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Flash info', t: x.t, d: x.d, go: '#flash', date: x.date }); });
+    if (false) allActus().forEach(function (x) { if (x.date >= t && x.date <= limIso) out.push({ id: 'x:' + x.date + x.t, k: x.tag || 'Flash info', t: x.t, d: x.d, go: '#flash', date: x.date }); });
     var lim2 = new Date(); lim2.setDate(lim2.getDate() - 14); var oldIso = lim2.getFullYear() + '-' + pad(lim2.getMonth() + 1) + '-' + pad(lim2.getDate());
     if (false) allArticles().slice().reverse().forEach(function (a) { if (a.notif !== false && (!a.date || a.date >= oldIso)) out.unshift({ id: 'art:' + a.id, k: 'Actualité', t: a.titre, d: artExcerpt(a, 120), go: '#article-' + a.id, img: artCover(a) }); });
     var soon = Date.now() + 3 * 86400000;
-    var UP = updateInfo(); if (UP) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? apkUrl(updApk(UP)) : '#accueil' });
+    var UP = updateInfo(); if (UP && UP.importante) out.push({ id: 'upd:' + UP.version, k: 'Mise à jour', t: 'Nouvelle version ' + UP.version + ' disponible', d: (UP.notes || '') + ' Touche ici ou le bouton Actualiser ↻ en haut.', go: NATIVE ? apkUrl(updApk(UP)) : '#accueil' });
     myInfos().forEach(function (x) { out.push({ id: 'p:' + (x.id || x.titre + x.date), k: 'Ma paroisse', t: x.titre, d: (x.texte || '').slice(0, 140), go: '#ma-paroisse' }); });
     notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
     return out;
@@ -2228,7 +2232,7 @@
   ];
   function openDrawer() {
     var d = $('#drawer');
-    $('#drawerBody').innerHTML = '<div class="dr-head"><img src="logo.png" alt=""><div><b>' + esc(profile && profile.nom ? profile.nom : 'Mon ECC') + '</b><small>Mon ECC · v' + D.version + '</small></div></div>' +
+    $('#drawerBody').innerHTML = '<div class="dr-head"><img src="logo.png" alt=""><div><b>' + esc(profile && profile.nom ? profile.nom : 'Mon ECC') + '</b><small>Mon ECC · v' + D.version + (updateInfo() ? ' · <a href="#maj-dispo" id="drUpd">nouvelle version</a>' : '') + '</small></div></div>' +
       DRAWER.map(function (it, i) {
         return '<a class="dr-item" style="--i:' + i + '" ' + (it[0].charAt(0) === '#' ? 'href="' + it[0] + '"' : 'href="#" data-act="' + it[0] + '"') + '><span class="mi ' + it[3] + '">' + it[4] + '</span><span><b>' + it[1] + '</b><small>' + it[2] + '</small></span>' + I.chev + '</a>';
       }).join('');
@@ -2762,7 +2766,7 @@
   function updateCardHtml() {
     var U = REMOTE && REMOTE.miseAJour;
     if (!U || !updApk(U) || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
-    if (load('updDismiss', '') === U.version) return '';
+    if (!U.importante || load('updDismiss', '') === U.version) return '';
     return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
       '<div class="pact"><a class="btn primary sm" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
   }
@@ -3345,6 +3349,7 @@
     else if (hsh === 'aide') viewAide();
     else if (hsh === 'parametres') viewParametres();
     else if (hsh === 'profil') viewInscription(true);
+    else if (hsh === 'maj-dispo') { var UPd = updateInfo(); history.replaceState(null, '', '#accueil'); viewHome(); if (UPd) updateSheet(UPd); else toast('Tu as déjà la dernière version ✓'); }
     else if (hsh === 'communaute') viewCommunaute();
     else viewHome();
     if (!/^bible-\d+-\d+-\d+$/.test(hsh)) window.scrollTo(0, 0);
