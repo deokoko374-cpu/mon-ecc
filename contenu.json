@@ -25,10 +25,10 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.50",
+    "version": "0.0.51",
     "importante": true,
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.50.apk",
-    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.50.apk",
-    "notes": "Version complète : inscription avec ton numéro WhatsApp et ton code à 4 chiffres, notifications et boutique remises à zéro, réseaux YouTube et Facebook. Les prochaines nouveautés arriveront le plus souvent sans réinstaller."
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.51.apk",
+    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.51.apk",
+    "notes": "Inscription simplifiée : plus besoin de code pour entrer dans l'application. Paroisse, ville et pays obligatoires. Numéros du Bénin corrigés."
   }
 }

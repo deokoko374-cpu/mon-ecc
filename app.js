@@ -1065,7 +1065,15 @@
   // ================= SYNCHRONISATION (script Google de l'administrateur) =================
   var SYNC_URL = ((window.MONECC_CONFIG || {}).syncUrl || '').trim();
   var syncTimer = null;
-  function fullPhone(p) { return '+' + (p.indicatif || (paysOf(p.cc) || [0, 0, ''])[2]) + String(p.tel || '').replace(/^0+/, ''); }
+  // le 0 de tête fait partie du numéro au Bénin (01…) et en Côte d'Ivoire : on ne l'enlève pas
+  function normTel(v, ind) {
+    var t = String(v || '').replace(/[^\d]/g, ''); ind = String(ind || '');
+    if (ind && t.indexOf(ind) === 0 && t.length > ind.length + 7) t = t.slice(ind.length);
+    if (ind === '229') { if (/^\d{8}$/.test(t)) t = '01' + t; else if (/^1\d{8}$/.test(t)) t = '0' + t; return t; }
+    if (ind === '225') return t;
+    return t.replace(/^0+/, '');
+  }
+  function fullPhone(p) { var ind = p.indicatif || (paysOf(p.cc) || [0, 0, ''])[2]; return '+' + ind + normTel(p.tel, ind); }
   function device() {
     var ua = navigator.userAgent || '';
     return (NATIVE ? 'Application Android' : (/iPhone|iPad/.test(ua) ? 'Web iPhone' : (/Android/.test(ua) ? 'Web Android' : 'Web ordinateur')));
@@ -1156,7 +1164,6 @@
   function welcomeHtml(txt) { return '<div class="welcome"><h1 class="wlogo"><img class="wmk-n" src="img/monecc-logo-clair.png" alt="Mon ECC"><img class="wmk-b" src="img/monecc-logo-sombre.png" alt=""></h1><p>' + txt + '</p></div>'; }
 
   function viewInscription(editing, st) {
-    if (!editing && !st && SYNC_URL) return viewConnexion();
     st = st || {};
     var p = Object.assign({ nom: '', cc: 'TG', tel: '', email: '', sexe: '', grade: '', paroisse: '', ville: '', pays: '', langue: settings.lang, naissance: '', code: '' }, profile || {}, st.p || {});
     var viaCode = !editing && !!st.viaCode;
@@ -1186,7 +1193,7 @@
           '<p class="hint" style="margin-top:6px">C’est aussi le code à 4 chiffres de la page de téléchargement. Il te permet de retrouver tes données sur un autre téléphone.</p>'
         : '') +
       '<div class="err" id="regErr" hidden></div>' +
-      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'équipe Mon ECC pour gérer ton compte. Ton code n\'est jamais visible par l\'équipe.</p>'
+      (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'équipe Mon ECC pour gérer ton compte.</p>'
         : '<p class="consent">🔒 Tes informations restent sur ton téléphone.</p>') +
       (editing && SYNC_URL ? '<div class="syncbox" id="syncbox"></div>' : '') +
       '<div class="stack" style="margin-top:14px"><button class="btn primary" type="submit">' + (editing ? 'Enregistrer' : 'Commencer') + '</button></div></form>';
@@ -1218,7 +1225,7 @@
     $('#reg').addEventListener('submit', function (e) {
       e.preventDefault();
       var nom = viaCode ? p.nom : $('#rn').value.trim().replace(/\s+/g, ' ');
-      var tel = viaCode ? String(p.tel) : $('#rt').value.replace(/[^\d]/g, '').replace(/^0+/, '');
+      var tel = viaCode ? String(p.tel) : normTel($('#rt').value, (paysOf(cc) || [0, 0, ''])[2]);
       var par = $('#rp').value.trim(), ville = $('#rv').value.trim(), pays = $('#rpy').value, grade = $('#rg').value, ag = $('#rb').value.trim();
       var mail = $('#re').value.trim(), code = $('#rc') ? $('#rc').value.trim() : (p.code || '');
       var err = '';
