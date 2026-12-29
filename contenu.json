@@ -25,10 +25,10 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.51",
+    "version": "0.0.52",
     "importante": true,
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.51.apk",
-    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.51.apk",
-    "notes": "Inscription simplifiée : plus besoin de code pour entrer dans l'application. Paroisse, ville et pays obligatoires. Numéros du Bénin corrigés."
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.52.apk",
+    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.52.apk",
+    "notes": "L'application ne demande plus de code : inscris-toi directement et accède à tout. Paroisse, ville et pays obligatoires."
   }
 }

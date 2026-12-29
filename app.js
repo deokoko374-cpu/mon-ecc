@@ -1118,9 +1118,11 @@
     if (!SYNC_URL || !profile) return;
     if (load('pendingReg', false)) {
       registerRemote(profile.code).then(function (r) {
-        if (r && r.ok) { try { localStorage.setItem('cc.pendingReg', 'false'); } catch (e) {} setSyncState('ok'); }
+        if (r && r.ok && r.status !== 'exists') { try { localStorage.setItem('cc.pendingReg', 'false'); } catch (e) {} setSyncState('ok'); }
       }).catch(function () {});
     } else if (load('syncPending', false)) pushData();
+    // v0.0.52 : signe de vie à l'ouverture (colonne « Dernière activité » de la feuille)
+    try { api({ action: 'ping', phone: fullPhone(profile), version: D.version, device: device() }).catch(function () {}); } catch (e) {}
   }
   function askCodeSheet(onDone) {
     openSheet('<b style="font-size:17px">Ce numéro est déjà inscrit</b><p class="muted" style="margin:8px 0 12px">Entre ton code secret pour retrouver tes favoris, tes notes et tes réglages.</p>' +
@@ -1256,7 +1258,8 @@
         rq.then(function (r) {
           btn.disabled = false;
           if (r && r.status === 'restored') { if (r.data) restoreData(r.data); setSyncState('ok'); toast('Bienvenue, ' + nom.split(/\s+/)[0] + ' !'); go(); return; }
-          if (r && r.status === 'exists') { askCodeSheet(go); return; }
+          // v0.0.52 : plus jamais de code demandé ; la fiche sera complétée dès que le serveur l'accepte
+          if (r && r.status === 'exists') { try { localStorage.setItem('cc.pendingReg', 'true'); } catch (e3) {} setSyncState('wait'); toast('Bienvenue, ' + nom.split(/\s+/)[0] + ' !'); go(); return; }
           setSyncState(r && r.ok ? 'ok' : 'err');
           if (r && r.ok && code) pushData();
           toast(isNew ? 'Bienvenue, ' + nom.split(/\s+/)[0] + ' !' : 'Profil enregistré'); go();
