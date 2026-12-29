@@ -25,10 +25,10 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.53",
-    "importante": true,
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.53.apk",
-    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.53.apk",
-    "notes": "Version stable : inscription sans code, informations complètes (paroisse, ville, pays, grade, âge), corrections. Mets-la à jour une fois, elle restera longtemps."
+    "version": "0.0.54",
+    "importante": false,
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.54.apk",
+    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.54.apk",
+    "notes": "Ajout du quartier de la paroisse dans l'inscription."
   }
 }

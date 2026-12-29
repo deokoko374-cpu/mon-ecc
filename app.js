@@ -221,7 +221,7 @@
   }
   function profileIncomplete() {
     var p = profile || {};
-    return !(p.nom && p.tel && p.sexe && p.paroisse && p.ville && p.pays && p.grade && p.naissance);
+    return !(p.nom && p.tel && p.sexe && p.paroisse && (p.quartier || p.paroisse === 'Pas encore de paroisse') && p.ville && p.pays && p.grade && p.naissance);
   }
   function profilCardHtml() {
     if (!profile || (profile.sexe && profile.grade && profile.naissance)) return '';
@@ -1089,7 +1089,7 @@
   }
   function publicProfile(p) {
     var o = {};
-    ['nom', 'cc', 'indicatif', 'tel', 'email', 'sexe', 'grade', 'paroisse', 'ville', 'pays', 'naissance', 'langue', 'inscrit'].forEach(function (k) { o[k] = p[k] || ''; });
+    ['nom', 'cc', 'indicatif', 'tel', 'email', 'sexe', 'grade', 'paroisse', 'quartier', 'ville', 'pays', 'naissance', 'langue', 'inscrit'].forEach(function (k) { o[k] = p[k] || ''; });
     o.paysNom = p.pays ? ((paysOf(p.pays) || [])[1] || p.pays) : '';
     return o;
   }
@@ -1187,6 +1187,7 @@
           '<label for="rt">Numéro WhatsApp' + req + '</label><div class="phone"><button type="button" class="cc" id="ccBtn">' + ccBtnHtml(cc) + '</button><input id="rt" type="tel" inputmode="tel" autocomplete="tel-national" placeholder="90 00 00 00" value="' + esc(p.tel) + '"></div>' +
           '<label>Sexe' + req + '</label><div class="cats" id="sx">' + ['Homme', 'Femme'].map(function (x) { return '<button type="button" data-v="' + x + '" class="' + (p.sexe === x ? 'on' : '') + '">' + x + '</button>'; }).join('') + '</div>') +
       '<label for="rp"' + (viaCode ? ' style="margin-top:0"' : '') + '>Paroisse' + req + '</label><input id="rp" list="parlist" autocomplete="off" placeholder="Choisis ou écris ta paroisse" value="' + esc(p.paroisse) + '"><datalist id="parlist"><option value="Pas encore de paroisse">' + allParoisses().map(function (x) { return '<option value="' + esc(x.nom) + '">' + esc(x.ville) + '</option>'; }).join('') + '</datalist>' +
+      '<label for="rq">Quartier de la paroisse' + req + '</label><input id="rq" autocomplete="off" placeholder="Ex. Bè Kpota" value="' + esc(p.quartier || '') + '">' +
       '<div class="two"><div><label for="rv">Ville' + req + '</label><input id="rv" autocomplete="address-level2" placeholder="Ex. Lomé" value="' + esc(p.ville) + '"></div>' +
       '<div><label for="rpy">Pays' + req + '</label><select id="rpy"><option value="">—</option>' + PAYS.map(function (c) { return '<option value="' + c[0] + '"' + ((p.pays || cc) === c[0] ? ' selected' : '') + '>' + flag(c[0]) + ' ' + esc(c[1]) + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="two"><div><label for="rg">Grade' + req + '</label><select id="rg"><option value="">Choisir…</option>' + grades.map(function (g) { return '<option' + (p.grade === g ? ' selected' : '') + '>' + esc(g) + '</option>'; }).join('') + (p.grade && grades.indexOf(p.grade) < 0 ? '<option selected>' + esc(p.grade) + '</option>' : '') + '</select></div>' +
@@ -1219,7 +1220,7 @@
       ccPicker(cc, function (c) { cc = c; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!$('#rpy').value || !editing) $('#rpy').value = cc; $('#rt').focus(); });
     });
     function parMatch(v) { v = fold(v || ''); if (!v) return null; var L = allParoisses().filter(function (x) { return fold(x.nom) === v; }); if (!L.length) return null; return L.filter(function (x) { return (x.pays || '').toUpperCase() === cc; })[0] || L[0]; }
-    $('#rp').addEventListener('change', function () { var m = parMatch(this.value); if (m && m.ville && !$('#rv').value.trim()) $('#rv').value = m.ville; if (m && m.pays && /^[A-Z]{2}$/.test(m.pays) && paysOf(m.pays)) $('#rpy').value = m.pays; });
+    $('#rp').addEventListener('change', function () { var m = parMatch(this.value); if (m && m.ville && !$('#rv').value.trim()) $('#rv').value = m.ville; if (m && m.lieu && !$('#rq').value.trim()) $('#rq').value = String(m.lieu).split(',').pop().trim(); if (m && m.pays && /^[A-Z]{2}$/.test(m.pays) && paysOf(m.pays)) $('#rpy').value = m.pays; });
     var sb = $('#syncbox');
     if (sb) {
       var ss = load('syncState', null);
@@ -1231,13 +1232,14 @@
       e.preventDefault();
       var nom = viaCode ? p.nom : $('#rn').value.trim().replace(/\s+/g, ' ');
       var tel = viaCode ? String(p.tel) : normTel($('#rt').value, (paysOf(cc) || [0, 0, ''])[2]);
-      var par = $('#rp').value.trim(), ville = $('#rv').value.trim(), pays = $('#rpy').value, grade = $('#rg').value, ag = $('#rb').value.trim();
+      var par = $('#rp').value.trim(), qua = $('#rq').value.trim().replace(/\s+/g, ' '), ville = $('#rv').value.trim(), pays = $('#rpy').value, grade = $('#rg').value, ag = $('#rb').value.trim();
       var mail = $('#re').value.trim(), code = $('#rc') ? $('#rc').value.trim() : (p.code || '');
       var err = '';
       if (nom.length < 2) err = 'Écris ton nom et tes prénoms.';
       else if (tel.length < 6 || tel.length > 15) err = 'Écris un numéro WhatsApp valide.';
       else if (!p.sexe) err = 'Choisis Homme ou Femme.';
       else if (par.length < 2) err = 'Choisis ta paroisse (ou « Pas encore de paroisse »).';
+      else if (qua.length < 2 && par !== 'Pas encore de paroisse') err = 'Écris le quartier de ta paroisse.';
       else if (ville.length < 2) err = 'Écris ta ville.';
       else if (!pays) err = 'Choisis ton pays.';
       else if (!grade) err = 'Choisis ton grade dans l’Église (ou « Visiteur »).';
@@ -1247,12 +1249,12 @@
       if (err) { regErr(err); return; }
       regErr('');
       var isNew = !profile;
-      profile = { nom: nom, cc: cc, indicatif: (paysOf(cc) || [0, 0, '228'])[2], tel: tel, email: mail, sexe: p.sexe, grade: grade, paroisse: par,
+      profile = { nom: nom, cc: cc, indicatif: (paysOf(cc) || [0, 0, '228'])[2], tel: tel, email: mail, sexe: p.sexe, grade: grade, paroisse: par, quartier: qua,
         ville: ville, pays: pays, naissance: ag, langue: p.langue || settings.lang || '', inscrit: (profile && profile.inscrit) || Date.now(), code: code };
       if (tzOfPays(pays || cc) != null && settings.tz !== 'auto') { settings.tz = 'auto'; save('settings', settings); }
       save('profile', profile); applyTz(); if (typeof resyncReminders === 'function') resyncReminders();
       var go = function () {
-        if (isNew) { if (location.hash === '#accueil') route(); else location.hash = '#accueil'; }
+        if (isNew || st.complete) { if (location.hash === '#accueil') route(); else location.hash = '#accueil'; }
         else { if (history.length > 1) history.back(); else location.hash = '#accueil'; }
       };
       if (SYNC_URL) {
@@ -1303,7 +1305,7 @@
       api({ action: 'login', phone: '+' + c[2] + tel, code: code }).then(function (r) {
         btn.disabled = false; btn.textContent = 'Continuer';
         if (r && r.ok && r.profile) {
-          var pr = r.profile, pp = { nom: pr.nom || '', sexe: pr.sexe || '', cc: c[0], tel: tel, code: code, email: pr.email || '', grade: pr.grade || '', paroisse: pr.paroisse || '', ville: pr.ville || '', pays: paysByName(pr.paysNom) || c[0], naissance: pr.naissance || '' };
+          var pr = r.profile, pp = { nom: pr.nom || '', sexe: pr.sexe || '', cc: c[0], tel: tel, code: code, email: pr.email || '', grade: pr.grade || '', paroisse: pr.paroisse || '', quartier: pr.quartier || '', ville: pr.ville || '', pays: paysByName(pr.paysNom) || c[0], naissance: pr.naissance || '' };
           if (r.data) restoreData(r.data);
           if (!pp.nom || !pp.sexe) { viewInscription(false, { viaCode: false, p: pp }); return; }
           viewInscription(false, { viaCode: true, p: pp }); window.scrollTo(0, 0); return;
