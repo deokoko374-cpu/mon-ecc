@@ -25,10 +25,10 @@
   ]
  },
  "miseAJour": {
-  "version": "0.0.56",
+  "version": "0.0.60",
   "importante": true,
-  "apk": "https://monecc.github.io/Mon-ECC-v0.0.56.apk",
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.56.apk",
-  "notes": "Grande mise à jour : recueil goun numéroté de 1 à 430, recherche dans chaque recueil, quiz de plus de 500 questions, mode culte, cantique en image, musique des artistes sur l’accueil, publications dans la Communauté, et le pays reconnu grâce au numéro."
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.apk",
+  "notes": "Le recueil goun complet du tome 2 (366 cantiques), la Communauté façon Facebook avec ton fil d’actualité, « Rejoindre l’équipe », un accueil plus clair et plus rapide."
  }
 }

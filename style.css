@@ -1835,3 +1835,53 @@ html.dark .idsum { background: #262150; }
 .cjnums i { font-size: 12.5px; padding: 2px 6px; border-radius: 8px; }
 .likebar { flex-wrap: nowrap; gap: 6px; }
 .likebar .like { white-space: nowrap; padding-left: 10px; padding-right: 10px; font-size: 13.5px; }
+
+/* ===== v0.0.57 ===== */
+/* accueil : 3 cases sur une ligne */
+.duo2.trio { grid-template-columns: 1fr 1fr 0.78fr; gap: 8px; margin-bottom: 12px; }
+.duo2.trio .mini2 { padding: 8px; gap: 7px; }
+.duo2.trio .mini2 .m2i { width: 26px; height: 26px; font-size: 13px; border-radius: 8px; }
+.duo2.trio .mini2 b { font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.duo2.trio .mini2 small { font-size: 9px; }
+.mini2.inv { font: inherit; text-align: left; color: inherit; border: 1.5px dashed rgba(14,165,160,.5); background: rgba(14,165,160,.07); }
+.mini2.inv .m2i { background: rgba(14,165,160,.16); } .mini2.inv small { color: #0E8F8A; }
+.icongrid.ig5.ig4 { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+/* accueil plus compact */
+#homeExtra > .card, #homeExtra .daycards { margin-bottom: 8px; }
+.daycards { margin-top: 8px; }
+/* icône Communauté dans la barre du haut */
+#comBtn { position: relative; }
+.combadge { position: absolute; top: 2px; right: 0; min-width: 17px; height: 17px; border-radius: 9px; background: #E11D48; color: #fff; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; padding: 0 4px; border: 2px solid #fff; }
+/* Communauté façon Facebook */
+.composer.fb { padding: 12px 14px; }
+.cmprow { display: flex; gap: 10px; align-items: center; }
+.composer.fb textarea { border-radius: 22px; padding: 10px 14px; background: var(--violet-soft, #F1EDFE); border: 0; resize: none; min-height: 42px; }
+.composer.fb textarea:focus { min-height: 84px; border-radius: 14px; outline: 2px solid rgba(106,47,216,.25); }
+.cmpph { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; font-size: 14px; color: #16A34A; padding: 6px 4px; cursor: pointer; }
+.fbpost { padding: 12px 0 4px; overflow: hidden; }
+.fbpost .phead, .fbpost .pbody > b, .fbpost .pbody > p, .fbpost .pbody > .aread { padding-left: 14px; padding-right: 14px; }
+.fbpost .pbody > b, .fbpost .pbody > p { display: block; }
+.fbpost .pimg { width: 100%; border-radius: 0; margin: 8px 0 0; display: block; }
+.fbpost .phead .pav, .fbpost .phead img { width: 40px; height: 40px; border-radius: 50%; }
+.fbcount { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); padding: 8px 14px 6px; border-bottom: 1px solid var(--line, #E5E1F5); }
+.fbpost .sbar { margin: 0 8px; border-top: 0; }
+.fblc { padding: 0 14px 8px; display: flex; flex-direction: column; gap: 6px; }
+.fbc { background: var(--violet-soft, #F1EDFE); border-radius: 14px; padding: 7px 11px; font-size: 13.5px; align-self: flex-start; max-width: 100%; }
+html.dark .fbc, html.dark .composer.fb textarea { background: #262150; }
+.fbmore { background: none; border: 0; color: var(--muted); font: 700 13px inherit; text-align: left; padding: 2px 0; }
+/* candidature équipe */
+.eqroles { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.eqr { display: inline-flex; margin: 0 !important; }
+.eqr input { display: none; }
+.eqr span { padding: 7px 12px; border-radius: 20px; border: 1.5px solid var(--line, #E5E1F5); font-size: 13.5px; font-weight: 600; }
+.eqr input:checked + span { background: var(--violet); color: #fff; border-color: var(--violet); }
+.duo2.trio .mini2 { flex-direction: column; align-items: flex-start; gap: 4px; }
+.duo2.trio .mini2 .m2b { width: 100%; }
+.duo2.trio .mini2 .pbadge, .duo2.trio .mini2 .m2n { position: absolute; top: 6px; right: 6px; }
+.cmprow .pav { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(135deg, #6A2FD8, #DB2777); color: #fff; font-weight: 800; flex: none; }
+/* v0.0.57 : Lecture et Cantiques du jour toujours à la même hauteur */
+.daycards { align-items: stretch; }
+.daycard { justify-content: flex-start; }
+.daycard .dr { margin-top: auto; padding-top: 4px; }
+.daycard .dv { -webkit-line-clamp: 3; }
+.cjnums i { font-size: 12px; padding: 2px 5px; }

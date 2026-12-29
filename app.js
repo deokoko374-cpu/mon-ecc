@@ -194,6 +194,7 @@
     $('#topSub').classList.toggle('homesub', !!opts.isHome);
     $('#backBtn').hidden = !opts.back;
     $('#homeBtn').hidden = !!opts.isHome;
+    var cb = $('#comBtn'); if (cb) cb.hidden = !opts.isHome;
     $('#topActions').innerHTML = opts.actions || '';
   }
   $('#backBtn').addEventListener('click', function () {
@@ -282,13 +283,11 @@
   function espaceHtml() {
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
-    return '<h2 class="section">Mon espace</h2><div class="icongrid ig5 ig6">' +
+    return '<h2 class="section">Mon espace</h2><div class="icongrid ig5 ig4">' +
       iconTile('#programme', '#E5A800', I.church, 'Programme') +
       iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
       iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
       iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
-      iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
-      iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') +
       '</div>' +
       '<h2 class="section">Découvrir</h2>' + discRowHtml();
   }
@@ -434,14 +433,13 @@
     }
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
-    html += '<div class="duo2">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a></div>';
-    html += musicBandHtml();
+    html += '<div class="duo2 trio">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a><button class="card mini2 inv" id="inviteBtn" type="button"><span class="m2i">🤝</span><span class="m2b"><small>Inviter</small><b>Un frère</b></span></button></div>';
     var nb = newsBarHtml();
     var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     html += shopHomeHtml();
+    html += musicBandHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
-    html += '<button class="card invite" id="inviteBtn" type="button"><span class="ii">🤝</span><span><b>Invite un frère</b><small>Partage Mon ECC avec tes frères et sœurs</small></span>' + I.chev + '</button>';
     return html;
   }
   // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
@@ -1074,6 +1072,35 @@
     });
   }
 
+  // v0.0.57 : candidature pour rejoindre l'équipe Mon ECC
+  var EQ_ROLES = ['Graphisme', 'Vidéo et montage', 'Réseaux sociaux', 'Saisie des cantiques', 'Traduction', 'Chant et musique', 'Informatique', 'Prière', 'Autre'];
+  function viewEquipe() {
+    setTab('menu');
+    setTop('Rejoindre l’équipe', 'Mon ECC a besoin de toi', { back: true });
+    view.innerHTML = '<div class="card page"><p>Merci de vouloir servir avec nous ! Réponds à ces quelques questions : l’équipe te contactera sur WhatsApp.</p></div>' +
+      '<form class="card page form" id="eqf"><label>Que veux-tu faire dans l’équipe ? <span class="req">*</span></label><div class="eqroles">' +
+      EQ_ROLES.map(function (r) { return '<label class="eqr"><input type="checkbox" value="' + esc(r) + '"><span>' + esc(r) + '</span></label>'; }).join('') + '</div>' +
+      '<label for="eqc">Que sais-tu déjà faire ? Tes compétences <span class="req">*</span></label><textarea id="eqc" rows="3" maxlength="800" placeholder="Ex. je fais des affiches sur Canva, je joue du piano…"></textarea>' +
+      '<label for="eqa">Qu’est-ce que tu peux apporter au groupe ? <span class="req">*</span></label><textarea id="eqa" rows="3" maxlength="800"></textarea>' +
+      '<label for="eqt">Combien de temps peux-tu donner par semaine ?</label><select id="eqt"><option value="">Choisir</option><option>1 à 2 heures</option><option>3 à 5 heures</option><option>Plus de 5 heures</option><option>Selon mes disponibilités</option></select>' +
+      '<label for="eqp">Un mot pour te présenter (facultatif)</label><textarea id="eqp" rows="2" maxlength="800"></textarea>' +
+      '<button class="btn primary" type="submit" style="margin-top:14px">Envoyer ma candidature</button></form>';
+    $('#eqf').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var roles = $$('.eqr input:checked', view).map(function (x) { return x.value; });
+      var c = $('#eqc').value.trim(), a = $('#eqa').value.trim();
+      if (!roles.length) { toast('Coche au moins une chose que tu veux faire'); return; }
+      if (!c || !a) { toast('Réponds aux questions marquées *'); return; }
+      if (!SYNC_URL || !myPhone()) { toast('Termine ton inscription d’abord'); return; }
+      var btn = $('#eqf button[type=submit]'); btn.disabled = true; btn.textContent = 'Envoi…';
+      fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'equipe', phone: myPhone(), nom: profile.nom || '', paroisse: profile.paroisse || '', ville: profile.ville || '', roles: roles, competences: c, apport: a, temps: $('#eqt').value, presentation: $('#eqp').value.trim() }), redirect: 'follow' })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          if (j && j.ok) { view.innerHTML = '<div class="card quizstart"><div class="qi">🙏</div><b>Merci ' + esc((profile.nom || '').split(/\s+/)[0]) + ' !</b><p>Ta candidature est bien reçue. L’équipe Mon ECC te contactera bientôt sur WhatsApp.</p><a class="btn primary" href="#accueil">Retour à l’accueil</a></div>'; }
+          else { btn.disabled = false; btn.textContent = 'Envoyer ma candidature'; toast(j && j.error === 'limite' ? 'Candidature déjà envoyée' : 'Envoi impossible pour le moment'); }
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Envoyer ma candidature'; toast('Pas de connexion Internet'); });
+    });
+  }
+
   var TIKTOK = 'https://www.tiktok.com/@monecc.tg';
   var YOUTUBE = 'https://www.youtube.com/@Monecctogo';
   var FACEBOOK = 'https://www.facebook.com/@moneccworld';
@@ -1085,7 +1112,7 @@
       '<a class="fbtn tt" href="' + TIKTOK + '" target="_blank" rel="noopener"><span>' + TT + '</span>TikTok<small>@monecc.tg</small></a>' +
       '<a class="fbtn fb" href="' + FACEBOOK + '" target="_blank" rel="noopener"><span>' + FB + '</span>Facebook<small>@moneccworld</small></a>' +
       '<a class="fbtn yt" href="' + YOUTUBE + '" target="_blank" rel="noopener"><span>' + YT + '</span>YouTube<small>@Monecctogo</small></a>' +
-      '<a class="fbtn team" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux rejoindre l’équipe Mon ECC.') + '" target="_blank" rel="noopener"><span><img src="logo.png" alt=""></span>Rejoindre l’équipe<small>Mon ECC</small></a></div></div>';
+      '<a class="fbtn team" href="#equipe"><span><img src="logo.png" alt=""></span>Rejoindre l’équipe<small>Mon ECC</small></a></div></div>';
   }
   function viewApropos() {
     setTab('menu');
@@ -2182,7 +2209,21 @@
     notes.forEach(function (n) { var w = noteWhen(n); if (w != null && w >= Date.now() - 3600000 && w <= soon) out.push({ id: 'n:' + n.id + ':' + w, k: 'Rappel', t: n.title || 'Sans titre', d: fmtDate(n), go: '#note-' + n.id }); });
     return out;
   }
+  // v0.0.56 : nouvelles publications de la Communauté (pastille de l'icône 💬)
+  function comKeys() {
+    var R = REMOTE || {};
+    return ((R._srvPosts || load('srvPosts', [])).map(function (x) { return 'pub:' + x.id; }))
+      .concat((R.statuts || []).map(function (x) { return 'st:' + x.id; }))
+      .concat((R._srvArticles || []).map(function (x) { return 'art:' + x.id; }));
+  }
+  function updateComBadge(markSeen) {
+    var keys = comKeys(), seen = load('comSeen', null);
+    if (seen === null || markSeen) { save('comSeen', keys.slice(-400)); seen = keys; }
+    var n = keys.filter(function (k) { return seen.indexOf(k) < 0; }).length, b = $('#comBadge');
+    if (b) { b.textContent = n > 9 ? '9+' : String(n); b.hidden = !n; }
+  }
   function updateBell() {
+    try { updateComBadge(((location.hash || '').replace(/^#\/?/, '')) === 'communaute'); } catch (e) {}
     var b = $('#notifBadge'); if (!b) return;
     var c = notifList().filter(function (x) { return seenN.indexOf(x.id) < 0; }).length;
     b.textContent = c > 9 ? '9+' : String(c); b.hidden = !c;
@@ -3138,9 +3179,9 @@
   function statutsHtml() {
     var L = allStatuts(); if (!L.length) return '';
     L.sort(function (a, b) { return (seenSt.indexOf(a.id) >= 0) - (seenSt.indexOf(b.id) >= 0); });
-    return '<a class="section seclink" href="#flash">Flash info <span>Tout voir ›</span></a><div class="strow" id="strow">' + L.map(function (s, i) {
+    return '<div id="stsec"><a class="section seclink" href="#flash">Flash info <span>Tout voir ›</span></a><div class="strow" id="strow">' + L.map(function (s, i) {
       return '<button class="stbub' + (seenSt.indexOf(s.id) >= 0 ? ' seen' : '') + '" data-st="' + i + '">' + stThumb(s) + '<small>' + esc((s.titre || 'Statut').slice(0, 14)) + '</small></button>';
-    }).join('') + '<a class="stbub all" href="#flash"><span class="stimg txt">+</span><small>Tout voir</small></a></div>';
+    }).join('') + '<a class="stbub all" href="#flash"><span class="stimg txt">+</span><small>Tout voir</small></a></div></div>';
   }
   function bindStatuts() {
     var L = allStatuts();
@@ -3192,7 +3233,7 @@
     }
     function next() { if (i < L.length - 1) { i++; show(); } else close(); }
     function prev() { if (i > 0) i--; show(); }
-    function close() { clearTimeout(timer); if (vid) vid.pause(); el.classList.add('out'); document.body.classList.remove('stopen'); setTimeout(function () { el.remove(); var r = $('#strow'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); } }, 220); }
+    function close() { clearTimeout(timer); if (vid) vid.pause(); el.classList.add('out'); document.body.classList.remove('stopen'); setTimeout(function () { el.remove(); var r = $('#stsec'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); } }, 220); }
     function pause(on) {
       if (on === paused) return; paused = on;
       var b = el.querySelectorAll('.stbars b')[i];
@@ -3230,7 +3271,7 @@
       updateBell();
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
-      var r = $('#strow'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
+      var r = $('#stsec'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
     }).catch(function () {});
   }
 
@@ -3405,9 +3446,7 @@
       ['#quiz', '#16A34A', SV('<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.7M12 17h.01"/>'), 'Quiz'],
       ['#histoire', '#0EA5A0', SV('<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), 'Historique'],
       ['#grades', '#E5A800', SV('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'), 'Grades'],
-      ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie'],
-      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique'],
-      ['#inviter', '#0EA5A0', SV('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/>'), 'Invite un frère']
+      ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie']
     ];
     return '<div class="discgrid">' + L.map(function (m) { return '<a class="dtile" href="' + m[0] + '"><span class="dti" style="background:' + m[1] + '">' + m[2] + '</span><b>' + m[3] + '</b></a>'; }).join('') + '</div>';
   }
@@ -3440,6 +3479,15 @@
       l.classList.toggle('on', on); l.querySelector('.ic').textContent = on ? '❤️' : '🤍'; l.querySelector('b').textContent = c.l || '';
       bar.querySelector('.sc b').textContent = c.c || '';
     });
+    $$('.fbcount').forEach(function (el) {
+      var k = el.getAttribute('data-c'); if (cible && k !== cible) return;
+      var c = socialCnt[k] || {};
+      el.innerHTML = (c.l ? '<span>❤️ ' + c.l + '</span>' : '<span></span>') + (c.c ? '<span>' + c.c + ' commentaire' + (c.c > 1 ? 's' : '') + '</span>' : '');
+      el.hidden = !c.l && !c.c;
+      var lc = el.parentNode.querySelector('.fblc');
+      if (lc) lc.innerHTML = (c.lc || []).map(function (x) { return '<div class="fbc"><b>' + esc(x.nom) + '</b> ' + esc(x.texte) + '</div>'; }).join('') + (c.c > 2 ? '<button class="fbmore" type="button" data-cm="' + esc(k) + '">Voir les ' + c.c + ' commentaires</button>' : '');
+    });
+    $$('.fbmore').forEach(function (b) { if (b._b) return; b._b = 1; b.addEventListener('click', function () { openComments(b.getAttribute('data-cm')); }); });
   }
   // v0.0.56 : chaque publication vue compte une fois par téléphone
   var seenV = load('seenV', {});
@@ -3455,7 +3503,7 @@
     fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=social&ids=' + encodeURIComponent(cibles.slice(0, 60).join(',')) + '&phone=' + encodeURIComponent(myPhone()), { redirect: 'follow' })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (!j || !j.ok || !j.data) return;
-        Object.keys(j.data).forEach(function (k) { var d = j.data[k]; socialCnt[k] = { l: d.l || 0, c: d.c || 0 }; if (d.me) myLikes[k] = 1; else if (d.me === false) delete myLikes[k]; });
+        Object.keys(j.data).forEach(function (k) { var d = j.data[k]; socialCnt[k] = { l: d.l || 0, c: d.c || 0, lc: d.lc || [] }; if (d.me) myLikes[k] = 1; else if (d.me === false) delete myLikes[k]; });
         save('socialCnt', socialCnt); save('myLikes', myLikes); paintSbars();
       }).catch(function () {});
   }
@@ -3512,6 +3560,11 @@
     });
   }
   // fil de la communauté : articles et statuts, avec J'aime, commentaires et partage
+  function ago(d) {
+    if (!d) return '';
+    var t = isoToday(), n = Math.round((isoDate(t) - isoDate(String(d).slice(0, 10))) / 86400000);
+    return n <= 0 ? 'Aujourd’hui' : n === 1 ? 'Hier' : n < 7 ? 'Il y a ' + n + ' jours' : fmtIsoY(String(d).slice(0, 10));
+  }
   function viewCommunaute() {
     setTab('menu');
     setTop('Communauté', 'Aime, commente et partage', { back: true });
@@ -3527,12 +3580,12 @@
     });
     posts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
     view.innerHTML = '<div class="card comhead"><b>Le fil de la communauté</b><small>Les nouvelles de l’Église et des fidèles : publie, aime, commente et partage.</small></div>' +
-      '<form class="card composer" id="cmpF"><textarea id="cmpT" rows="2" maxlength="1500" placeholder="' + esc((profile && profile.nom ? profile.nom.trim().split(/\s+/)[0] + ', partage' : 'Partage') + ' une nouvelle, un témoignage, une photo…') + '"></textarea>' +
-      '<div id="cmpPrev"></div><div class="cmpbar"><label class="btn ghost sm">📷 Photo<input id="cmpI" type="file" accept="image/*" hidden></label><button class="btn primary sm" type="submit">Publier</button></div></form>' +
+      '<form class="card composer fb" id="cmpF"><div class="cmprow"><span class="pav">' + esc(((profile && profile.nom) || '?').trim().charAt(0).toUpperCase()) + '</span><textarea id="cmpT" rows="1" maxlength="1500" placeholder="' + esc('Quoi de neuf' + (profile && profile.nom ? ', ' + profile.nom.trim().split(/\s+/)[0] : '') + ' ?') + '"></textarea></div>' +
+      '<div id="cmpPrev"></div><div class="cmpbar"><label class="cmpph">📷 Photo<input id="cmpI" type="file" accept="image/*" hidden></label><button class="btn primary sm" type="submit">Publier</button></div></form>' +
       (posts.length ? posts.map(function (p) {
-        return '<div class="card post"><div class="phead">' + (p.author ? '<span class="pav">' + esc(p.author.trim().charAt(0).toUpperCase()) + '</span>' : '<img src="logo.png" alt="">') + '<span><b>' + esc(p.author || 'Mon ECC') + '</b><small>' + esc([p.cat, p.date ? fmtIsoY(p.date) : ''].filter(Boolean).join(' · ')) + '</small></span></div>' +
+        return '<div class="card post fbpost"><div class="phead">' + (p.author ? '<span class="pav">' + esc(p.author.trim().charAt(0).toUpperCase()) + '</span>' : '<img src="logo.png" alt="">') + '<span><b>' + esc(p.author || 'Mon ECC') + '</b><small>' + esc([p.cat, ago(p.date)].filter(Boolean).join(' · ')) + '</small></span></div>' +
           (p.go ? '<a class="pbody" href="' + p.go + '">' : '<div class="pbody">') + (p.titre ? '<b>' + esc(p.titre) + '</b>' : '') + (p.texte ? '<p>' + esc(p.texte) + '</p>' : '') +
-          (p.img ? '<img class="pimg" src="' + esc(remoteUrl(p.img)) + '" alt="" loading="lazy">' : '') + (p.go ? '<span class="aread">Lire la suite ›</span></a>' : '</div>') + sbarHtml(p.k, p.share) + '</div>';
+          (p.img ? '<img class="pimg" src="' + esc(remoteUrl(p.img)) + '" alt="" loading="lazy">' : '') + (p.go ? '<span class="aread">Lire la suite ›</span></a>' : '</div>') + '<div class="fbcount" data-c="' + esc(p.k) + '" hidden></div>' + sbarHtml(p.k, p.share) + '<div class="fblc"></div></div>';
       }).join('') : '<div class="empty"><div class="ico">💬</div><b>Le fil arrive bientôt</b>Les articles et les statuts de l’Église apparaîtront ici. Tu pourras les aimer, les commenter et les partager.</div>') +
       '<div class="stack" style="margin-top:14px"><button class="btn ghost" id="shareApp">Inviter des fidèles à installer Mon ECC</button></div>';
     bindSbars(view);
@@ -3597,6 +3650,7 @@
     else if (hsh === 'livrets') viewLivrets();
     else if (hsh === 'decouvrir') viewDecouvrir();
     else if (hsh === 'histoire') viewHistoire();
+    else if (hsh === 'equipe') viewEquipe();
     else if (hsh === 'inviter') { inviteFrere(); history.replaceState(null, '', '#menu'); viewMenu(); }
     else if (hsh === 'histoire-eglise') viewHistoireEglise();
     else if (hsh === 'ppf') viewPPF(false);
