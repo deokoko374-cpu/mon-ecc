@@ -25,10 +25,10 @@
     ]
   },
   "miseAJour": {
-    "version": "0.0.54",
+    "version": "0.0.55",
     "importante": false,
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.54.apk",
-    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.54.apk",
-    "notes": "Ajout du quartier de la paroisse dans l'inscription."
+    "apk": "https://monecc.github.io/Mon-ECC-v0.0.55.apk",
+    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.55.apk",
+    "notes": "Après ton inscription, écris à Mon ECC sur WhatsApp en un geste pour recevoir les nouveautés."
   }
 }

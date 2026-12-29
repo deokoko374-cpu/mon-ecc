@@ -1736,3 +1736,6 @@ html.dark .idsum { background: #262150; }
 
 .welcome .wlogo { margin: 6px 0 10px; } .welcome .wlogo img { width: 168px; height: auto; border-radius: 0; box-shadow: none; margin: 0 auto; }
 .welcome .wlogo .wmk-b { display: none; } html.dark .welcome .wlogo .wmk-n { display: none; } html.dark .welcome .wlogo .wmk-b { display: block; }
+/* v0.0.55 : carte « Reste en contact » */
+#whcard { padding: 18px 18px 16px; margin: 0 0 14px; border-radius: 22px; }
+#whcard .btn.wa.big { margin-top: 4px; }

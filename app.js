@@ -209,15 +209,30 @@
     setTab('home');
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
-      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + profilCardHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
+      '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + waHelloHtml() + profilCardHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
     startBanner(); startShopBanner();
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
     bindHomeTop();
+    var wh = $('#whcard');
+    if (wh) {
+      $('#whGo').addEventListener('click', function () { save('waHello', Date.now()); setTimeout(function () { var c = $('#whcard'); if (c) c.remove(); }, 600); });
+      $('#whX').addEventListener('click', function () { save('waHelloLater', Date.now()); wh.remove(); });
+    }
     var pc = $('#pcard');
     if (pc) {
       $('#pcGo').addEventListener('click', function () { location.hash = '#profil'; });
       $('#pcX').addEventListener('click', function () { save('profilCardOff', Date.now()); pc.remove(); });
     }
+  }
+  // v0.0.55 : après l'inscription, proposer (une fois, sans obligation) d'écrire à Mon ECC sur WhatsApp
+  function waHelloHtml() {
+    if (!profile || profileIncomplete() || load('waHello', 0)) return '';
+    var later = load('waHelloLater', 0); if (later && Date.now() - later < 7 * 864e5) return '';
+    var p = profile, lieu = [p.paroisse, p.quartier, p.ville].filter(function (x) { return x && x !== 'Pas encore de paroisse'; }).join(', ');
+    var txt = 'ALLÉLUIA ! Je viens de m\'inscrire sur Mon ECC 🙏\n' + p.nom + (lieu ? ', ' + lieu : '') + '.';
+    return '<div class="card pcard" id="whcard"><button class="pcx" id="whX" aria-label="Plus tard">' + I.x + '</button><b>Reste en contact avec Mon ECC</b>' +
+      '<p>Envoie-nous un petit message : tu recevras les nouveautés et les informations de l’Église sur WhatsApp.</p>' +
+      '<a class="btn wa big" id="whGo" href="' + WA + '?text=' + encodeURIComponent(txt) + '" target="_blank" rel="noopener">Écrire à Mon ECC sur WhatsApp</a></div>';
   }
   function profileIncomplete() {
     var p = profile || {};
