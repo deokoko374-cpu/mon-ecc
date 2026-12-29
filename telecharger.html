@@ -83,6 +83,10 @@ li { margin: 6px 0; line-height: 1.45; }
     <input id="qua" autocomplete="off" placeholder="Ex. : Bè Kpota" required>
     <label for="vil">Ville</label>
     <input id="vil" autocomplete="address-level2" placeholder="Ex. : Lomé" required>
+    <label for="gra">Grade dans l’Église</label>
+    <select id="gra" required><option value="">Choisis ton grade</option><option>Fidèle</option><option>Choriste</option><option>Visionnaire</option><option>Prophète</option><option>Prophétesse</option><option>Leader</option><option>Senior Leader</option><option>Évangéliste</option><option>Senior Évangéliste</option><option>Wolijah</option><option>Pasteur</option><option>Mère / Maman</option><option>Visiteur / pas encore membre</option></select>
+    <label for="age">Âge</label>
+    <input id="age" type="number" inputmode="numeric" min="5" max="120" placeholder="Ex. : 30" required>
     <p class="consent">Tes informations servent uniquement à t'informer des mises à jour de Mon ECC et des activités de l'Église. Elles ne sont jamais vendues ni partagées.</p>
     <div class="err" id="err" hidden></div>
     <button class="btn" id="go" type="submit">Continuer vers le téléchargement</button>
@@ -231,12 +235,14 @@ li { margin: 6px 0; line-height: 1.45; }
     else if (par.length < 2) err = 'Écris le nom de ta paroisse.';
     else if (qua.length < 2) err = 'Écris le quartier de ta paroisse.';
     else if (vil.length < 2) err = 'Écris ta ville.';
+    else if (!$('#gra').value) err = 'Choisis ton grade dans l’Église (ou « Visiteur »).';
+    else if (!(+$('#age').value >= 5 && +$('#age').value <= 120)) err = 'Écris ton âge.';
     if (err) { $('#err').textContent = err; $('#err').hidden = false; return; }
     $('#err').hidden = true;
     var btn = $('#go'); btn.disabled = true; btn.textContent = 'Un instant…';
     var payload = {
       action: 'register', phone: '+' + p[2] + tel,
-      profile: { nom: nom, sexe: sexe, cc: p[0], indicatif: p[2], tel: tel, paroisse: par, quartier: qua, ville: vil, pays: p[0], paysNom: p[1], inscrit: new Date().toISOString() },
+      profile: { nom: nom, sexe: sexe, cc: p[0], indicatif: p[2], tel: tel, paroisse: par, quartier: qua, ville: vil, grade: $('#gra').value, naissance: String(+$('#age').value), pays: p[0], paysNom: p[1], inscrit: new Date().toISOString() },
       device: 'Page de téléchargement · ' + (ios ? 'iPhone' : (/Android/.test(ua) ? 'Android' : 'ordinateur')),
       version: 'téléchargement'
     };
