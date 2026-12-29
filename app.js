@@ -219,6 +219,10 @@
       $('#pcX').addEventListener('click', function () { save('profilCardOff', Date.now()); pc.remove(); });
     }
   }
+  function profileIncomplete() {
+    var p = profile || {};
+    return !(p.nom && p.tel && p.sexe && p.paroisse && p.ville && p.pays && p.grade && p.naissance);
+  }
   function profilCardHtml() {
     if (!profile || (profile.sexe && profile.grade && profile.naissance)) return '';
     var off = load('profilCardOff', 0); if (off && Date.now() - off < 14 * 864e5) return '';
@@ -971,7 +975,7 @@
     var faq = [
       ['Comment revenir à l\'accueil ?', 'Touche le logo en haut à gauche ou la petite maison en haut à droite. La flèche ‹ te ramène à l\'écran précédent.'],
       ['Comment trouver un cantique par son numéro ?', 'Dans Accueil, tape le numéro (par exemple 12). Cinq boutons apparaissent : EƲE, FR, GOUN, YO et EN.'],
-      ['Pourquoi dois-je m\'inscrire ?', 'Ton inscription permet à l\'équipe Mon ECC de te saluer, de t\'envoyer les informations de ta paroisse et de retrouver tes favoris et tes notes sur un autre téléphone avec ton numéro et ton code à 4 chiffres.'],
+      ['Pourquoi dois-je m\'inscrire ?', 'Ton inscription permet à l\'équipe Mon ECC de te saluer et de t\'envoyer les informations de ta paroisse et les nouveautés de Mon ECC. Tes informations ne sont jamais vendues ni partagées.'],
       ['Pourquoi le n°12 Eʋe et le n°12 Français ne sont pas le même chant ?', 'Le recueil français a sa propre numérotation. Les recueils Eʋe et Goun suivent la même. Sous les boutons, l\'application indique la version correspondante.'],
       ['Comment passer d\'une langue à l\'autre ?', 'Sur la page d\'un cantique, touche EƲE, FR ou GOUN en haut. Un bouton grisé veut dire que la traduction n\'est pas encore liée.'],
       ['Comment ajouter un cantique à mes favoris ?', 'Touche « J\'aime » (le cœur) sur la page du cantique. Il apparaît aussitôt dans Favoris.'],
@@ -1175,7 +1179,7 @@
     var req = ' <span class="req">*</span>', opt = '<span class="opt">facultatif</span>';
     var age = String(p.naissance || '').replace(/^\d{4}-\d\d-\d\d$/, function (d) { var a = new Date().getFullYear() - +d.slice(0, 4); return a > 0 && a < 120 ? String(a) : ''; });
     var grades = GRADES.concat([GRADE_VISIT]);
-    view.innerHTML = (editing ? '' : welcomeHtml(viaCode ? 'Bienvenue, ' + esc(p.nom.split(/\s+/)[0]) + ' ! Encore quelques informations pour commencer.' : 'Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.')) +
+    view.innerHTML = (editing ? '' : welcomeHtml(st.complete ? 'Bienvenue, ' + esc(String(p.nom || '').split(/\s+/)[0]) + ' ! Complète tes informations pour continuer.' : viaCode ? 'Bienvenue, ' + esc(p.nom.split(/\s+/)[0]) + ' ! Encore quelques informations pour commencer.' : 'Cantiques en 5 langues, Bible, agenda… Inscris-toi pour commencer.')) +
       '<form class="card page form" id="reg" autocomplete="on" novalidate>' +
       (viaCode
         ? '<div class="idsum"><b>' + esc(p.nom) + '</b><span>' + flag(cc) + ' +' + (paysOf(cc) || [0, 0, ''])[2] + ' ' + esc(p.tel) + (p.sexe ? ' · ' + esc(p.sexe) : '') + '</span><button type="button" class="linkbtn" id="notMe">Ce n’est pas moi</button></div>'
@@ -1191,8 +1195,7 @@
       (editing
         ? '<h3 class="opt-title">Préférences</h3>' +
           '<label>Langue de cantiques préférée ' + opt + '</label><div class="cats" id="lgs">' + LANGS.map(function (l) { return '<button type="button" data-v="' + l + '" class="' + (p.langue === l ? 'on' : '') + '">' + LANG[l].name + '</button>'; }).join('') + '</div>' +
-          '<label for="rc">Code secret ' + opt + '</label><input id="rc" type="password" inputmode="numeric" maxlength="6" autocomplete="off" placeholder="4 à 6 chiffres" value="' + esc(p.code || '') + '">' +
-          '<p class="hint" style="margin-top:6px">C’est aussi le code à 4 chiffres de la page de téléchargement. Il te permet de retrouver tes données sur un autre téléphone.</p>'
+          ''
         : '') +
       '<div class="err" id="regErr" hidden></div>' +
       (SYNC_URL ? '<p class="consent">🔒 En t\'inscrivant, ton nom, ton numéro et les informations remplies sont transmis à l\'équipe Mon ECC pour gérer ton compte.</p>'
@@ -1220,7 +1223,7 @@
     var sb = $('#syncbox');
     if (sb) {
       var ss = load('syncState', null);
-      var msg = !profile.code ? ['', 'Ajoute un code secret pour sauvegarder tes données en ligne.'] :
+      var msg = !profile.code ? ['ok', 'Tes informations sont enregistrées auprès de l’équipe Mon ECC'] :
         (ss && ss.st === 'ok' ? ['ok', 'Données sauvegardées en ligne'] : (ss && ss.st === 'wait' ? ['wait', 'En attente de connexion Internet'] : ['', 'Sauvegarde en ligne active']));
       sb.innerHTML = '<span class="dotst ' + msg[0] + '"></span><span>' + msg[1] + (ss && ss.at ? ' · ' + new Date(ss.at).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '') + '</span>';
     }
@@ -3304,6 +3307,8 @@
     document.body.classList.toggle('onboarding', !profile);
     document.body.classList.toggle('is-home', !!profile && (!hsh || hsh === 'accueil'));
     if (!profile) { viewInscription(false); window.scrollTo(0, 0); animateView(); return; }
+    // v0.0.53 : les informations obligatoires manquantes sont demandées avant d'accéder à l'appli
+    if (profileIncomplete()) { document.body.classList.add('onboarding'); viewInscription(false, { complete: true }); window.scrollTo(0, 0); animateView(); return; }
     if ((m = hsh.match(/^h-(.+)$/))) viewHymn(decodeURIComponent(m[1]));
     else if ((m = hsh.match(/^livre-(ewe|fr|goun|yo|en)$/))) viewBook(m[1]);
     else if ((m = hsh.match(/^theme-(.+)$/))) viewTheme(m[1]);
