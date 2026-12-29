@@ -1,34 +1,34 @@
 {
-  "version": 1,
-  "maj": "2026-12-27",
-  "fuseau": "GMT+1",
-  "annonces": [],
-  "affiches": [],
-  "actus": [],
-  "boutique": {
-    "produits": [
-      {
-        "id": "ex-bougies",
-        "nom": "Lot de 10 bougies blanches (EXEMPLE)",
-        "cat": "bougies",
-        "prix": "3 700 F CFA",
-        "desc": "⚠️ Ceci est un exemple, pour montrer comment les articles s’afficheront dans la boutique. Les vrais articles des vendeurs arriveront bientôt.",
-        "photos": [
-          "boutique/bougies.jpg"
-        ],
-        "vendeur": "Boutique Mon ECC (exemple)",
-        "paroisse": "",
-        "ville": "Lomé",
-        "whatsapp": "+228 98 95 69 54",
-        "exemple": true
-      }
-    ]
-  },
-  "miseAJour": {
-    "version": "0.0.55",
-    "importante": false,
-    "apk": "https://monecc.github.io/Mon-ECC-v0.0.55.apk",
-    "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.55.apk",
-    "notes": "Après ton inscription, écris à Mon ECC sur WhatsApp en un geste pour recevoir les nouveautés."
-  }
+ "version": 1,
+ "maj": "2026-12-27",
+ "fuseau": "GMT+1",
+ "annonces": [],
+ "affiches": [],
+ "actus": [],
+ "boutique": {
+  "produits": [
+   {
+    "id": "ex-bougies",
+    "nom": "Lot de 10 bougies blanches (EXEMPLE)",
+    "cat": "bougies",
+    "prix": "3 700 F CFA",
+    "desc": "⚠️ Ceci est un exemple, pour montrer comment les articles s’afficheront dans la boutique. Les vrais articles des vendeurs arriveront bientôt.",
+    "photos": [
+     "boutique/bougies.jpg"
+    ],
+    "vendeur": "Boutique Mon ECC (exemple)",
+    "paroisse": "",
+    "ville": "Lomé",
+    "whatsapp": "+228 98 95 69 54",
+    "exemple": true
+   }
+  ]
+ },
+ "miseAJour": {
+  "version": "0.0.56",
+  "importante": true,
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.56.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.56.apk",
+  "notes": "Grande mise à jour : recueil goun numéroté de 1 à 430, recherche dans chaque recueil, quiz de plus de 500 questions, mode culte, cantique en image, musique des artistes sur l’accueil, publications dans la Communauté, et le pays reconnu grâce au numéro."
+ }
 }

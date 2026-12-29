@@ -61,6 +61,7 @@
   var notes = load('notes', []);
   var lastRead = load('lastRead', null);
   var profile = load('profile', null);
+  if (profile && profile.grade === 'Membre') { profile.grade = 'Fidèle'; save('profile', profile); } // v0.0.56
   var PAYS = window.PAYS || [];
   function flag(cc) { return String.fromCodePoint.apply(null, cc.toUpperCase().split('').map(function (c) { return 127397 + c.charCodeAt(0); })); }
   function paysOf(cc) { return PAYS.filter(function (p) { return p[0] === cc; })[0]; }
@@ -90,6 +91,12 @@
   D.hymns.forEach(function (h) { h._t = fold(h.title); h._x = fold(h.text.replace(/\n/g, ' ')); });
   // Goun Tome 2 (Ohanwe Awetọ 2) : cantiques saisis en texte
   var T2D = window.T2DATA || { hymns: [], sections: [], skips: [], max: 430 };
+  // v0.0.56 : cantiques goun ajoutés en ligne (goun.json), gardés sur le téléphone
+  (function () {
+    var extra = load('gounExtra', null), have = {};
+    T2D.hymns.forEach(function (x) { have[String(x.label)] = 1; });
+    if (extra && extra.hymns) extra.hymns.forEach(function (x) { if (x && x.label && x.text && !have[String(x.label)]) { T2D.hymns.push(x); have[String(x.label)] = 1; } });
+  })();
   var T2LIST = T2D.hymns.map(function (x) {
     var t1 = BY_ID['goun-' + x.n], ew = BY_ID['ewe-' + x.n], src = t1 || ew;
     var eq = Object.assign({}, src && src.eq ? src.eq : {});
@@ -113,7 +120,15 @@
         if (!t.note) { h1.text1 = h1.text; h1.title = t.title; h1.text = t.text; if (t.sub) h1.sub = t.sub; h1._t = fold(h1.title); h1._x = fold(h1.text.replace(/\n/g, ' ')); }
       } else { BOOK.goun.push(t); byLabel[t.label] = t; }
     });
-    function key(h) { return h.univ ? -1 : parseInt(h.label, 10) * 2 + (/bis/.test(h.label) ? 1 : 0); }
+    // v0.0.56 : numérotation complète 1 à 430 ; les numéros sans texte ont une page vide
+    var seen = {};
+    BOOK.goun.forEach(function (h) { if (!h.univ) seen[parseInt(h.label, 10)] = 1; });
+    for (var n = 1; n <= (T2D.max || 430); n++) if (!seen[n]) {
+      var v = { id: 'gounv-' + n, lang: 'goun', n: n, label: String(n), title: '', text: '', empty: true, eq: {}, _t: '', _x: '' };
+      BY_ID[v.id] = v; BOOK.goun.push(v);
+    }
+    // le n°5 universel garde sa place, juste après le n°5
+    function key(h) { return h.univ ? 10.5 : parseInt(h.label, 10) * 2 + (/bis/.test(h.label) ? 1 : 0); }
     BOOK.goun.sort(function (a, b) { return key(a) - key(b); });
   })();
   function toast(msg) {
@@ -164,6 +179,7 @@
   var THEME_ICONS = { star: '⭐', ring: '💍', baby: '👶', people: '👥', fire: '🔥', flame: '🕯', church: '⛪', hands: '🙌', heart: '🤲', dove: '🕊', cross: '✝', shield: '🛡', leaf: '🌿', book: '📖', cup: '🍷', palm: '🌴', sun: '🌅', clock: '⏳', moon: '🌙', globe: '🌍', music: '🎵', pray: '🙏' };
 
   function row(h, extra) {
+    if (h.empty) return '<a class="row empty" href="#h-' + h.id + '"><span class="num ' + h.lang + '">' + esc(h.label) + '</span><span class="t"><b>Pas encore disponible</b><small>' + LANG[h.lang].name + '</small></span>' + I.chev + '</a>';
     return '<a class="row' + (h.univ ? ' univ' : '') + '" href="#h-' + h.id + '"><span class="num ' + (h.univ ? 'univ' : h.lang) + '">' + esc(h.label) + '</span>' +
       '<span class="t"><b>' + esc(h.title) + (h.univ ? ' <span class="ubadge">Universel</span>' : '') + '</b><small>' + (extra || (h.univ ? 'Spécial universel · même texte dans tous les recueils' : LANG[h.lang].name + (h.tome2 ? ' · Tome 2' : ''))) + '</small></span>' +
       (isFav(h.id) ? I.heart.replace('<svg ', '<svg class="fav" ') : '') + I.chev + '</a>';
@@ -211,6 +227,7 @@
     view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
       '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + waHelloHtml() + profilCardHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
     startBanner(); startShopBanner();
+    var ib = $('#inviteBtn'); if (ib) ib.addEventListener('click', inviteFrere);
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
     bindHomeTop();
     var wh = $('#whcard');
@@ -265,17 +282,14 @@
   function espaceHtml() {
     var PIN = '<svg viewBox="0 0 24 24"><path d="M12 21s-6.5-5.6-6.5-11a6.5 6.5 0 0 1 13 0c0 5.4-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.4"/></svg>';
     var LIVE = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M6.3 6.3a8 8 0 0 0 0 11.4M17.7 6.3a8 8 0 0 1 0 11.4M8.8 8.8a4.5 4.5 0 0 0 0 6.4M15.2 8.8a4.5 4.5 0 0 1 0 6.4"/></svg>';
-    return '<h2 class="section">Mon espace</h2><div class="icongrid ig5">' +
-      iconTile('#textes', '#1F6FD1', '<svg viewBox="0 0 24 24"><path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5z"/><path d="M20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M7 8h2M15 8h2M7 11h2"/></svg>', 'Textes & cantiques') +
-      iconTile('#bible', '#2F55E0', I.book, 'Bible') +
+    return '<h2 class="section">Mon espace</h2><div class="icongrid ig5 ig6">' +
       iconTile('#programme', '#E5A800', I.church, 'Programme') +
       iconTile('#culte', '#16A34A', LIVE, 'Culte en direct', liveNow() && liveNow().st.phase === 'live') +
-      iconTile('#agenda', '#6A2FD8', I.cal, 'Agenda') +
       iconTile('#communaute', '#0EA5A0', I.chat, 'Communauté') +
       iconTile('#paroisses', '#E11D48', PIN, 'Paroisses') +
       iconTile('#livrets', '#7C3AED', '<svg viewBox="0 0 24 24"><path d="M7 3h10v18H7z"/><path d="M10 7h4M10 11h4M10 15h2"/></svg>', 'Ordre du culte') +
       iconTile('#fetes', '#F97316', I.star, 'Fêtes 2027') +
-      iconTile('#boutique', '#DB2777', '<svg viewBox="0 0 24 24"><path d="M5 8h14l-1.2 11.2a1.5 1.5 0 0 1-1.5 1.3H7.7a1.5 1.5 0 0 1-1.5-1.3z"/><path d="M9 10V7a3 3 0 0 1 6 0v3"/></svg>', 'Boutique') + '</div>' +
+      '</div>' +
       '<h2 class="section">Découvrir</h2>' + discRowHtml();
   }
   // écran d'ouverture : le logo de l'Église n'apparaît qu'ici
@@ -289,7 +303,7 @@
       '<span class="ctb"><b>Cantiques</b><small>Rechercher un cantique · 5 recueils</small></span><span class="ctsearch">' + I.search + '</span></a>';
   }
   function recBodyHtml() {
-    var n = function (lg) { return BOOK[lg].filter(function (h) { return !h.univ; }).length; };
+    var n = function (lg) { return BOOK[lg].filter(function (h) { return !h.univ && !h.empty; }).length; };
     return '<h2 class="section">Recueils</h2><div class="reclist">' + LANGS.map(function (lg) {
       return '<a class="card recbig" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><span class="rb"><b>' + LANG[lg].name + '</b><small>' + n(lg) + ' cantiques' + (lg === 'goun' ? ' · Tomes 1 et 2 réunis' : '') + '</small></span>' + I.chev + '</a>';
     }).join('') + '</div>' +
@@ -318,7 +332,7 @@
     if (m) {
       var label = String(parseInt(m[1], 10)) + (m[2] ? ' bis' : '');
       var found = {};
-      LANGS.forEach(function (lg) { found[lg] = BOOK[lg].filter(function (h) { return h.label === label && !h.univ; })[0]; });
+      LANGS.forEach(function (lg) { found[lg] = BOOK[lg].filter(function (h) { return h.label === label && !h.univ && !h.empty; })[0]; });
       var uni = BOOK[settings.lang].filter(function (h) { return h.label === label && h.univ; })[0];
       var html = '<div class="card choice"><div class="choice-title">Cantique<b>n° ' + esc(label) + '</b>Choisis la langue :</div><div class="lang-buttons">' +
         LANGS.map(function (lg) { return langBtn(lg, found[lg]); }).join('') + '</div>';
@@ -368,7 +382,7 @@
   function recueilsHtml() {
     var html = '';
     html += '<h2 class="section">Recueils de cantiques</h2><div class="books5">' + LANGS.map(function (lg) {
-      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ; }).length + '</small></a>';
+      return '<a class="card bk" href="' + (lg === 'goun' ? '#goun' : '#livre-' + lg) + '"><span class="pill ' + lg + '">' + LANG[lg].short + '</span><b>' + LANG[lg].name + '</b><small data-count="' + BOOK[lg].filter(function (h) { return !h.univ && !h.empty; }).length + '">' + BOOK[lg].filter(function (h) { return !h.univ && !h.empty; }).length + '</small></a>';
     }).join('') + '</div>';
     return html;
   }
@@ -384,6 +398,11 @@
     return '<a class="newsbar" href="#flash"><span class="nlab">⚡ Flash info</span><span class="ntrack"><span class="nmove">' + txt + '<span class="nsep">•</span>' + txt + '</span></span>' +
       imgs.map(function (a) { return '<img src="' + esc(remoteUrl(a.img)) + '" alt="" onerror="this.remove()">'; }).join('') + '</a>';
   }
+  // v0.0.56 : inviter un frère à installer Mon ECC
+  function inviteFrere() {
+    var nom = profile && profile.nom ? profile.nom.trim().split(/\s+/)[0] : '';
+    shareText('ALLÉLUIA ! 🙏 ' + (nom ? nom + ' t’invite' : 'Je t’invite') + ' à installer Mon ECC : les cantiques (Eʋe, Français, Goun, Yoruba, English), la Bible, le programme de l’ECC et la vie de ta paroisse, dans ton téléphone.\n\nC’est gratuit : https://monecc.github.io/telecharger.html', 'Mon ECC');
+  }
   function tile(href, color, icon, title, sub) {
     return '<a class="card tile" href="' + href + '"><span class="ti" style="background:' + color + '">' + icon + '</span><span><b>' + title + '</b><small>' + sub + '</small></span></a>';
   }
@@ -391,7 +410,7 @@
   var VERSETS = [[43,3,16],[19,23,1],[50,4,13],[20,3,5],[23,41,10],[45,8,28],[24,29,11],[40,11,28],[6,1,9],[19,46,2],[40,6,33],[58,11,1],[45,12,12],[19,121,1],[62,4,8],[43,14,6],[19,27,1],[47,5,17],[49,2,8],[40,5,14],[19,91,1],[33,6,8],[19,37,5],[50,4,6],[45,5,8],[23,40,31],[43,15,13],[19,119,105],[60,5,7],[20,16,3],[66,21,4],[44,1,8],[40,28,20],[19,34,8],[54,4,12],[46,13,4],[51,3,23],[19,100,4],[59,1,5],[43,8,32]];
   function dayIndex() { var d = new Date(); return Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 86400000) + d.getFullYear() * 400; }
   function verseOfDay() { return VERSETS[dayIndex() % VERSETS.length]; }
-  function hymnOfDay() { var b = BOOK[settings.lang] || BOOK.fr; return b[(dayIndex() * 7) % b.length]; }
+  function hymnOfDay() { var b = (BOOK[settings.lang] || BOOK.fr).filter(function (h) { return !h.empty && !h.univ; }); return b[(dayIndex() * 7) % b.length]; }
   function greeting() {
     var h = new Date().getHours();
     var w = h < 12 ? 'Bonjour' : (h < 18 ? 'Bon après-midi' : 'Bonsoir');
@@ -416,11 +435,13 @@
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
     var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
     html += '<div class="duo2">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a></div>';
+    html += musicBandHtml();
     var nb = newsBarHtml();
     var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
     html += shopHomeHtml();
     var up = upcoming().slice(0, 3);
     if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
+    html += '<button class="card invite" id="inviteBtn" type="button"><span class="ii">🤝</span><span><b>Invite un frère</b><small>Partage Mon ECC avec tes frères et sœurs</small></span>' + I.chev + '</button>';
     return html;
   }
   // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
@@ -459,8 +480,26 @@
 
   function viewBook(lang) {
     setTab('themes');
-    setTop('Recueil ' + LANG[lang].name, BOOK[lang].filter(function (h) { return !h.univ; }).length + ' cantiques + le n°5 universel', { back: true });
-    view.innerHTML = '<div class="card list">' + BOOK[lang].map(function (h) { return row(h); }).join('') + '</div>';
+    setTop('Recueil ' + LANG[lang].name, BOOK[lang].filter(function (h) { return !h.univ && !h.empty; }).length + ' cantiques + le n°5 universel', { back: true });
+    var all = BOOK[lang];
+    view.innerHTML = '<label class="searchbox card booksearch">' + I.search + '<input id="bkq" type="search" autocomplete="off" placeholder="Chercher en ' + esc(LANG[lang].name) + ' : numéro ou mots"></label>' +
+      '<div class="card list" id="bklist"></div>';
+    var box = $('#bklist'), inp = $('#bkq'), CH = 120, t = null;
+    function draw(q) {
+      q = fold(q || '').trim();
+      var list = !q ? all : all.filter(function (h) {
+        if (/^\d+$/.test(q)) return String(parseInt(h.label, 10)) === q || h.label === q;
+        return !h.empty && (h._t.indexOf(q) >= 0 || h._x.indexOf(q) >= 0);
+      });
+      if (!list.length) { box.innerHTML = '<p class="muted" style="padding:16px">Aucun cantique trouvé dans ce recueil.</p>'; return; }
+      // affichage par morceaux : la liste goun compte plus de 430 lignes
+      box.innerHTML = list.slice(0, CH).map(function (h) { return row(h); }).join('');
+      var i = CH;
+      (function more() { if (i >= list.length || inp.value !== cur) return; box.insertAdjacentHTML('beforeend', list.slice(i, i + CH).map(function (h) { return row(h); }).join('')); i += CH; setTimeout(more, 30); })();
+    }
+    var cur = '';
+    inp.oninput = function () { clearTimeout(t); t = setTimeout(function () { cur = inp.value; draw(cur); }, 160); };
+    draw('');
   }
 
   // ================= CANTIQUE =================
@@ -489,10 +528,21 @@
     var h = BY_ID[id];
     if (h && h.merged && BY_ID[h.merged]) { id = h.merged; h = BY_ID[id]; }
     if (!h) { location.replace('#accueil'); return; }
-    addRecent(id);
+    if (!h.empty) addRecent(id);
     setTab('themes');
     var list = h.tome2 ? T2LIST : BOOK[h.lang], idx = list.indexOf(h);
     var prev = list[idx - 1], next = list[idx + 1];
+    if (h.empty) {
+      setTop(LANG[h.lang].name + ' n°' + h.label, 'Recueil ' + LANG[h.lang].name, { back: true });
+      view.innerHTML = '<div class="card hymn-head emptyhymn"><div class="meta"><span class="pill ' + h.lang + '">' + LANG[h.lang].short + '</span></div><h1>N° ' + esc(h.label) + '</h1>' +
+        '<p class="muted">Ce cantique n’est pas encore disponible en goun. Il apparaîtra ici dès qu’il sera ajouté.</p></div>' +
+        '<div class="hymn-nav"><button id="prevBtn"' + (prev ? '' : ' disabled') + '><small>‹ Précédent</small><b>' + (prev ? 'N° ' + esc(prev.label) : '—') + '</b></button>' +
+        '<button id="nextBtn"' + (next ? '' : ' disabled') + '><small>Suivant ›</small><b>' + (next ? 'N° ' + esc(next.label) : '—') + '</b></button></div>';
+      var go = function (x) { if (x) location.replace('#h-' + x.id); };
+      $('#prevBtn').onclick = function () { go(prev); }; $('#nextBtn').onclick = function () { go(next); };
+      swipe(function (dir) { go(dir > 0 ? prev : next); });
+      return;
+    }
     setTop((h.univ ? 'Universel' : LANG[h.lang].name + (h.tome2 ? ' T2' : '')) + ' n°' + h.label, h.univ ? 'Spécial universel' : (h.tome2 ? 'Goun · Tome 2 (Ohanwe Awetọ 2)' : 'Recueil ' + LANG[h.lang].name + (h.lang === 'goun' ? ' · Tome 1' : '')), {
       back: true,
       actions: '<button class="icon-btn" id="sizeBtn" aria-label="Taille du texte">' + I.text + '</button>' +
@@ -509,7 +559,7 @@
       '<div class="card hymn-head"><div class="meta">' + (h.univ ? '<span class="ubadge">Universel</span>' : '<span class="pill ' + h.lang + '">' + LANG[h.lang].short + '</span>') + '<span class="bignum">N° ' + esc(h.label) + '</span></div>' +
       '<h1>' + esc(h.title) + '</h1>' + (h.sub ? '<div class="sub">' + esc(h.sub) + '</div>' : '') + (h.ref ? '<div class="ref">' + (h.univ ? '' : 'Référence : ') + esc(h.ref) + '</div>' : '') +
       '<div class="likebar"><button class="like' + (isFav(id) ? ' on' : '') + '" id="likeBtn">' + I.heart + '<span>' + (isFav(id) ? 'Dans mes favoris' : 'J\'aime') + '</span></button>' +
-      '<button class="like ghost" id="shareHymn">' + I.share + '<span>Partager</span></button></div></div>' +
+      '<button class="like ghost" id="shareHymn">' + I.share + '<span>Partager</span></button><button class="like ghost" id="cultBtn">⛪<span>Mode culte</span></button></div></div>' +
 
       (h.note ? '<div class="banner warn">⚠ ' + esc(h.note) + '</div>' : '') +
       '<article class="card lyrics">' + renderLyrics(h.text) + '</article>' +
@@ -531,14 +581,85 @@
     $('#shareHymn').addEventListener('click', function () {
       var full = h.title + ' — ' + LANG[h.lang].name + ' n°' + h.label + '\n\n' + h.text + '\n\n— Mon ECC';
       openSheet('<b style="font-size:17px">Partager le cantique</b><p class="muted" style="margin:4px 0 12px">' + esc(LANG[h.lang].name) + ' n°' + esc(h.label) + ' · ' + esc(h.title) + '</p>' +
-        '<div class="share-row"><button class="shbtn wa" id="hWa"><span>🟢</span>WhatsApp</button><button class="shbtn" id="hAll"><span>📤</span>Partager</button><button class="shbtn" id="hCp"><span>📋</span>Copier</button></div><button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
+        '<div class="share-row"><button class="shbtn img" id="hImg"><span>🖼</span>En image</button><button class="shbtn wa" id="hWa"><span>🟢</span>WhatsApp</button><button class="shbtn" id="hAll"><span>📤</span>Partager</button><button class="shbtn" id="hCp"><span>📋</span>Copier</button></div><button class="btn ghost" data-close style="margin-top:8px">Fermer</button>');
+      $('#hImg').addEventListener('click', function () { closeSheet(); shareHymnImage(h); });
       $('#hWa').addEventListener('click', function () { openExt('https://wa.me/?text=' + encodeURIComponent(full)); closeSheet(); });
       $('#hAll').addEventListener('click', function () { shareText(full, h.title); closeSheet(); });
       $('#hCp').addEventListener('click', function () { copyText(full); closeSheet(); });
     });
+    $('#cultBtn').addEventListener('click', function () { modeCulte(h); });
     if (prev) $('#prevBtn').addEventListener('click', function () { location.replace('#h-' + prev.id); });
     if (next) $('#nextBtn').addEventListener('click', function () { location.replace('#h-' + next.id); });
     swipe(function (dir) { var t = dir > 0 ? prev : next; if (t) location.replace('#h-' + t.id); });
+  }
+
+  // ---------- v0.0.56 : cantique en image, signé Mon ECC ----------
+  function wrapLines(ctx, text, maxW) {
+    var out = [];
+    String(text).split('\n').forEach(function (para) {
+      if (!para.trim()) { out.push(''); return; }
+      var words = para.split(/\s+/), line = '';
+      words.forEach(function (w) { var t = line ? line + ' ' + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; });
+      out.push(line);
+    });
+    return out;
+  }
+  function shareCanvas(cv, text, fname) {
+    var url;
+    try { url = cv.toDataURL('image/png'); } catch (e) { shareText(text); return; }
+    if (NATIVE && NATIVE.shareImage) { var ok = false; try { ok = NATIVE.shareImage(url.split(',')[1], text); } catch (e) {} if (ok) return; toast('Image non disponible sur ce téléphone : partage du texte'); shareText(text); return; }
+    cv.toBlob(function (blob) {
+      try {
+        var file = new File([blob], fname, { type: 'image/png' });
+        if (navigator.canShare && navigator.canShare({ files: [file] })) { navigator.share({ files: [file], text: text }).catch(function () {}); return; }
+      } catch (e) {}
+      var a = document.createElement('a'); a.href = url; a.download = fname; document.body.appendChild(a); a.click(); a.remove(); toast('Image enregistrée');
+    }, 'image/png');
+  }
+  function shareHymnImage(h) {
+    var W = 1080, H = 1350, P = 84, cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+    var c = cv.getContext('2d'), ff = getComputedStyle(document.body).fontFamily || 'sans-serif';
+    var g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#2A1470'); g.addColorStop(1, '#6A2FD8'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+    c.fillStyle = 'rgba(255,255,255,.06)'; c.beginPath(); c.arc(W - 120, 160, 260, 0, 7); c.fill(); c.beginPath(); c.arc(90, H - 90, 200, 0, 7); c.fill();
+    c.fillStyle = '#FDE68A'; c.font = '800 34px ' + ff; c.fillText((LANG[h.lang] ? LANG[h.lang].name.toUpperCase() : '') + ' · N° ' + h.label, P, P + 34);
+    c.fillStyle = '#fff'; c.font = '800 60px ' + ff;
+    var tl = wrapLines(c, h.title, W - 2 * P).slice(0, 3), y = P + 120;
+    tl.forEach(function (l) { c.fillText(l, P, y); y += 72; });
+    y += 18; c.fillStyle = 'rgba(255,255,255,.35)'; c.fillRect(P, y, 120, 6); y += 50;
+    var lines = String(h.text).split('\n').map(function (l) { return l.trim(); });
+    var size = 40, wrapped;
+    for (; size >= 26; size -= 2) { c.font = '500 ' + size + 'px ' + ff; wrapped = wrapLines(c, lines.join('\n'), W - 2 * P); if (y + wrapped.length * size * 1.35 < H - 150) break; }
+    var lh = size * 1.35, maxL = Math.floor((H - 150 - y) / lh);
+    if (wrapped.length > maxL) { wrapped = wrapped.slice(0, maxL - 1); wrapped.push('…'); }
+    c.fillStyle = '#fff'; c.font = '500 ' + size + 'px ' + ff;
+    wrapped.forEach(function (l) { c.fillText(l, P, y); y += lh; });
+    c.fillStyle = 'rgba(255,255,255,.14)'; c.fillRect(0, H - 110, W, 110);
+    c.fillStyle = '#fff'; c.font = '800 38px ' + ff; c.fillText('Mon ECC', P, H - 44);
+    c.font = '500 28px ' + ff; c.fillStyle = 'rgba(255,255,255,.85)'; c.textAlign = 'right'; c.fillText('monecc.github.io', W - P, H - 46); c.textAlign = 'left';
+    shareCanvas(cv, h.title + ' — ' + (LANG[h.lang] ? LANG[h.lang].name : '') + ' n°' + h.label + '\n\nPartagé avec Mon ECC : https://monecc.github.io/', 'MonECC-cantique-' + h.label + '.png');
+  }
+
+  // ---------- v0.0.56 : mode culte (paroles en très grand, écran allumé) ----------
+  var wakeLk = null;
+  function keepOn(on) {
+    try { if (NATIVE && NATIVE.keepScreenOn) { NATIVE.keepScreenOn(!!on); return; } } catch (e) {}
+    try {
+      if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(function (l) { wakeLk = l; }).catch(function () {});
+      if (!on && wakeLk) { wakeLk.release(); wakeLk = null; }
+    } catch (e) {}
+  }
+  function modeCulte(h) {
+    var sz = load('culteSize', 30), box = document.createElement('div');
+    box.id = 'culte';
+    box.innerHTML = '<div class="cbar"><b>' + esc((LANG[h.lang] ? LANG[h.lang].name : '') + ' n°' + h.label) + '</b><span><button data-z="-1" aria-label="Plus petit">A−</button><button data-z="1" aria-label="Plus grand">A+</button><button data-x aria-label="Fermer">✕</button></span></div>' +
+      '<div class="cbody"><h1>' + esc(h.title) + '</h1><div class="lyrics">' + renderLyrics(h.text) + '</div></div>';
+    document.body.appendChild(box);
+    function apply() { box.style.setProperty('--cz', sz + 'px'); }
+    apply(); keepOn(true);
+    function close() { keepOn(false); window.removeEventListener('hashchange', close); if (box.parentNode) box.remove(); }
+    box.querySelector('[data-x]').onclick = close;
+    $$('[data-z]', box).forEach(function (b) { b.onclick = function () { sz = Math.max(20, Math.min(56, sz + 4 * +b.getAttribute('data-z'))); save('culteSize', sz); apply(); }; });
+    window.addEventListener('hashchange', close);
   }
 
   var swipeHandler = null;
@@ -816,7 +937,22 @@
     } catch (e) {}
     return false;
   }
-  function resyncReminders() { notes.forEach(scheduleNative); }
+  function resyncReminders() { notes.forEach(scheduleNative); scheduleMorning(); }
+  // v0.0.56 : chaque matin à 7 h, le cantique et le verset du jour (7 jours programmés d'avance)
+  function scheduleMorning() {
+    if (!NATIVE || !NATIVE.schedule) return;
+    try {
+      for (var d = 0; d < 7; d++) {
+        var id = 950000 + d; NATIVE.cancel(id);
+        if (settings.morning === 'off') continue;
+        var at = new Date(); at.setDate(at.getDate() + d); at.setHours(7, 0, 0, 0);
+        if (at.getTime() <= Date.now()) continue;
+        var di = Math.floor((at - new Date(at.getFullYear(), 0, 0)) / 86400000) + at.getFullYear() * 400;
+        var v = VERSETS[di % VERSETS.length], b = (BOOK[settings.lang] || BOOK.fr).filter(function (h) { return !h.empty && !h.univ; }), hh = b[(di * 7) % b.length];
+        NATIVE.schedule(id, String(at.getTime()), '🙏 Cantique et verset du jour', ('Verset : ' + bookName(v[0]) + ' ' + v[1] + ':' + v[2] + ' · Cantique : ' + (hh ? hh.title + ' (n°' + hh.label + ')' : '')).slice(0, 180));
+      }
+    } catch (e) {}
+  }
 
   function viewAgenda() {
     setTab('agenda');
@@ -920,27 +1056,22 @@
   ];
   function viewSoutenir() {
     setTab('menu');
-    setTop('Soutenir', 'Aider le projet', { back: true });
-    view.innerHTML = '<div class="card page"><h3>Pourquoi soutenir ?</h3><p>Mon ECC est gratuite. Ton soutien aide à saisir les recueils, à ajouter la discussion entre fidèles et à garder l’application à jour.</p></div>' +
-      '<h2 class="section">Faire un don par Mobile Money</h2>' + MOMO.map(function (o) {
-        var num = DONS[o.k];
-        return '<div class="card momo"><div class="momo-h"><span class="mi ' + o.cls + '">💸</span><div><b>' + o.name + ' · ' + o.pays + '</b><small>' + o.sub + ' · menu ' + o.menu + '</small></div></div>' +
-          '<div class="momo-num">Numéro bénéficiaire : <b>' + (num ? esc(num) : 'bientôt disponible') + '</b></div>' +
-          '<ol>' + o.steps.map(function (st) { return '<li>' + esc(st) + '</li>'; }).join('') + '</ol>' +
-          (o.fast ? '<div class="syntax"><code>' + esc(num ? o.fast.replace('NUMÉRO', num) : o.fast) + '</code></div>' : '') +
-          '<p class="muted" style="font-size:13px;margin:6px 0 10px">' + esc(o.note) + '</p>' +
-          '<div class="two-btn"><a class="btn primary" href="tel:' + o.dial.replace(/#/g, '%23') + '">Composer ' + esc(o.dial) + '</a><button class="btn ghost" data-copy="' + esc(num || o.dial) + '">Copier ' + (num ? 'le numéro' : 'le code') + '</button></div></div>';
-      }).join('') +
-      '<p class="muted" style="font-size:12.5px">Les codes peuvent changer selon l’opérateur. Ne communique jamais ton code secret à personne.</p>' +
-      '<div class="card page"><h3>Autres façons d’aider</h3><ul><li>Prier pour le projet.</li><li>Partager l’application avec ta paroisse.</li><li>Signaler une faute dans un cantique.</li></ul>' +
-      '<div class="stack"><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Contacter sur WhatsApp</a><button class="btn ghost" id="shareBtn">Partager l’application</button></div></div>';
-    $$('[data-copy]', view).forEach(function (b) {
-      b.addEventListener('click', function () {
-        var t = b.getAttribute('data-copy');
-        try { navigator.clipboard.writeText(t).then(function () { toast('Copié : ' + t); }, function () { toast(t); }); } catch (e) { toast(t); }
-      });
+    setTop('Soutenir', 'Faire un don à Mon ECC', { back: true });
+    var dn = Object.assign({}, DONS, (REMOTE && REMOTE.dons) || {});
+    var OPS = [['mixx', 'Mixx by Yas', 'Togo', 'c-gold'], ['flooz', 'Flooz (Moov)', 'Togo', 'c-blue'], ['mtn', 'MTN Mobile Money', 'Bénin', 'c-yellow'], ['alias', 'Alias PI-SPI', 'Tous les pays UEMOA', 'c-violet']];
+    view.innerHTML = '<div class="card page don-intro"><p>Mon ECC est gratuite. Ton don aide l’équipe à la faire grandir. Merci !</p></div>' +
+      '<div class="card list donlist">' + OPS.map(function (o) {
+        var v = dn[o[0]];
+        return '<div class="row donrow"><span class="mi ' + o[3] + '">💸</span><span class="t"><b>' + o[1] + '</b><small>' + o[2] + ' · ' + (v ? '<b class="dnum">' + esc(v) + '</b>' : 'bientôt disponible') + '</small></span>' +
+          (v ? '<button class="btn ghost sm" data-copy="' + esc(v) + '">Copier</button>' : '') + '</div>';
+      }).join('') + '</div>' +
+      '<div class="stack" style="margin-top:12px"><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je souhaite faire un don à Mon ECC.') + '" target="_blank" rel="noopener">💬 Contacter pour un don</a>' +
+      '<button class="btn ghost" id="donAnon">🤍 Don anonyme</button></div>' +
+      '<p class="muted" style="font-size:12.5px;margin-top:10px">Ne communique jamais ton code secret Mobile Money à personne.</p>';
+    $$('[data-copy]', view).forEach(function (b) { b.addEventListener('click', function () { copyText(b.getAttribute('data-copy')); }); });
+    $('#donAnon').addEventListener('click', function () {
+      openSheet('<b style="font-size:17px">Don anonyme</b><p style="margin:8px 0 14px">Envoie ton don au numéro ou à l’alias de ton choix, sans écrire ton nom. Tu n’as rien d’autre à faire : Dieu te le rende !</p><button class="btn primary" data-close>D’accord</button>');
     });
-    $('#shareBtn').addEventListener('click', function () { shareText('Mon ECC : les cantiques en Eʋe, Français, Goun, Yoruba et English, la Bible Louis Segond, le programme de l’ECC et un agenda, dans ton téléphone.'); });
   }
 
   var TIKTOK = 'https://www.tiktok.com/@monecc.tg';
@@ -953,7 +1084,8 @@
     return '<div class="card follow"><b>Suivez-nous sur</b><div class="fwrap">' +
       '<a class="fbtn tt" href="' + TIKTOK + '" target="_blank" rel="noopener"><span>' + TT + '</span>TikTok<small>@monecc.tg</small></a>' +
       '<a class="fbtn fb" href="' + FACEBOOK + '" target="_blank" rel="noopener"><span>' + FB + '</span>Facebook<small>@moneccworld</small></a>' +
-      '<a class="fbtn yt" href="' + YOUTUBE + '" target="_blank" rel="noopener"><span>' + YT + '</span>YouTube<small>@Monecctogo</small></a></div></div>';
+      '<a class="fbtn yt" href="' + YOUTUBE + '" target="_blank" rel="noopener"><span>' + YT + '</span>YouTube<small>@Monecctogo</small></a>' +
+      '<a class="fbtn team" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux rejoindre l’équipe Mon ECC.') + '" target="_blank" rel="noopener"><span><img src="logo.png" alt=""></span>Rejoindre l’équipe<small>Mon ECC</small></a></div></div>';
   }
   function viewApropos() {
     setTab('menu');
@@ -962,7 +1094,7 @@
       '<div class="card page" style="margin-top:12px"><h3>L\'application</h3><p>Les cantiques de l\'Église du Christianisme Céleste, la Bible et ton agenda d\'église réunis dans ton téléphone, utilisables sans connexion Internet.</p>' +
       '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
       '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
-      '<li><b>Goun</b> — Tomes 1 et 2 réunis (Ota ohan lẹ tọn et Ohanwe Awetọ 2, BNSC) : ' + BOOK.goun.filter(function (h) { return !h.univ; }).length + ' cantiques en texte (saisie du Tome 2 en cours).</li>' +
+      '<li><b>Goun</b> — Tomes 1 et 2 réunis (Ota ohan lẹ tọn et Ohanwe Awetọ 2, BNSC) : ' + BOOK.goun.filter(function (h) { return !h.univ && !h.empty; }).length + ' cantiques en texte (saisie du Tome 2 en cours).</li>' +
       '<li><b>Ordres du culte</b> — Saint-Siège de Porto-Novo ; Saint-Siège d’Imeko (Nigeria, édition de 1991).</li>' +
       '<li><b>Texte biblique et cantiques 2027</b> — livret du Saint-Siège de Porto-Novo ; « 2027 Bible Lessons » du Saint-Siège d’Imeko, cantiques du HTRC.</li>' +
       '<li><b>Bible</b> — Louis Segond 1910, Ancien et Nouveau Testament (domaine public).</li>' +
@@ -1015,6 +1147,7 @@
     view.innerHTML =
       '<div class="card setting"><b>Langue de l\'application</b><small>Langue des menus, boutons et titres.</small>' +
       '<div class="seg" id="uilang">' + UILANGS.map(function (l) { return '<button data-ui="' + l[0] + '" class="' + (uiLang === l[0] ? 'on' : '') + '">' + l[1] + '</button>'; }).join('') + '</div></div>' +
+      (NATIVE && NATIVE.schedule ? '<div class="card setting"><b>Cantique et verset du jour</b><small>Un petit rappel chaque matin à 7 h.</small>' + seg('morning', [['on', 'Activé'], ['off', 'Désactivé']], settings.morning === 'off' ? 'off' : 'on') + '</div>' : '') +
       '<div class="card setting"><b>Taille du texte</b><small>Taille des paroles et des versets.</small>' +
       seg('size', SIZES.map(function (s) { return [s.key, s.label]; }), settings.size) +
       '<div class="size-preview" style="font-size:var(--lyrics)">Mikafu Mawu mi ame kɔkɔewo<br>Mi pa ‘klunọ ‘mẹwiwe lẹ<br>Louez le Seigneur, vous les saints</div></div>' +
@@ -1039,6 +1172,7 @@
         settings[key] = v; save('settings', settings); applySettings();
         if (key === 'lang') themeLang = v;
         if (key === 'tz') { applyTz(); resyncReminders(); toast('Heures affichées : ' + tzLabel()); }
+        if (key === 'morning') { scheduleMorning(); toast(v === 'off' ? 'Rappel du matin désactivé' : 'Rappel chaque matin à 7 h'); }
         $$('button', b.parentNode).forEach(function (x) { x.classList.toggle('on', x === b); });
       });
     });
@@ -1091,6 +1225,24 @@
     if (ind === '229') { if (/^\d{8}$/.test(t)) t = '01' + t; else if (/^1\d{8}$/.test(t)) t = '0' + t; return t; }
     if (ind === '225') return t;
     return t.replace(/^0+/, '');
+  }
+  // v0.0.56 : le pays se reconnaît au numéro (ex. un numéro du Bénin tapé avec le drapeau du Togo)
+  function guessCc(v, cc) {
+    var raw = String(v || '').trim(), t = raw.replace(/[^\d]/g, '');
+    if (/^(\+|00)/.test(raw)) {
+      if (raw.indexOf('00') === 0) t = t.slice(2);
+      var best = null;
+      PAYS.forEach(function (x) { var ind = String(x[2]); if (ind && t.indexOf(ind) === 0 && (!best || ind.length > String(best[2]).length)) best = x; });
+      return best ? best[0] : cc;
+    }
+    if (cc === 'TG') {
+      if (/^01\d{8}$/.test(t)) return 'BJ';            // nouveau format du Bénin (01 + 8 chiffres)
+      if (/^[4-6]\d{7}$/.test(t)) return 'BJ';         // ancien format du Bénin (les numéros du Togo commencent par 2, 7 ou 9)
+      if (/^0[789]\d{9}$/.test(t)) return 'NG';
+      if (/^0[2-5]\d{8}$/.test(t)) return 'GH';
+    }
+    if (cc === 'BJ' && /^[79]\d{7}$/.test(t)) return 'TG';
+    return cc;
   }
   function fullPhone(p) { var ind = p.indicatif || (paysOf(p.cc) || [0, 0, ''])[2]; return '+' + ind + normTel(p.tel, ind); }
   function device() {
@@ -1162,7 +1314,7 @@
   // ================= INSCRIPTION / PROFIL =================
   // v0.0.48 : étape 1 = numéro WhatsApp + code à 4 chiffres (donné sur la page de téléchargement),
   // étape 2 = paroisse, ville, pays, grade et âge. Sans code : nom, numéro et sexe en plus.
-  var GRADES = ['Membre', 'Choriste', 'Visionnaire', 'Prophète', 'Prophétesse', 'Leader', 'Senior Leader', 'Évangéliste', 'Senior Évangéliste', 'Wolijah', 'Pasteur', 'Mère / Maman'];
+  var GRADES = ['Fidèle', 'Choriste', 'Visionnaire', 'Prophète', 'Prophétesse', 'Leader', 'Senior Leader', 'Évangéliste', 'Senior Évangéliste', 'Wolijah', 'Pasteur', 'Mère / Maman'];
   var GRADE_VISIT = 'Visiteur / pas encore membre';
   function ccPicker(cur, onPick) {
     openSheet('<b style="font-size:17px">Choisis ton pays</b><label class="searchbox card" style="margin:12px 0;box-shadow:none">' + I.search + '<input id="ccq" type="search" placeholder="Rechercher un pays ou un indicatif"></label><div class="cclist" id="ccl"></div>');
@@ -1231,8 +1383,17 @@
     }
     pickOne('#sx', 'sexe'); pickOne('#lgs', 'langue');
     if ($('#notMe')) $('#notMe').addEventListener('click', function () { viewConnexion(); });
+    var ccManual = false;
+    if ($('#rt')) $('#rt').addEventListener('blur', function () {
+      var g = guessCc($('#rt').value, cc);
+      if (g && g !== cc && !(ccManual && !/^(\+|00)/.test($('#rt').value.trim()))) {
+        var px = paysOf(g); if (!px) return;
+        cc = g; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!editing) $('#rpy').value = cc;
+        toast('Numéro ' + (px[1] === 'Bénin' ? 'du Bénin' : 'de ' + px[1]) + ' reconnu ' + flag(g) + ' : touche le drapeau pour changer');
+      }
+    });
     if ($('#ccBtn')) $('#ccBtn').addEventListener('click', function () {
-      ccPicker(cc, function (c) { cc = c; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!$('#rpy').value || !editing) $('#rpy').value = cc; $('#rt').focus(); });
+      ccPicker(cc, function (c) { cc = c; ccManual = true; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!$('#rpy').value || !editing) $('#rpy').value = cc; $('#rt').focus(); });
     });
     function parMatch(v) { v = fold(v || ''); if (!v) return null; var L = allParoisses().filter(function (x) { return fold(x.nom) === v; }); if (!L.length) return null; return L.filter(function (x) { return (x.pays || '').toUpperCase() === cc; })[0] || L[0]; }
     $('#rp').addEventListener('change', function () { var m = parMatch(this.value); if (m && m.ville && !$('#rv').value.trim()) $('#rv').value = m.ville; if (m && m.lieu && !$('#rq').value.trim()) $('#rq').value = String(m.lieu).split(',').pop().trim(); if (m && m.pays && /^[A-Z]{2}$/.test(m.pays) && paysOf(m.pays)) $('#rpy').value = m.pays; });
@@ -1246,6 +1407,7 @@
     $('#reg').addEventListener('submit', function (e) {
       e.preventDefault();
       var nom = viaCode ? p.nom : $('#rn').value.trim().replace(/\s+/g, ' ');
+      if (!viaCode && !ccManual) { var g2 = guessCc($('#rt').value, cc); if (g2 && paysOf(g2) && g2 !== cc) { cc = g2; $('#ccBtn').innerHTML = ccBtnHtml(cc); if (!editing) $('#rpy').value = cc; } }
       var tel = viaCode ? String(p.tel) : normTel($('#rt').value, (paysOf(cc) || [0, 0, ''])[2]);
       var par = $('#rp').value.trim(), qua = $('#rq').value.trim().replace(/\s+/g, ' '), ville = $('#rv').value.trim(), pays = $('#rpy').value, grade = $('#rg').value, ag = $('#rb').value.trim();
       var mail = $('#re').value.trim(), code = $('#rc') ? $('#rc').value.trim() : (p.code || '');
@@ -1533,7 +1695,7 @@
     setTab('themes');
     setTop('Recueil Goun', 'Choisis le tome', { back: true });
     view.innerHTML = '<div class="bigcards">' +
-      '<a class="bigcard g-green" href="#livre-goun"><span class="bi"><b style="font-size:20px">T1</b></span><span><b>Tome 1</b><small>Ancien recueil · ' + BOOK.goun.filter(function (h) { return !h.univ; }).length + ' cantiques</small></span></a>' +
+      '<a class="bigcard g-green" href="#livre-goun"><span class="bi"><b style="font-size:20px">T1</b></span><span><b>Tome 1</b><small>Ancien recueil · ' + BOOK.goun.filter(function (h) { return !h.univ && !h.empty; }).length + ' cantiques</small></span></a>' +
       '<a class="bigcard g-violet" href="#tome2"><span class="bi"><b style="font-size:20px">T2</b></span><span><b>Tome 2 · Ohanwe Awetọ 2</b><small>Nouveau recueil · ' + T2LIST.length + ' cantiques saisis</small></span></a></div>';
   }
   function viewTome2() {
@@ -1815,6 +1977,19 @@
   function viewHistoire() {
     setTab('menu');
     setTop('Historique de l’ECC', 'Depuis 1947', { back: true });
+    var S = window.SUCCESSEURS || { ordre: [], actuel: null }, ALL = S.ordre.concat(S.actuel ? [S.actuel] : []);
+    view.innerHTML = '<div class="ppf-hero big"><img src="img/ppf.webp" alt="SBJ Oschoffa"><div><span class="chip">Prophète Pasteur Fondateur</span><b>Samuel Biléou Joseph Oschoffa</b><small>1909 – 1985 · Porto-Novo</small></div></div>' +
+      '<a class="card tile" href="#histoire-eglise" style="margin-bottom:12px"><span class="ti" style="background:#0EA5A0">🏛</span><span><b>Historique de l’Église</b><small>29 septembre 1947, Porto-Novo · touche pour lire la suite</small></span>' + I.chev + '</a>' +
+      '<a class="card tile" href="#ppf" style="margin-bottom:12px"><span class="ti" style="background:#2F55E0">✝</span><span><b>La vie du Prophète Fondateur</b><small>Samuel Biléou Joseph Oschoffa</small></span>' + I.chev + '</a>' +
+      '<h2 class="section">Les successeurs du PPF</h2><div class="succgrid">' + ALL.map(function (p, k) {
+        var cur = p === S.actuel;
+        return '<button class="succav' + (cur ? ' cur' : '') + '" data-sv="' + k + '" style="--i:' + k + '"><span class="savimg" style="background-image:url(\'' + p.photo + '\'),linear-gradient(160deg,#EDE9FE,#D9CEF5)"></span>' + (cur ? '<span class="chip gold">Actuel</span>' : '') + '<b>' + esc(p.nom) + '</b><small>' + esc(p.dates || '') + '</small></button>';
+      }).join('') + '</div><p class="muted" style="font-size:12.5px;text-align:center">Touche une photo pour voir l’histoire du pasteur.</p>';
+    $$('[data-sv]', view).forEach(function (b) { b.addEventListener('click', function () { var p = ALL[+b.getAttribute('data-sv')]; succSheet(p, p === S.actuel); }); });
+  }
+  function viewHistoireEglise() {
+    setTab('menu');
+    setTop('Historique de l’Église', 'Depuis 1947', { back: true });
     view.innerHTML = '<div class="card hero-ecc"><b>29 septembre 1947</b><small>Porto-Novo · naissance du Christianisme Céleste</small></div>' +
       '<a class="card tile" href="#ppf" style="margin-bottom:12px"><span class="ti" style="background:#2F55E0">✝</span><span><b>Le Prophète Fondateur et ses successeurs</b><small>Samuel Biléou Joseph Oschoffa et les chefs de l’Église</small></span>' + I.chev + '</a>' +
       '<div class="card page timeline">' + storyHtml(E.hist) + '</div>' +
@@ -1880,29 +2055,43 @@
     setTimeout(bindHrefCards, 0);
     view.innerHTML = list.map(function (a) {
       var past = a.date < t, today = a.date === t;
-      return '<div class="card actu' + (past ? ' past' : '') + '"' + (a.lien ? ' data-href="' + esc(a.lien) + '"' : '') + '><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p></div></div>';
+      return '<div class="card actu' + (past ? ' past' : '') + '"' + (a.lien ? ' data-href="' + esc(a.lien) + '"' : '') + '><div class="ad"><b>' + isoDate(a.date).getDate() + '</b><small>' + MOIS[isoDate(a.date).getMonth()].slice(0, 4) + '.</small></div><div><span class="chip">' + esc(a.tag) + '</span>' + (today ? ' <span class="chip hot">Aujourd’hui</span>' : past ? ' <span class="chip past">Passé</span>' : '') + '<b>' + esc(a.t) + '</b><p>' + esc(a.d) + '</p>' + (a.img ? '<img class="actuimg" loading="lazy" src="' + esc(remoteUrl(a.img)) + '" alt="">' : '') + '</div></div>';
     }).join('') +
       '<div class="card page" style="margin-top:14px"><h3>Fêtes de paroisse</h3><p>Moisson, anniversaire de paroisse, veillée spéciale… Envoie les annonces de ta paroisse pour qu’elles apparaissent ici et dans la bannière de l’accueil.</p><a class="btn primary" href="' + WA + '" target="_blank" rel="noopener">Annoncer une fête de paroisse</a></div>';
   }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = a[i]; a[i] = a[j]; a[j] = x; } return a; }
+  // v0.0.56 : plus de 500 questions, par étapes de 12, jusqu'à les avoir toutes faites
+  var QZ = window.QUIZ500 && window.QUIZ500.length ? window.QUIZ500 : E.quiz, QSTEP = 12;
+  function quizSteps() { return Math.ceil(QZ.length / QSTEP); }
   function viewQuiz() {
     setTab('menu');
-    setTop('Quiz', 'L’ECC, les cantiques, les fêtes', { back: true });
-    var best = load('quizBest', 0);
-    view.innerHTML = '<div class="card quizstart"><div class="qi">❓</div><b>Teste tes connaissances</b><p class="muted">10 questions tirées au hasard parmi ' + E.quiz.length + ' : histoire de l’Église, le Prophète, l’ordre du culte, les cantiques et les fêtes.</p>' +
-      (best ? '<div class="chip">Meilleur score : ' + best + '/10</div>' : '') + '<button class="btn primary" id="qgo" style="margin-top:14px">Commencer</button></div>';
-    $('#qgo').addEventListener('click', function () { runQuiz(shuffle(E.quiz).slice(0, 10)); });
+    setTop('Quiz', QZ.length + ' questions · étapes de ' + QSTEP, { back: true });
+    var done = load('quizSteps', {}), n = quizSteps(), next = 0;
+    while (next < n && done[next] != null) next++;
+    var total = Object.keys(done).reduce(function (a, k) { return a + done[k]; }, 0), nd = Object.keys(done).length;
+    view.innerHTML = '<div class="card quizstart"><div class="qi">❓</div><b>Teste tes connaissances</b><p class="muted">' + QZ.length + ' questions sur l’histoire de l’Église, le Prophète, les grades, les fêtes, la Bible et les recueils. ' + QSTEP + ' questions par étape.</p>' +
+      '<div class="qprog" style="margin:10px 0 6px"><span style="width:' + Math.round(nd / n * 100) + '%"></span></div><div class="muted" style="font-size:13px">' + nd + ' étape' + (nd > 1 ? 's' : '') + ' sur ' + n + (nd ? ' · ' + total + ' bonnes réponses' : '') + '</div>' +
+      (next < n ? '<button class="btn primary" id="qgo" style="margin-top:14px">' + (nd ? 'Continuer : étape ' : 'Commencer : étape ') + (next + 1) + '</button>' : '<div class="banner good" style="margin-top:12px"><b>Bravo !</b> Tu as terminé toutes les étapes. Tu peux rejouer celle de ton choix.</div>') + '</div>' +
+      '<h2 class="section">Les étapes</h2><div class="qsteps">' + Array.apply(null, Array(n)).map(function (_, k) {
+        var sc = done[k], len = Math.min(QSTEP, QZ.length - k * QSTEP);
+        return '<button class="qstep' + (sc != null ? ' done' : '') + (k === next ? ' cur' : '') + '" data-st="' + k + '"' + (k > next ? ' disabled' : '') + '><b>' + (k + 1) + '</b><small>' + (sc != null ? sc + '/' + len : (k === next ? 'à faire' : '🔒')) + '</small></button>';
+      }).join('') + '</div>';
+    var go = function (k) { runQuiz(QZ.slice(k * QSTEP, (k + 1) * QSTEP), k); };
+    if ($('#qgo')) $('#qgo').addEventListener('click', function () { go(next); });
+    $$('[data-st]', view).forEach(function (b) { b.addEventListener('click', function () { go(+b.getAttribute('data-st')); }); });
   }
-  function runQuiz(qs) {
+  function runQuiz(qs, step) {
     var i = 0, score = 0;
     function show() {
       if (i >= qs.length) {
-        var best = Math.max(load('quizBest', 0), score); save('quizBest', best);
-        var msg = score >= 9 ? 'Excellent ! Gloire à Dieu 🙌' : score >= 6 ? 'Très bien, continue !' : 'Bon début : relis l’Historique et le Programme.';
-        view.innerHTML = '<div class="card quizstart"><div class="qi">' + (score >= 6 ? '🏆' : '📖') + '</div><b>' + score + ' / ' + qs.length + '</b><p>' + msg + '</p><div class="chip">Meilleur score : ' + best + '/10</div>' +
-          '<div class="stack" style="margin-top:14px"><button class="btn primary" id="qre">Rejouer</button><button class="btn ghost" id="qsh">Partager mon score</button><a class="btn ghost" href="#histoire">Lire l’historique</a></div></div>';
-        $('#qre').addEventListener('click', function () { runQuiz(shuffle(E.quiz).slice(0, 10)); });
-        $('#qsh').addEventListener('click', function () { shareText('J’ai eu ' + score + '/10 au quiz de Mon ECC ! Et toi ?'); });
+        var done = load('quizSteps', {}); if (step != null) { done[step] = Math.max(done[step] || 0, score); save('quizSteps', done); }
+        var msg = score >= qs.length - 1 ? 'Excellent ! Gloire à Dieu 🙌' : score >= qs.length / 2 ? 'Très bien, continue !' : 'Bon début : relis l’Historique et la Bible, puis rejoue.';
+        var more = step != null && step + 1 < quizSteps();
+        view.innerHTML = '<div class="card quizstart"><div class="qi">' + (score >= qs.length / 2 ? '🏆' : '📖') + '</div><small class="muted">Étape ' + ((step || 0) + 1) + ' sur ' + quizSteps() + '</small><b>' + score + ' / ' + qs.length + '</b><p>' + msg + '</p>' +
+          '<div class="stack" style="margin-top:14px">' + (more ? '<button class="btn primary" id="qnx">Étape suivante (' + (step + 2) + ')</button>' : '') + '<button class="btn ghost" id="qre">Rejouer cette étape</button><a class="btn ghost" href="#quiz">Toutes les étapes</a><button class="btn ghost" id="qsh">Partager mon score</button></div></div>';
+        if (more) $('#qnx').addEventListener('click', function () { runQuiz(QZ.slice((step + 1) * QSTEP, (step + 2) * QSTEP), step + 1); });
+        $('#qre').addEventListener('click', function () { runQuiz(qs, step); });
+        $('#qsh').addEventListener('click', function () { shareText('J’ai eu ' + score + '/' + qs.length + ' à l’étape ' + ((step || 0) + 1) + ' du quiz de Mon ECC ! Et toi ?\nhttps://monecc.github.io/'); });
         animateView(); return;
       }
       var q = qs[i], opts = shuffle(q[1].map(function (o, k) { return { o: o, ok: k === q[2] }; }));
@@ -1938,6 +2127,15 @@
       .then(function (j) {
         done = true; if (!j) return;
         REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
+        // v0.0.56 : nouveaux cantiques goun publiés en ligne, sans réinstaller l'appli
+        if (j.gounVersion && j.gounVersion !== load('gounVer', '')) {
+          fetch(REMOTE_BASE + 'goun.json?v=' + encodeURIComponent(j.gounVersion), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (g) {
+            if (!g || !g.hymns) return;
+            var before = (load('gounExtra', {}).hymns || []).length;
+            save('gounExtra', { hymns: g.hymns }); save('gounVer', j.gounVersion);
+            if (g.hymns.length > before) toast('Nouveaux cantiques goun ajoutés : ils s’affichent à la prochaine ouverture');
+          }).catch(function () {});
+        }
         updateBell();
         var h = location.hash.replace('#', '');
         if (!h || h === 'accueil') { var box = $('#annonces'); if (box) { box.outerHTML = bannerHtml(); startBanner(); } var ht = $('#homeTop'); if (ht) { ht.innerHTML = updateCardHtml() + iosHintHtml(); bindHomeTop(); } var pb = $('#parBox'); if (pb) pb.outerHTML = parBoxHtml(); var sr = $('#strow'); if (sr) { var sh = statutsHtml(); if (sh) { sr.previousElementSibling && sr.previousElementSibling.matches('.section') && sr.previousElementSibling.remove(); sr.outerHTML = sh; bindStatuts(); } } }
@@ -1960,7 +2158,7 @@
   function allActus() {
     var src = remoteTz(), t = isoToday();
     var srv = ((REMOTE && REMOTE._srvFlash) || []).filter(function (x) { return x && x.texte && (!x.au || x.au >= t); })
-      .map(function (x) { return { date: x.date || t, t: x.texte, d: x.detail || '', tag: x.tag || 'Annonce', lien: x.lien || '', srv: 1 }; });
+      .map(function (x) { return { date: x.date || t, t: x.texte, d: x.detail || '', tag: x.tag || 'Annonce', lien: x.lien || '', img: x.img || '', srv: 1 }; });
     return srv.concat(((REMOTE && REMOTE.actus) || []).map(function (a) { return Object.assign({}, a, { t: hShift(a.t, src), d: hShift(a.d, src) }); })).concat(E.actus);
   }
 
@@ -2733,21 +2931,32 @@
 
   // ---------- chants des artistes ----------
   function ytId(u) { var m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; }
-  function viewMusique() {
+  // v0.0.56 : chants des artistes en bande sur l'accueil
+  function songImg(s) { var y = ytId(s.lien); return s.img ? remoteUrl(s.img) : (y ? 'https://img.youtube.com/vi/' + y + '/hqdefault.jpg' : ''); }
+  function musicBandHtml() {
+    var M = ((REMOTE && REMOTE.musique) || []).filter(function (x) { return x && x.titre; });
+    if (!M.length) return '';
+    return '<div class="sechead"><h2 class="section">🎶 Musique</h2><a href="#musique">Tout voir ›</a></div><div class="mband">' + M.slice(0, 12).map(function (s, i) {
+      var img = songImg(s);
+      return '<a class="mcard" href="#musique-' + i + '"><span class="mimg"' + (img ? ' style="background-image:url(\'' + esc(img) + '\'),linear-gradient(135deg,#DB2777,#6A2FD8)"' : '') + '>' + (img ? '' : '🎵') + '</span><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + '</small></a>';
+    }).join('') + '</div>';
+  }
+  function viewMusique(focus) {
     setTab('menu');
     setTop('Chants des artistes', 'Les artistes de l’Église', { back: true });
     var M = ((REMOTE && REMOTE.musique) || []).filter(function (x) { return x && x.titre; });
     var html = '<div class="music-hero"><span>🎶</span><div><b>Chants des artistes célestes</b><small>Écoute et partage les chants des artistes de l’Église.</small></div></div>';
     html += M.length ? M.map(function (s, i) {
-      var y = ytId(s.lien), img = s.img ? remoteUrl(s.img) : (y ? 'https://img.youtube.com/vi/' + y + '/hqdefault.jpg' : '');
-      return '<div class="card song"><div class="scover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : '🎵') + '</div><div class="sbody"><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + (s.paroisse ? ' · ' + esc(s.paroisse) : '') + '</small>' +
-        (s.audio ? '<audio controls preload="none" src="' + esc(remoteUrl(s.audio)) + '"></audio>' : '') +
+      var img = songImg(s);
+      return '<div class="card song" id="song-' + i + '"><div class="scover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : '🎵') + '</div><div class="sbody"><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + (s.paroisse ? ' · ' + esc(s.paroisse) : '') + '</small>' +
         '<div class="pact">' + (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '" target="_blank" rel="noopener">▶ Écouter</a>' : '') +
+        (s.whatsapp ? '<a class="btn wa sm" href="https://wa.me/' + esc(String(s.whatsapp).replace(/[^\d]/g, '')) + '?text=' + encodeURIComponent('Bonjour ' + (s.artiste || '') + ', je t’ai découvert sur Mon ECC avec « ' + s.titre + ' ».') + '" target="_blank" rel="noopener">💬 Contacter l’artiste</a>' : '') +
         '<button class="btn ghost sm" data-sh="' + i + '">Partager</button></div></div></div>';
     }).join('') : '<div class="empty"><div class="ico">🎶</div><b>Bientôt les premiers chants</b>Les chants des artistes de l’Église apparaîtront ici, sans mise à jour de l’application.</div>';
     html += '<div class="card page" style="margin-top:14px"><h3>Tu es artiste dans l’Église ?</h3><p>Envoie le titre, ton nom d’artiste, ta paroisse et le lien de ton chant (YouTube, Audiomack, Boomplay…). Il sera ajouté pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter mon chant dans Mon ECC :\nTitre :\nArtiste :\nParoisse :\nLien :') + '" target="_blank" rel="noopener">Proposer mon chant</a></div>';
     view.innerHTML = html;
     $$('[data-sh]', view).forEach(function (b) { b.addEventListener('click', function () { var s = M[+b.getAttribute('data-sh')]; shareText('🎵 ' + s.titre + ' — ' + (s.artiste || '') + (s.lien ? '\n' + s.lien : '') + '\n\n— Mon ECC', s.titre); }); });
+    if (focus != null) setTimeout(function () { var el = $('#song-' + focus); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flashhi'); } }, 80);
   }
 
   // ---------- informations de ma paroisse (secrétaire) ----------
@@ -3013,10 +3222,10 @@
       if (!j || !j.ok) return;
       REMOTE = REMOTE || {};
       var base = load('remote', {}) || {};
-      REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || [];
+      REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || []; REMOTE._srvPosts = j.publications || []; save('srvPosts', REMOTE._srvPosts);
       applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
       var hh = (location.hash || '').replace(/^#\/?/, '');
-      if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || /^(article|produit)-/.test(hh)) route();
+      if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || hh === 'communaute' || /^(article|produit)-/.test(hh)) route();
       else if (!hh || hh === 'accueil') { var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
       updateBell();
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
@@ -3197,7 +3406,8 @@
       ['#histoire', '#0EA5A0', SV('<path d="M3 10l9-6 9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18"/>'), 'Historique'],
       ['#grades', '#E5A800', SV('<circle cx="12" cy="9" r="5"/><path d="M8.5 13l-1.5 8 5-3 5 3-1.5-8"/>'), 'Grades'],
       ['#galerie', '#E11D48', SV('<rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5-5-8 8"/>'), 'Galerie'],
-      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique']
+      ['#musique', '#DB2777', SV('<path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/>'), 'Musique'],
+      ['#inviter', '#0EA5A0', SV('<circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6M18 8v6M15 11h6"/>'), 'Invite un frère']
     ];
     return '<div class="discgrid">' + L.map(function (m) { return '<a class="dtile" href="' + m[0] + '"><span class="dti" style="background:' + m[1] + '">' + m[2] + '</span><b>' + m[3] + '</b></a>'; }).join('') + '</div>';
   }
@@ -3231,7 +3441,16 @@
       bar.querySelector('.sc b').textContent = c.c || '';
     });
   }
+  // v0.0.56 : chaque publication vue compte une fois par téléphone
+  var seenV = load('seenV', {});
+  function markSeen(cibles) {
+    var nw = cibles.filter(function (k) { return k && !seenV[k]; }).slice(0, 60);
+    if (!nw.length || !SYNC_URL || navigator.onLine === false) return;
+    nw.forEach(function (k) { seenV[k] = 1; }); save('seenV', seenV);
+    fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'vue', cibles: nw }), redirect: 'follow' }).catch(function () { nw.forEach(function (k) { delete seenV[k]; }); save('seenV', seenV); });
+  }
   function fetchSocial(cibles) {
+    markSeen(cibles);
     if (!SYNC_URL || !cibles.length || navigator.onLine === false) return;
     fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=social&ids=' + encodeURIComponent(cibles.slice(0, 60).join(',')) + '&phone=' + encodeURIComponent(myPhone()), { redirect: 'follow' })
       .then(function (r) { return r.json(); }).then(function (j) {
@@ -3301,16 +3520,38 @@
     ((REMOTE && REMOTE.statuts) || []).filter(function (x) { return x && x.id && (x.titre || x.texte || x.img) && (!x.au || x.au >= t); }).forEach(function (x) {
       posts.push({ k: 'st:' + x.id, date: x.du || '', cat: 'Statut', titre: x.titre || '', texte: x.texte || '', img: x.img || '', go: '', share: (x.titre || 'Mon ECC') + (x.texte ? '\n' + x.texte : '') + '\n\nVu dans Mon ECC : https://monecc.github.io/' });
     });
+    ((REMOTE && REMOTE._srvPosts) || load('srvPosts', [])).forEach(function (x) {
+      if (!x || !x.id) return;
+      var d = String(x.date || '').slice(0, 10);
+      posts.push({ k: 'pub:' + x.id, date: d, cat: x.paroisse || 'Fidèle', titre: '', texte: x.texte || '', img: x.img || '', go: '', author: x.nom || 'Fidèle', share: (x.nom || 'Un fidèle') + ' sur Mon ECC :\n' + (x.texte || '') + '\n\nhttps://monecc.github.io/' });
+    });
     posts.sort(function (a, b) { return String(b.date).localeCompare(String(a.date)); });
-    view.innerHTML = '<div class="card comhead"><b>Le fil de la communauté</b><small>Les nouvelles de l’Église : aime, commente et partage avec les autres fidèles.</small></div>' +
+    view.innerHTML = '<div class="card comhead"><b>Le fil de la communauté</b><small>Les nouvelles de l’Église et des fidèles : publie, aime, commente et partage.</small></div>' +
+      '<form class="card composer" id="cmpF"><textarea id="cmpT" rows="2" maxlength="1500" placeholder="' + esc((profile && profile.nom ? profile.nom.trim().split(/\s+/)[0] + ', partage' : 'Partage') + ' une nouvelle, un témoignage, une photo…') + '"></textarea>' +
+      '<div id="cmpPrev"></div><div class="cmpbar"><label class="btn ghost sm">📷 Photo<input id="cmpI" type="file" accept="image/*" hidden></label><button class="btn primary sm" type="submit">Publier</button></div></form>' +
       (posts.length ? posts.map(function (p) {
-        return '<div class="card post"><div class="phead"><img src="logo.png" alt=""><span><b>Mon ECC</b><small>' + esc([p.cat, p.date ? fmtIsoY(p.date) : ''].filter(Boolean).join(' · ')) + '</small></span></div>' +
+        return '<div class="card post"><div class="phead">' + (p.author ? '<span class="pav">' + esc(p.author.trim().charAt(0).toUpperCase()) + '</span>' : '<img src="logo.png" alt="">') + '<span><b>' + esc(p.author || 'Mon ECC') + '</b><small>' + esc([p.cat, p.date ? fmtIsoY(p.date) : ''].filter(Boolean).join(' · ')) + '</small></span></div>' +
           (p.go ? '<a class="pbody" href="' + p.go + '">' : '<div class="pbody">') + (p.titre ? '<b>' + esc(p.titre) + '</b>' : '') + (p.texte ? '<p>' + esc(p.texte) + '</p>' : '') +
           (p.img ? '<img class="pimg" src="' + esc(remoteUrl(p.img)) + '" alt="" loading="lazy">' : '') + (p.go ? '<span class="aread">Lire la suite ›</span></a>' : '</div>') + sbarHtml(p.k, p.share) + '</div>';
       }).join('') : '<div class="empty"><div class="ico">💬</div><b>Le fil arrive bientôt</b>Les articles et les statuts de l’Église apparaîtront ici. Tu pourras les aimer, les commenter et les partager.</div>') +
       '<div class="stack" style="margin-top:14px"><button class="btn ghost" id="shareApp">Inviter des fidèles à installer Mon ECC</button></div>';
     bindSbars(view);
     fetchSocial(posts.map(function (p) { return p.k; }));
+    var cimg = null;
+    $('#cmpI').addEventListener('change', function () { var f = this.files[0]; cimg = null; if (!f) return; compressImage(f, function (u) { cimg = u; $('#cmpPrev').innerHTML = u ? '<img class="aprev" src="' + u + '">' : ''; }); });
+    $('#cmpF').addEventListener('submit', function (e) {
+      e.preventDefault();
+      var t = $('#cmpT').value.trim(), btn = $('#cmpF button[type=submit]');
+      if (!t && !cimg) { toast('Écris un message ou ajoute une photo'); return; }
+      if (!SYNC_URL || !myPhone()) { toast('Termine ton inscription pour publier'); return; }
+      btn.disabled = true; btn.textContent = 'Envoi…';
+      fetch(SYNC_URL, { method: 'POST', body: JSON.stringify({ action: 'memberPost', phone: myPhone(), nom: profile.nom || '', paroisse: profile.paroisse || '', texte: t, media: cimg || '' }), redirect: 'follow' })
+        .then(function (r) { return r.json(); }).then(function (j) {
+          btn.disabled = false; btn.textContent = 'Publier';
+          if (j && j.ok) { toast('Publié ! Merci 🙏'); $('#cmpT').value = ''; $('#cmpPrev').innerHTML = ''; cimg = null; fetchServerContent(); }
+          else toast(j && j.error === 'limite' ? 'Tu as beaucoup publié aujourd’hui : réessaie plus tard' : j && j.error === 'membre' ? 'Termine ton inscription pour publier' : 'Publication impossible pour le moment');
+        }).catch(function () { btn.disabled = false; btn.textContent = 'Publier'; toast('Pas de connexion Internet'); });
+    });
     $('#shareApp').addEventListener('click', function () { shareText('Rejoins-moi sur Mon ECC : cantiques en 5 langues, Bible et vie de l’Église. Télécharge-la ici : https://monecc.github.io/telecharger.html'); });
   }
 
@@ -3348,6 +3589,7 @@
     else if (hsh === 'successeurs') viewPPF(true);
     else if (hsh === 'versets') viewMarks();
     else if (hsh === 'musique') viewMusique();
+    else if ((m = hsh.match(/^musique-(\d+)$/))) viewMusique(+m[1]);
     else if (hsh === 'ma-paroisse') viewMaParoisse();
     else if ((m = hsh.match(/^culte-(\w+)$/))) viewCulte(m[1]);
     else if (hsh === 'tome2') viewTome2();
@@ -3355,6 +3597,8 @@
     else if (hsh === 'livrets') viewLivrets();
     else if (hsh === 'decouvrir') viewDecouvrir();
     else if (hsh === 'histoire') viewHistoire();
+    else if (hsh === 'inviter') { inviteFrere(); history.replaceState(null, '', '#menu'); viewMenu(); }
+    else if (hsh === 'histoire-eglise') viewHistoireEglise();
     else if (hsh === 'ppf') viewPPF(false);
     else if (hsh === 'grades') viewGrades();
     else if (hsh === 'galerie') viewGalerie();
