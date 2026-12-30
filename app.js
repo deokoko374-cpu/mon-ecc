@@ -227,7 +227,7 @@
     setTop(greeting(), 'Mon ECC · ' + JOURS[new Date().getDay()].replace('.', '') + ' ' + new Date().getDate() + ' ' + MOIS[new Date().getMonth()], { isHome: true });
     view.innerHTML = bannerHtml() + '<div id="liveBox">' + liveCardHtml() + '</div>' +
       '<div id="homeTop">' + updateCardHtml() + iosHintHtml() + waHelloHtml() + profilCardHtml() + '</div><div id="homeExtra">' + homeExtra() + '</div>';
-    startBanner(); startShopBanner();
+    startBanner(); startShopBanner(); startMusBanner();
     var ib = $('#inviteBtn'); if (ib) ib.addEventListener('click', inviteFrere);
     clearInterval(liveTimer); liveTimer = setInterval(refreshLiveCard, 30000);
     bindHomeTop();
@@ -2973,19 +2973,42 @@
   // ---------- chants des artistes ----------
   function ytId(u) { var m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; }
   // v0.0.56 : chants des artistes en bande sur l'accueil
-  function songImg(s) { var y = ytId(s.lien); return s.img ? remoteUrl(s.img) : (y ? 'https://img.youtube.com/vi/' + y + '/hqdefault.jpg' : ''); }
+  // v0.0.63 : la couverture YouTube du chant (le lien d'origine est dans « src » depuis le serveur 0.0.41)
+  function songSrc(s) { return s.src || s.lien || ''; }
+  function songImg(s, big) { var y = ytId(songSrc(s)); if (s.img && !/i\.ytimg\.com|img\.youtube\.com/.test(s.img)) return remoteUrl(s.img); return y ? 'https://i.ytimg.com/vi/' + y + '/' + (big ? 'maxresdefault' : 'mqdefault') + '.jpg' : (s.img || ''); }
+  function songImgSmall(s) { return songImg(s, false); }
   // v0.0.62 : les chants du serveur sont gardés sur le téléphone, pour s'afficher dès l'ouverture
   function allMusique() {
     var srv = (REMOTE && REMOTE._srvMusique) || load('srvMus', []) || [];
     return srv.concat(((REMOTE && REMOTE.musique) || []).filter(function (x) { return !/^srv-/.test(String(x && x.id || '')); })).filter(function (x) { return x && x.titre; });
   }
+  // v0.0.63 : bandeau qui défile avec la couverture de chaque chant ; un appui ouvre tous les chants
   function musicBandHtml() {
-    var M = allMusique();
+    var M = allMusique().slice(0, 8);
     if (!M.length) return '<div id="musBox"></div>';
-    return '<div id="musBox"><div class="sechead"><h2 class="section">🎶 Musique</h2><a href="#musique">Tout voir ›</a></div><div class="mband">' + M.slice(0, 12).map(function (s, i) {
-      var img = songImg(s);
-      return '<a class="mcard" href="#musique-' + i + '"><span class="mimg"' + (img ? ' style="background-image:url(\'' + esc(img) + '\'),linear-gradient(135deg,#DB2777,#6A2FD8)"' : '') + '>' + (img ? '' : '🎵') + '</span><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + '</small></a>';
-    }).join('') + '</div></div>';
+    return '<div id="musBox"><div class="sechead"><h2 class="section">🎶 Chants des artistes</h2><a href="#musique">Tout voir ›</a></div><div class="annonces musban" id="musBan">' + M.map(function (x, i) {
+      var big = songImg(x, true), sm = songImgSmall(x);
+      return '<a class="annonce musslide' + (i === 0 ? ' on' : '') + '" href="#musique">' +
+        (big ? '<img class="mbg" src="' + esc(big) + '" alt="" loading="lazy" onerror="if(this.src!==\'' + esc(sm) + '\')this.src=\'' + esc(sm) + '\'">' : '') +
+        '<span class="mshade"></span><span class="mplay"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span>' +
+        '<span class="mtxt"><span class="ak">' + (x.une ? '⭐ À la une' : '🎶 Chant des artistes') + '</span><b>' + esc(x.titre) + '</b><small>' + esc(x.artiste || '') + '</small><span class="sgo">Écouter tous les chants ›</span></span></a>';
+    }).join('') + (M.length > 1 ? '<div class="adots">' + M.map(function (x, i) { return '<i class="' + (i === 0 ? 'on' : '') + '"></i>'; }).join('') + '</div>' : '') + '</div></div>';
+  }
+  var musTimer = null;
+  function startMusBanner() {
+    clearInterval(musTimer); clearTimeout(musTimer);
+    var box = $('#musBan'); if (!box) return;
+    var items = $$('.annonce', box), dots = $$('.adots i', box), k = 0;
+    if (items.length < 2) return;
+    musTimer = setTimeout(function () {
+      musTimer = setInterval(function () {
+        if (!document.body.contains(box)) { clearInterval(musTimer); return; }
+        if (document.hidden) return;
+        items[k].classList.remove('on'); dots[k].classList.remove('on');
+        k = (k + 1) % items.length;
+        items[k].classList.add('on'); dots[k].classList.add('on');
+      }, 4000);
+    }, 1600);
   }
   function viewMusique(focus) {
     setTab('menu');
@@ -2993,9 +3016,12 @@
     var M = allMusique();
     var html = '<div class="music-hero"><span>🎶</span><div><b>Chants des artistes célestes</b><small>Écoute et partage les chants des artistes de l’Église.</small></div></div>';
     html += M.length ? M.map(function (s, i) {
-      var img = songImg(s);
-      return '<div class="card song" id="song-' + i + '"><div class="scover"' + (img ? ' style="background-image:url(\'' + esc(img) + '\')"' : '') + '>' + (img ? '' : '🎵') + '</div><div class="sbody"><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + (s.paroisse ? ' · ' + esc(s.paroisse) : '') + '</small>' +
-        '<div class="pact">' + (s.lien ? '<a class="btn primary sm" href="' + esc(s.lien) + '" target="_blank" rel="noopener">▶ Écouter</a>' : '') +
+      var big = songImg(s, true), sm = songImgSmall(s), src = songSrc(s);
+      return '<div class="card song big" id="song-' + i + '">' + (src ? '<a class="ycover" href="' + esc(src) + '" target="_blank" rel="noopener">' : '<div class="ycover">') +
+        (big ? '<img src="' + esc(big) + '" alt="" loading="lazy" onerror="if(this.src!==\'' + esc(sm) + '\')this.src=\'' + esc(sm) + '\'">' : '<span class="ynone">🎵</span>') +
+        (src ? '<span class="mplay"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg></span></a>' : '</div>') +
+        '<div class="sbody"><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + (s.paroisse ? ' · ' + esc(s.paroisse) : '') + '</small>' +
+        '<div class="pact">' + (src ? '<a class="btn primary sm" href="' + esc(src) + '" target="_blank" rel="noopener">▶ Écouter</a>' : '') +
         (s.whatsapp ? '<a class="btn wa sm" href="https://wa.me/' + esc(String(s.whatsapp).replace(/[^\d]/g, '')) + '?text=' + encodeURIComponent('Bonjour ' + (s.artiste || '') + ', je t’ai découvert sur Mon ECC avec « ' + s.titre + ' ».') + '" target="_blank" rel="noopener">💬 Contacter l’artiste</a>' : '') +
         '<button class="btn ghost sm" data-sh="' + i + '">Partager</button></div></div></div>';
     }).join('') : '<div class="empty"><div class="ico">🎶</div><b>Bientôt les premiers chants</b>Les chants des artistes de l’Église apparaîtront ici, sans mise à jour de l’application.</div>';
@@ -3281,7 +3307,7 @@
       applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
       var hh = (location.hash || '').replace(/^#\/?/, '');
       if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || hh === 'communaute' || hh === 'musique' || /^(article|produit|musique)-/.test(hh)) route();
-      else if (!hh || hh === 'accueil') { var mb2 = $('#musBox'); if (mb2) mb2.outerHTML = musicBandHtml(); var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
+      else if (!hh || hh === 'accueil') { var mb2 = $('#musBox'); if (mb2) { mb2.outerHTML = musicBandHtml(); startMusBanner(); } var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
       updateBell();
       var r = $('#stsec'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
     }).catch(function () {});

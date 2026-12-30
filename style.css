@@ -1889,3 +1889,26 @@ html.dark .fbc, html.dark .composer.fb textarea { background: #262150; }
 .chk.repub{display:flex;gap:10px;align-items:flex-start;background:#F4F1FF;border:1px solid #DDD5FF;border-radius:14px;padding:12px;margin-top:14px}
 .chk.repub span b{display:block;font-size:14px}.chk.repub span small{display:block;font-size:12px;color:#6B6790;margin-top:2px}
 .admbtn{width:100%;margin-top:10px}
+/* v0.0.63 : bandeau des chants (couvertures YouTube) et grandes couvertures */
+.annonces.musban { margin: 0 0 18px; min-height: 0; }
+.annonce.musslide { padding: 0; overflow: hidden; background: #2A1784 !important; justify-content: flex-end; aspect-ratio: 16 / 9; max-height: 240px; }
+.annonce.musslide::before { display: none; }
+.annonce.musslide .mbg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.annonce.musslide .mshade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(20,8,60,0) 35%, rgba(20,8,60,.55) 62%, rgba(20,8,60,.92) 100%); }
+.annonce.musslide .mtxt { position: relative; display: flex; flex-direction: column; padding: 12px 16px 22px; }
+.annonce.musslide .ak { color: #FDE68A; }
+.annonce.musslide b { font-size: 18px; line-height: 1.2; text-shadow: 0 2px 8px rgba(0,0,0,.4); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.annonce.musslide small { font-weight: 700; }
+.annonce.musslide .sgo { font-size: 11.5px; font-weight: 800; margin-top: 4px; opacity: .92; }
+.mplay { position: absolute; top: 12px; right: 12px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.92); display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+.mplay svg { width: 22px; height: 22px; fill: #6A2FD8; margin-left: 3px; }
+.musban .adots { left: 16px; right: auto; }
+.card.song.big { display: block; padding: 0; overflow: hidden; }
+.card.song.big .ycover { position: relative; display: block; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #DB2777, #6A2FD8); }
+.card.song.big .ycover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.card.song.big .ycover .mplay { top: 50%; left: 50%; right: auto; transform: translate(-50%, -50%); width: 58px; height: 58px; }
+.card.song.big .ycover .mplay svg { width: 28px; height: 28px; }
+.card.song.big .ynone { position: absolute; inset: 0; display: grid; place-items: center; font-size: 44px; }
+.card.song.big .sbody { padding: 12px 14px 14px; }
+.unebadge { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-weight: 800; font-size: 12.5px; }
+.admhint { font-size: 13px; margin: 0 0 8px; } .admhint a { color: var(--violet, #6A2FD8); font-weight: 700; }

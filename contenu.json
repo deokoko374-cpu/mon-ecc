@@ -32,9 +32,9 @@
   "notes": "Le recueil goun complet du tome 2 (366 cantiques), la Communauté façon Facebook avec ton fil d’actualité, « Rejoindre l’équipe », un accueil plus clair et plus rapide."
  },
  "miseAJourAdmin": {
-  "version": "0.0.62",
+  "version": "0.0.63",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.62.apk",
-  "notes": "Les chants publiés s’affichent tout de suite, et chaque partage de chant fait connaître Mon ECC."
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.63.apk",
+  "notes": "Bandeau des chants avec les couvertures YouTube sur l’accueil, et le bouton « ⭐ Mettre à la une » pour choisir le chant affiché en premier."
  }
 }
