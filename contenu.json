@@ -40,5 +40,6 @@
  "accueil": {
   "masquer": [],
   "ordre": ["cantiques", "jour", "flash", "boutique", "chants", "rappels"]
- }
+ },
+ "css": "body.is-home .strow { padding: 7px 6px 4px; margin: 0 -6px; } body.is-home .daycards { align-items: stretch; } body.is-home .daycard { padding: 8px 11px; gap: 2px; justify-content: flex-start; } body.is-home .daycard .dv { -webkit-line-clamp: 1; font-size: 13.5px; } body.is-home .daycard .dr { margin-top: 2px; -webkit-line-clamp: 2; line-height: 1.3; } body.is-home .daycard.alt .dv.cjnums { -webkit-line-clamp: unset; display: flex !important; flex-wrap: wrap; gap: 3px; margin: 1px 0; } body.is-home .daycard .cjnums i { font-size: 11.5px; padding: 1px 6px; border-radius: 7px; } body.is-home .daycard.alt .dr { -webkit-line-clamp: 1; }"
 }
