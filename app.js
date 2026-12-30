@@ -2840,6 +2840,8 @@
     var rem = (REMOTE && REMOTE.paroisses) || [];
     var byId = {}; PAR.liste.forEach(function (p) { byId[p.id] = p; });
     rem.forEach(function (p) { if (p && p.id) byId[p.id] = Object.assign({}, byId[p.id] || {}, p); });
+    // v0.0.60.4 : paroisses ajoutées, modifiées ou retirées par l'administrateur
+    ((REMOTE && REMOTE._srvParoisses) || []).forEach(function (p) { if (p && p.id) byId[p.id] = Object.assign({}, /^srv-/.test(p.id) ? {} : byId[p.id] || {}, p); });
     return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (p) { return !p.masque; });
   }
   function mapsUrl(p) {
@@ -3309,6 +3311,7 @@
     if (j.articles) REMOTE._srvArticles = j.articles;
     if (j.produits) REMOTE._srvProduits = j.produits;
     if (j.flash) REMOTE._srvFlash = j.flash;
+    if (j.paroisses) REMOTE._srvParoisses = j.paroisses;
   }
   applySrv(load('srv', {}));
   // v0.0.62 : les nouveautés (chants, flash, publications) arrivent toutes seules : au retour dans l'appli et toutes les 3 minutes
@@ -3325,7 +3328,7 @@
       REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || []; REMOTE._srvPosts = j.publications || []; save('srvPosts', REMOTE._srvPosts); save('srvMus', REMOTE._srvMusique);
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
-      applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
+      applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [], paroisses: j.paroisses || [] });
       var hh = (location.hash || '').replace(/^#\/?/, '');
       if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || hh === 'communaute' || hh === 'musique' || /^(article|produit|musique)-/.test(hh)) route();
       else if (!hh || hh === 'accueil') { var mb2 = $('#musBox'); if (mb2) { mb2.outerHTML = musicBandHtml(); startMusBanner(); } var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
@@ -3354,10 +3357,15 @@
       texte: 'Mon ECC est sur **TikTok** : https://www.tiktok.com/@monecc.tg\n\nAbonne-toi pour voir les nouveautés de l’application, des cantiques en vidéo et la vie de l’Église.\n\nMon ECC est aussi sur **YouTube** : https://www.youtube.com/@Monecctogo (tutoriels d’installation sur Android et iPhone), et sur **Facebook** : https://www.facebook.com/@moneccworld' }
   ];
   function allArticles() {
-    var a = ((REMOTE && REMOTE._srvArticles) || []).concat((REMOTE && REMOTE.articles) || []).concat(ACTUS_ECC), seen = {};
-    return a.filter(function (x) { if (!x || !x.id || !x.titre || x.masque || seen[x.id]) return false; seen[x.id] = 1; return true; })
+    // v0.0.60.3 : un exemple modifié par l'admin (même identifiant) remplace l'original ; sans titre = exemple retiré
+    var srv = srvArts(), off = {};
+    srv.forEach(function (x) { if (x && x.id && !x.titre) off[x.id] = 1; });
+    var a = srv.concat((REMOTE && REMOTE.articles) || []).concat(ACTUS_ECC), seen = {};
+    return a.filter(function (x) { if (!x || !x.id || off[x.id] || !x.titre || x.masque || seen[x.id]) return false; seen[x.id] = 1; return true; })
       .sort(function (x, y) { return String(y.date || '').localeCompare(String(x.date || '')); });
   }
+  function srvArts() { return ((REMOTE && REMOTE._srvArticles) || []).map(function (x) { return x && /^srv-ex-/.test(x.id) ? Object.assign({}, x, { id: x.id.slice(7) }) : x; }); }
+  function siteArts() { var a = ((REMOTE && REMOTE.articles) || []).concat(ACTUS_ECC), seen = {}; return a.filter(function (x) { if (!x || !x.id || !x.titre || seen[x.id]) return false; seen[x.id] = 1; return true; }); }
   function artById(id) { return allArticles().filter(function (x) { return String(x.id) === id; })[0]; }
   function artCover(a) { return a.cover || (a.photos && a.photos[0]) || ''; }
   function artExcerpt(a, n) {

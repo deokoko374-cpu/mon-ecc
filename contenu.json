@@ -25,10 +25,10 @@
   ]
  },
  "miseAJour": {
-  "version": "0.0.60.2",
+  "version": "0.0.60.4",
   "importante": true,
-  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.2.apk",
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.2.apk",
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.4.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.4.apk",
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {

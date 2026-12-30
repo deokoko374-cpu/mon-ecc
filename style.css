@@ -1973,3 +1973,42 @@ body.is-home .daycard .dr { margin-top: 2px; -webkit-line-clamp: 2; line-height:
 body.is-home .daycard.alt .dv.cjnums { -webkit-line-clamp: unset; display: flex !important; flex-wrap: wrap; gap: 3px; margin: 1px 0; }
 body.is-home .daycard .cjnums i { font-size: 11.5px; padding: 1px 6px; border-radius: 7px; }
 body.is-home .daycard.alt .dr { -webkit-line-clamp: 1; }
+body.is-home .hduo { grid-template-columns: 1fr; gap: 10px; }
+body.is-home .hduo .annonce.shopslide { height: 116px; padding: 12px 120px 18px 16px; justify-content: center; }
+body.is-home .hduo .annonce.shopslide .simg { top: 50%; right: 12px; transform: translateY(-50%); width: 90px; height: 90px; border-radius: 16px; font-size: 36px; }
+body.is-home .hduo .annonce.shopslide b { font-size: 15px; }
+body.is-home .hduo .annonce.shopslide .ak { font-size: 10px; }
+body.is-home .hduo .annonce.shopslide .sgo { display: block; font-size: 11px; }
+body.is-home .hduo .shopcta { flex-direction: row; align-items: center; height: 76px; }
+body.is-home .hduo .shopcta > svg { display: block; }
+body.is-home .hduo .annonce.musslide { height: 132px; }
+body.is-home .hduo .annonce.musslide .mtxt { padding: 10px 14px 18px; }
+body.is-home .hduo .annonce.musslide b { font-size: 16px; }
+body.is-home .hduo .annonce.musslide .ak { font-size: 10px; }
+body.is-home .hduo .annonce.musslide small { font-size: 12px; }
+body.is-home .hduo .annonce.musslide .sgo { display: block; font-size: 11px; }
+body.is-home .hduo .mplay { width: 38px; height: 38px; top: 10px; right: 10px; }
+body.is-home .hduo .mplay svg { width: 19px; height: 19px; }
+body.is-home .hduo .adots { left: 16px; }
+body.is-home .hduo .annonce.musslide { aspect-ratio: auto; width: 100%; height: min(188px, calc((100vw - 32px) * 0.5625)); max-height: none; }
+/* 0.0.60.3 bandeau articles */ body.is-home #annonces .annonce.on { height: 152px; } body.is-home #annonces .annonce.artslide.hasimg, .annonce.artslide.hasimg { justify-content: flex-end; padding: 10px 16px 22px; background-size: 0 0, cover !important; background-position: center, center top !important; background-repeat: no-repeat !important; } .annonce.artslide.hasimg::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none; background: linear-gradient(180deg, rgba(20,10,60,0) 38%, rgba(20,10,60,.78) 66%, rgba(20,10,60,.96) 100%); } .annonce.artslide.hasimg b, .annonce.artslide.hasimg small, .annonce.artslide.hasimg .ak { text-shadow: 0 1px 5px rgba(0,0,0,.5); } body.is-home #annonces .annonce.artslide.hasimg .ak { display: none; }
+/* v0.0.60.4 : options de l'administration avec mini-icônes, qui défilent sur une ligne */
+.admtabs { display: flex; gap: 8px; overflow-x: auto; scroll-snap-type: x proximity; padding: 4px 2px 10px; margin: 0 -2px 12px; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.admtabs::-webkit-scrollbar { display: none; }
+.admtabs button { flex: none; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 5px; width: 74px; padding: 9px 4px 8px; border-radius: 16px; border: 1px solid var(--line); background: var(--glass); color: var(--text); font-weight: 700; font-size: 11.5px; line-height: 1.15; }
+.admtabs button i { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 11px; background: var(--c); box-shadow: 0 4px 10px color-mix(in srgb, var(--c) 35%, transparent); }
+.admtabs button svg { width: 19px; height: 19px; fill: none; stroke: #fff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.admtabs button span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.admtabs button.on { background: linear-gradient(150deg, var(--blue), var(--violet)); color: #fff; border-color: transparent; box-shadow: 0 6px 16px rgba(106,47,216,.3); }
+.admtabs button.on i { background: rgba(255,255,255,.22); box-shadow: none; }
+.admrow .acts .btn { display: inline-flex; align-items: center; gap: 5px; }
+.admrow .acts .btn::before { content: ''; width: 14px; height: 14px; flex: none; background: currentColor; -webkit-mask: var(--ico) center / contain no-repeat; mask: var(--ico) center / contain no-repeat; }
+.admrow .acts .btn:not([data-ed]):not([data-ped]):not([data-del]):not([data-pdel]):not([data-hide]):not([data-poff]):not([data-back]):not([data-pon])::before { display: none; }
+.admrow .acts [data-ed], .admrow .acts [data-ped] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 20h9'/%3E%3Cpath d='M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z'/%3E%3C/svg%3E"); }
+.admrow .acts [data-del], .admrow .acts [data-pdel], .admrow .acts [data-hide] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6M10 11v6M14 11v6'/%3E%3C/svg%3E"); color: #DC2626; }
+.admrow .acts [data-poff] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M8 12h8'/%3E%3C/svg%3E"); color: #DC2626; }
+.admrow .acts [data-back], .admrow .acts [data-pon] { --ico: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 7v6h6'/%3E%3Cpath d='M21 17a9 9 0 0 0-15-6.7L3 13'/%3E%3C/svg%3E"); color: #0E9F6E; }
+#parList .admrow { padding: 10px 12px; } #parList .admrow .acts { flex-direction: row; gap: 6px; }
+#parList .admrow .acts .btn { width: 38px; height: 38px; padding: 0; justify-content: center; font-size: 0; border-radius: 12px; }
+#parList .admrow .acts .btn::before { width: 17px; height: 17px; }
+#pq { display: block; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--glass); color: var(--text); font-size: 15px; outline: none; }
