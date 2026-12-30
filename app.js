@@ -455,7 +455,15 @@
   }
   var HOME_ORDER = ['cantiques', 'jour', 'flash', 'boutique', 'chants', 'rappels'];
   // v0.0.60.2 : petits réglages d'affichage envoyés depuis le site (contenu.json « css »), sans mise à jour
+  // v0.0.60.5 : petites améliorations envoyées à distance (contenu.json « js »), sans réinstaller l'appli
+  var remoteJsDone = '';
+  function applyRemoteJs() {
+    var js = REMOTE && typeof REMOTE.js === 'string' ? REMOTE.js.slice(0, 60000) : '';
+    if (!js || js === remoteJsDone) return; remoteJsDone = js;
+    try { new Function('MonECC', js)(window.MonECC); } catch (e) {}
+  }
   function applyRemoteCss() {
+    setTimeout(applyRemoteJs, 0);
     var css = REMOTE && typeof REMOTE.css === 'string' ? REMOTE.css.slice(0, 20000) : '';
     var el = document.getElementById('remoteCss');
     if (!el) { el = document.createElement('style'); el.id = 'remoteCss'; document.head.appendChild(el); }
@@ -2844,6 +2852,13 @@
     ((REMOTE && REMOTE._srvParoisses) || []).forEach(function (p) { if (p && p.id) byId[p.id] = Object.assign({}, /^srv-/.test(p.id) ? {} : byId[p.id] || {}, p); });
     return Object.keys(byId).map(function (k) { return byId[k]; }).filter(function (p) { return !p.masque; });
   }
+  // v0.0.60.5 : partager une paroisse avec sa position sur la carte
+  function parPosUrl(p) { return p.lat != null && p.lon != null ? 'https://www.google.com/maps/search/?api=1&query=' + p.lat + ',' + p.lon : mapsUrl(p); }
+  function shareParoisse(p) {
+    var where = [p.lieu, p.ville, parPaysNom(p.pays || 'TG')].filter(Boolean).join(', ');
+    shareText('⛪ ' + p.nom + (where ? '\n📍 ' + where : '') + (p.info ? '\nℹ️ ' + p.info : '') + (p.tel ? '\n📞 ' + p.tel : '') +
+      '\n\n🧭 Position et itinéraire : ' + parPosUrl(p) + '\n\n📲 Trouve toutes les paroisses de l’ECC sur Mon ECC : https://monecc.github.io/telecharger.html', p.nom);
+  }
   function mapsUrl(p) {
     if (p.lat != null && p.lon != null) return 'https://www.google.com/maps/dir/?api=1&destination=' + p.lat + ',' + p.lon;
     return 'https://www.google.com/maps/dir/?api=1&destination=' + encodeURIComponent(p.q || (p.nom + ' ' + (p.lieu || '') + ' ' + (p.ville || '') + ' ' + parPaysNom(p.pays || 'TG')));
@@ -2901,10 +2916,11 @@
         var isMine = mine && sameParoisse(p.nom), d = parDist(p);
         return '<div class="card parcard' + (isMine ? ' mine' : '') + '"><span class="pin">⛪</span><div class="pbody"><b>' + esc(p.nom) + (isMine ? ' <span class="chip">Ma paroisse</span>' : '') + '</b><small>' + esc([p.lieu, p.ville, p.pays !== parPays || q || parPos ? parFlag(p.pays) + ' ' + parPaysNom(p.pays) : ''].filter(Boolean).join(' · ')) + (d != null ? ' · <b>' + (d < 10 ? d.toFixed(1) : Math.round(d)) + ' km</b>' : '') + '</small>' +
           (p.info ? '<small class="pinfo">' + esc(p.info) + '</small>' : '') +
-          '<div class="pact"><a class="btn primary sm" href="' + mapsUrl(p) + '" target="_blank" rel="noopener">🧭 Y aller</a>' + (p.tel ? '<a class="btn ghost sm" href="tel:' + esc(p.tel) + '">📞 Appeler</a>' : '') +
+          '<div class="pact"><a class="btn primary sm" href="' + mapsUrl(p) + '" target="_blank" rel="noopener">🧭 Y aller</a><button class="btn ghost sm" data-pshare="' + esc(p.id) + '">📤 Partager</button>' + (p.tel ? '<a class="btn ghost sm" href="tel:' + esc(p.tel) + '">📞 Appeler</a>' : '') +
           (!isMine ? '<button class="btn ghost sm" data-mine="' + esc(p.nom) + '">C’est ma paroisse</button>' : '') + '</div></div></div>';
       }).join('') + (list.length > shown.length ? '<p class="muted" style="text-align:center;font-size:13px">' + (list.length - shown.length) + ' autres paroisses : précise ta recherche (quartier ou ville).</p>' : '') : '<div class="empty"><div class="ico">⛪</div><b>Aucune paroisse trouvée</b>Essaie un autre mot, une autre ville ou un autre pays.</div>');
       var pa = $('#parAll'); if (pa) pa.addEventListener('click', function (e) { e.preventDefault(); parPos = null; drawVilles(); draw(); });
+      $$('[data-pshare]', view).forEach(function (b) { b.addEventListener('click', function () { var id = b.getAttribute('data-pshare'); var p = allParoisses().filter(function (x) { return x.id === id; })[0]; if (p) shareParoisse(p); }); });
       $$('[data-mine]', view).forEach(function (b) {
         b.addEventListener('click', function () {
           if (!profile) return;
@@ -3081,10 +3097,11 @@
     var P = allParoisses().filter(function (p) { return sameParoisse(p.nom); })[0];
     var L = myInfos();
     view.innerHTML = '<div class="par-hero"><div><b>⛪ ' + esc(profile.paroisse) + '</b><small>' + (P ? esc([P.lieu, P.ville].filter(Boolean).join(' · ')) : 'Informations de la semaine pour ta paroisse') + '</small></div>' +
-      '<div class="two-btn">' + (P ? '<a class="btn primary" href="' + mapsUrl(P) + '" target="_blank" rel="noopener">🧭 Y aller</a>' : '<a class="btn primary" href="#paroisses">Trouver sur la carte</a>') + '</div></div>' +
+      '<div class="two-btn">' + (P ? '<a class="btn primary" href="' + mapsUrl(P) + '" target="_blank" rel="noopener">🧭 Y aller</a><button class="btn ghost" id="mpShare" type="button">📤 Partager</button>' : '<a class="btn primary" href="#paroisses">Trouver sur la carte</a>') + '</div></div>' +
       '<h2 class="section">Informations de la semaine</h2>' +
       (L.length ? L.map(function (x) { return '<div class="card infocard"><small>' + esc(x.date ? fmtIso(x.date) : '') + (x.auteur ? ' · ' + esc(x.auteur) : '') + '</small><b>' + esc(x.titre) + '</b><p>' + esc(x.texte).replace(/\n/g, '<br>') + '</p>' + (x.au ? '<small class="muted">Jusqu’au ' + esc(fmtIso(x.au)) + '</small>' : '') + '</div>'; }).join('')
         : '<div class="empty"><div class="ico">📢</div><b>Pas encore d’information</b>Quand des informations seront publiées pour ta paroisse, elles apparaîtront ici et dans la cloche 🔔.</div>');
+    var mps = $('#mpShare'); if (mps && P) mps.addEventListener('click', function () { shareParoisse(P); });
     fetchParInfos();
   }
   function fmtIso(s) { var d = isoDate(s); return d ? d.getDate() + ' ' + MOIS[d.getMonth()] : s; }
@@ -3825,6 +3842,9 @@
   hideSplash();
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();
+  // v0.0.60.5 : outils pour les améliorations envoyées à distance
+  window.MonECC = { version: function () { return D.version; }, route: function () { route(); }, toast: function (t) { toast(t); }, share: function (t, ti) { shareText(t, ti); },
+    remote: function () { return REMOTE; }, paroisses: function () { return allParoisses(); }, shareParoisse: function (p) { shareParoisse(p); }, refresh: function () { fetchServerContent(); }, admin: ADMIN_BUILD };
   try { applyRemoteCss(); } catch (e) {}
   setTimeout(fetchRemote, 600);
   setTimeout(function () { if (Date.now() - lastSrvFetch > 20000) fetchServerContent(); }, 900); // v0.0.62 : les chants arrivent sans attendre contenu.json

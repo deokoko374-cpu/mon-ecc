@@ -27,15 +27,15 @@
  "miseAJour": {
   "version": "0.0.60.4",
   "importante": true,
-  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.4.apk",
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.4.apk",
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.5.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.5.apk",
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {
-  "version": "0.0.60.4",
+  "version": "0.0.60.5",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.4.apk",
-  "notes": "Nouveau : ajouter, modifier ou retirer les paroisses, et des mini-icônes pour chaque option. L’équipe Mon ECC"
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.5.apk",
+  "notes": "Nouveau : bouton Partager devant chaque paroisse (avec sa position). L’équipe Mon ECC"
  },
  "accueil": {
   "masquer": [],
