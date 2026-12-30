@@ -1,5 +1,5 @@
 // Mon ECC — fonctionnement hors connexion (version web)
-const CACHE = 'mon-ecc-v0.0.60.5';
+const CACHE = 'mon-ecc-v0.0.60.6';
 const CORE = [
   "./",
   "app.js",
@@ -49,7 +49,8 @@ self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // v0.0.60.6 : après une mise à jour, la page se recharge une fois toute seule pour prendre la nouvelle version
+  e.waitUntil(caches.keys().then(ks => { const old = ks.filter(k => k !== CACHE); return Promise.all(old.map(k => caches.delete(k))).then(() => self.clients.claim()).then(() => old.length ? self.clients.matchAll({ type: 'window' }).then(cs => cs.forEach(c => { try { c.navigate(c.url); } catch (err) {} })) : null); }));
 });
 // livres de la Bible, pages du Tome 2 et polices : mis en cache à la première utilisation
 self.addEventListener('fetch', e => {
