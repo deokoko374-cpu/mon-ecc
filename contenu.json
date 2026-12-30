@@ -32,10 +32,10 @@
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {
-  "version": "0.0.60.3",
+  "version": "0.0.60.4",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.3.apk",
-  "notes": "Nouveau : modifier ou supprimer les articles, y compris les anciens. L’équipe Mon ECC"
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.4.apk",
+  "notes": "Nouveau : ajouter, modifier ou retirer les paroisses, et des mini-icônes pour chaque option. L’équipe Mon ECC"
  },
  "accueil": {
   "masquer": [],
