@@ -419,7 +419,8 @@
   function homeExtra() {
     var v = verseOfDay(), hod = hymnOfDay();
     var lj = lectureDuJour(), wh = weekHymns();
-    var html = cantTileHtml();
+    var B = {}, html = '';
+    B.cantiques = cantTileHtml();
     if (lj) {
       var s0 = lj.x.d.s[0];
       html += '<div class="daycards"><a class="card daycard" href="#bible-' + s0.r1.b + '-' + s0.r1.c + '-' + s0.r1.v + '"><span class="dk">' + (lj.today ? 'Lecture du jour' : (lj.diff === 1 ? 'Lecture de demain' : 'Prochaine lecture')) + '</span><span class="dv">' + esc(lj.x.d.s.map(function (s) { return s.h + ' · ' + s.r1.label + (s.r2 ? ' + ' + s.r2.label : ''); }).join('\n')) + '</span><span class="dr">' + esc(lj.x.d.fr + ' ' + isoDate(lj.x.d.date).getDate() + ' ' + MOIS[isoDate(lj.x.d.date).getMonth()]) + ' · ' + esc(lj.x.w.theme) + '</span></a>';
@@ -431,17 +432,21 @@
     } else {
       html += '<a class="card daycard alt" href="#h-' + hod.id + '"><span class="dk">Cantique du jour</span><span class="dv">' + esc(hod.title) + '</span><span class="dr">' + LANG[hod.lang].name + ' n°' + esc(hod.label) + '</span></a></div>';
     }
+    B.jour = html; html = '';
     if (!lj) loadBook(v[0], function (ch) { var el = $('#vod'); if (el) { var t = (ch[v[1] - 1] || [])[v[2] - 1] || ''; el.textContent = t.length > 150 ? t.slice(0, 147) + '…' : t; } });
-    var rec = recent.map(function (id) { return BY_ID[id]; }).filter(Boolean);
-    html += '<div class="duo2 trio">' + parBoxHtml() + '<a class="card mini2 rec" href="#recents"><span class="m2i">🕘</span><span class="m2b"><small>Consultés récemment</small><b>' + esc(rec[0] ? rec[0].title : 'Aucun pour l’instant') + '</b></span>' + (rec.length ? '<span class="m2n">' + rec.length + '</span>' : '') + '</a><button class="card mini2 inv" id="inviteBtn" type="button"><span class="m2i">🤝</span><span class="m2b"><small>Inviter</small><b>Un frère</b></span></button></div>';
+    // v0.0.60.1 : plus de ligne « Ma paroisse · Consultés récemment · Inviter » ; flash info, boutique et chants remontent
     var nb = newsBarHtml();
-    var stH = statutsHtml(); if (stH) html += stH; else if (nb) html += nb;
-    html += shopHomeHtml();
-    html += musicBandHtml();
+    var stH = statutsHtml(); B.flash = stH || nb || '';
+    B.boutique = shopHomeHtml();
+    B.chants = musicBandHtml();
     var up = upcoming().slice(0, 3);
-    if (up.length) html += '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('');
-    return html;
+    B.rappels = up.length ? '<h2 class="section">Prochains rappels</h2>' + up.map(noteCard).join('') : '';
+    // v0.0.60.1 : l'ordre et les blocs de l'accueil se règlent depuis le site (contenu.json « accueil »), sans mise à jour
+    var A = (REMOTE && REMOTE.accueil) || {}, hide = Array.isArray(A.masquer) ? A.masquer : [];
+    var order = (Array.isArray(A.ordre) && A.ordre.length ? A.ordre : []).concat(HOME_ORDER).filter(function (k, i, a) { return B.hasOwnProperty(k) && a.indexOf(k) === i; });
+    return order.filter(function (k) { return hide.indexOf(k) < 0; }).map(function (k) { return B[k]; }).join('');
   }
+  var HOME_ORDER = ['cantiques', 'flash', 'boutique', 'chants', 'jour', 'rappels'];
   // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
   function weekHymns() {
     var t = isoToday(), wk = weekOf(t), country, list, w, idx = 0;
@@ -1023,7 +1028,7 @@
   // ================= MENU & PAGES =================
   function viewMenu() {
     setTab('menu');
-    setTop('Plus', 'Mon ECC v' + D.version, { back: true });
+    setTop('Plus', 'Mon ECC v' + verLbl(D.version), { back: true });
     var items = [
       ['#themes', 'Cantiques par thème', 'Classés par occasion', 'c-teal', I.music],
       ['#recap', 'Jours de culte', 'Cultes et fêtes de l’année', 'c-blue', I.cal],
@@ -1117,7 +1122,7 @@
   function viewApropos() {
     setTab('menu');
     setTop('À propos', 'Mon ECC', { back: true });
-    view.innerHTML = '<div class="card about-head"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><div class="muted">Version ' + D.version + '</div></div>' +
+    view.innerHTML = '<div class="card about-head"><img src="logo.png" alt=""><h1><img class="wmk wmk-n" src="img/monecc-nom-nuit.png" alt="Mon ECC"><img class="wmk wmk-b" src="img/monecc-nom-blanc.png" alt=""></h1><div class="muted">Version ' + verLbl(D.version) + '</div></div>' +
       '<div class="card page" style="margin-top:12px"><h3>L\'application</h3><p>Les cantiques de l\'Église du Christianisme Céleste, la Bible et ton agenda d\'église réunis dans ton téléphone, utilisables sans connexion Internet.</p>' +
       '<h3>Contenu</h3><ul><li><b>Eʋe</b> — Gbɔgbɔ Kɔkɔe ƒe Hawo, Diocèse du Togo (2004) : ' + BOOK.ewe.length + ' cantiques.</li>' +
       '<li><b>Français</b> — 279 cantiques chrétiens célestes : ' + BOOK.fr.length + ' cantiques.</li>' +
@@ -2501,7 +2506,7 @@
   ];
   function openDrawer() {
     var d = $('#drawer');
-    $('#drawerBody').innerHTML = '<div class="dr-head"><img src="logo.png" alt=""><div><b>' + esc(profile && profile.nom ? profile.nom : 'Mon ECC') + '</b><small>Mon ECC · v' + D.version + (updateInfo() ? ' · <a href="#maj-dispo" id="drUpd">nouvelle version</a>' : '') + '</small></div></div>' +
+    $('#drawerBody').innerHTML = '<div class="dr-head"><img src="logo.png" alt=""><div><b>' + esc(profile && profile.nom ? profile.nom : 'Mon ECC') + '</b><small>Mon ECC · v' + verLbl(D.version) + (updateInfo() ? ' · <a href="#maj-dispo" id="drUpd">nouvelle version</a>' : '') + '</small></div></div>' +
       DRAWER.map(function (it, i) {
         return '<a class="dr-item" style="--i:' + i + '" ' + (it[0].charAt(0) === '#' ? 'href="' + it[0] + '"' : 'href="#" data-act="' + it[0] + '"') + '><span class="mi ' + it[3] + '">' + it[4] + '</span><span><b>' + it[1] + '</b><small>' + it[2] + '</small></span>' + I.chev + '</a>';
       }).join('');
@@ -3075,12 +3080,14 @@
   // v0.0.61 : l'appli administrateur suit son propre canal « miseAJourAdmin » (versions de test), sans rien changer pour les fidèles
   function updRemote() { return REMOTE ? (ADMIN_BUILD && REMOTE.miseAJourAdmin && REMOTE.miseAJourAdmin.apkAdmin && verNum(REMOTE.miseAJourAdmin.version) >= verNum((REMOTE.miseAJour || {}).version) ? REMOTE.miseAJourAdmin : REMOTE.miseAJour) : null; }
   function apkUrl(u) { u = String(u || ''); return /^https?:\/\//.test(u) ? u : REMOTE_BASE + u.replace(/^\.?\/+/, ''); }
+  // v0.0.60.1 : le nom affiché reste « 0.0.60 » ; le 4e chiffre sert seulement à faire voir la mise à jour aux téléphones
+  function verLbl(v) { return String(v || '').split('.').slice(0, 3).join('.'); }
   function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
   function updateCardHtml() {
     var U = updRemote();
     if (!U || !updApk(U) || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
     if (!U.importante || load('updDismiss', '') === U.version) return '';
-    return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
+    return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour de Mon ECC</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
       '<div class="pact"><a class="btn primary sm" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
   }
   function bindUpdateCard() {
@@ -3160,7 +3167,7 @@
     return (U && U.version && verNum(U.version) > verNum(D.version)) ? U : null;
   }
   function updateSheet(U) {
-    openSheet('<div class="updsheet"><span class="upbig">⬆️</span><b>Mise à jour disponible</b><small>Version ' + esc(U.version) + ' · tu as la ' + esc(D.version) + '</small><p>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</p></div>' +
+    openSheet('<div class="updsheet"><span class="upbig">⬆️</span><b>Mise à jour disponible</b><small>Amélioration de Mon ECC · version ' + esc(verLbl(D.version)) + '</small><p>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</p></div>' +
       (NATIVE ? '<a class="btn primary" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener">Télécharger la mise à jour</a><p class="hint" style="margin-top:8px">Quand le téléchargement est fini, ouvre le fichier et touche « Installer ». Tes favoris et ton profil sont conservés.</p>'
         : '<button class="btn primary" id="updWeb">Mettre à jour maintenant</button>') +
       '<button class="btn ghost" data-close style="margin-top:8px">Plus tard</button>');

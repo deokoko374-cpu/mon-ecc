@@ -25,16 +25,20 @@
   ]
  },
  "miseAJour": {
-  "version": "0.0.63",
+  "version": "0.0.60.1",
   "importante": true,
-  "apk": "https://monecc.github.io/Mon-ECC-v0.0.63.apk",
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.63.apk",
-  "notes": "Les chants des artistes sur l’accueil avec leurs couvertures, affichés dès leur publication, et chaque chant partagé fait connaître Mon ECC."
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.1.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.1.apk",
+  "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {
-  "version": "0.0.63",
+  "version": "0.0.60.1",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.63.apk",
-  "notes": "Bandeau des chants avec les couvertures YouTube sur l’accueil, et le bouton « ⭐ Mettre à la une » pour choisir le chant affiché en premier."
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.1.apk",
+  "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
+ },
+ "accueil": {
+  "masquer": [],
+  "ordre": []
  }
 }
