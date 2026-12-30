@@ -25,11 +25,11 @@
   ]
  },
  "miseAJour": {
-  "version": "0.0.60",
+  "version": "0.0.63",
   "importante": true,
-  "apk": "https://monecc.github.io/Mon-ECC-v0.0.60.apk",
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.apk",
-  "notes": "Le recueil goun complet du tome 2 (366 cantiques), la Communauté façon Facebook avec ton fil d’actualité, « Rejoindre l’équipe », un accueil plus clair et plus rapide."
+  "apk": "https://monecc.github.io/Mon-ECC-v0.0.63.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.63.apk",
+  "notes": "Les chants des artistes sur l’accueil avec leurs couvertures, affichés dès leur publication, et chaque chant partagé fait connaître Mon ECC."
  },
  "miseAJourAdmin": {
   "version": "0.0.63",
