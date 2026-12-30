@@ -1912,3 +1912,55 @@ html.dark .fbc, html.dark .composer.fb textarea { background: #262150; }
 .card.song.big .sbody { padding: 12px 14px 14px; }
 .unebadge { display: inline-flex; align-items: center; padding: 6px 10px; border-radius: 999px; background: #FEF3C7; color: #92400E; font-weight: 800; font-size: 12.5px; }
 .admhint { font-size: 13px; margin: 0 0 8px; } .admhint a { color: var(--violet, #6A2FD8); font-weight: 700; }
+/* v0.0.60.2 : accueil compact, tout se voit sur un écran sans défiler */
+body.is-home #annonces { min-height: 0; margin-bottom: 10px; }
+body.is-home #annonces .annonce { padding: 10px 14px 14px; min-height: 0; }
+body.is-home #annonces .annonce.on { height: 108px; }
+body.is-home #annonces .annonce b { font-size: 15px; line-height: 1.22; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.is-home #annonces .annonce small { font-size: 12px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+body.is-home #annonces .annonce .ak { font-size: 10px; }
+body.is-home #annonces .nvis { transform: scale(.62); transform-origin: right center; }
+body.is-home #annonces .nbtn, body.is-home #annonces .annonce .btn { padding: 4px 12px; font-size: 12px; margin-top: 4px; }
+body.is-home #annonces .annonce.poster img { max-height: 108px; }
+body.is-home .canttile { padding: 8px 12px; margin-bottom: 10px; border-radius: 16px; }
+body.is-home .canttile .cti { width: 38px; height: 38px; border-radius: 12px; }
+body.is-home .canttile .cti svg { width: 19px; height: 19px; }
+body.is-home .canttile b { font-size: 15px; } body.is-home .canttile small { font-size: 12px; }
+body.is-home .canttile .ctb { gap: 2px; }
+body.is-home .canttile .ctsearch { width: 36px; height: 36px; }
+body.is-home .daycards { margin-top: 0; gap: 8px; }
+body.is-home .daycard { padding: 9px 11px; gap: 3px; border-radius: 16px; }
+body.is-home .daycard .dk { font-size: 10px; }
+body.is-home .daycard .dv { font-size: 13px; line-height: 1.32; -webkit-line-clamp: 2; }
+body.is-home .daycard .dr { font-size: 11px; }
+body.is-home .daycard .cjnums i { font-size: 12px; padding: 1px 7px; }
+body.is-home #stsec .section { margin: 12px 4px 6px !important; }
+body.is-home .strow { gap: 10px; padding: 2px 2px 4px; }
+body.is-home .stbub { width: 54px; gap: 3px; }
+body.is-home .stbub .stimg { width: 46px; height: 46px; font-size: 16px; }
+body.is-home .stbub small { font-size: 10px; max-width: 56px; }
+body.is-home .newsbar { margin: 10px 0 4px; }
+.hduo { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0 8px; align-items: stretch; }
+.hduo > * { margin: 0 !important; min-width: 0; }
+.hduo #musBox .sechead { display: none; }
+.hduo .annonces { margin: 0 !important; min-height: 0; height: 100%; }
+.hduo .annonce.musslide, .hduo .annonce.shopslide { aspect-ratio: auto; height: 124px; max-height: none; }
+.hduo .annonce.musslide .mtxt { padding: 8px 10px 16px; }
+.hduo .annonce.musslide .ak { font-size: 9px; letter-spacing: .08em; }
+.hduo .annonce.musslide b { font-size: 13.5px; }
+.hduo .annonce.musslide small { font-size: 11px; }
+.hduo .annonce.musslide .sgo { display: none; }
+.hduo .mplay { width: 30px; height: 30px; top: 8px; right: 8px; } .hduo .mplay svg { width: 15px; height: 15px; margin-left: 2px; }
+.hduo .adots { bottom: 6px; left: 10px; }
+.hduo .shopcta { flex-direction: column; align-items: flex-start; justify-content: center; gap: 6px; height: 124px; padding: 10px 12px; box-sizing: border-box; }
+.hduo .shopcta > svg { display: none; }
+.hduo .shopcta b { font-size: 14px; } .hduo .shopcta small { font-size: 11px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hduo .annonce.shopslide { padding: 10px 10px 16px; justify-content: flex-end; }
+.hduo .annonce.shopslide .simg { top: 10px; right: 10px; transform: none; width: 48px; height: 48px; border-radius: 12px; font-size: 22px; }
+.hduo .annonce.shopslide b { font-size: 13px; -webkit-line-clamp: 2; } .hduo .annonce.shopslide .sgo { display: none; }
+.hduo .annonce.shopslide .ak { font-size: 9px; }
+body.is-home #annonces .newsslide .ntxt { max-width: 64%; }
+body.is-home #annonces .newsslide small { -webkit-line-clamp: 2; }
+body.is-home .daycard .dr { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+body.is-home #annonces .annonce.on { height: 126px; }
+body.is-home #annonces .newsslide small, body.is-home #annonces .annonce small { -webkit-line-clamp: 1; }

@@ -444,9 +444,23 @@
     // v0.0.60.1 : l'ordre et les blocs de l'accueil se règlent depuis le site (contenu.json « accueil »), sans mise à jour
     var A = (REMOTE && REMOTE.accueil) || {}, hide = Array.isArray(A.masquer) ? A.masquer : [];
     var order = (Array.isArray(A.ordre) && A.ordre.length ? A.ordre : []).concat(HOME_ORDER).filter(function (k, i, a) { return B.hasOwnProperty(k) && a.indexOf(k) === i; });
-    return order.filter(function (k) { return hide.indexOf(k) < 0; }).map(function (k) { return B[k]; }).join('');
+    // v0.0.60.2 : tout l'accueil tient sur un écran ; boutique et chants côte à côte
+    var keys = order.filter(function (k) { return hide.indexOf(k) < 0 && B[k]; }), out = '';
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i], n = keys[i + 1];
+      if ((k === 'boutique' && n === 'chants') || (k === 'chants' && n === 'boutique')) { out += '<div class="hduo">' + B[k] + B[n] + '</div>'; i++; }
+      else out += B[k];
+    }
+    return out;
   }
-  var HOME_ORDER = ['cantiques', 'flash', 'boutique', 'chants', 'jour', 'rappels'];
+  var HOME_ORDER = ['cantiques', 'jour', 'flash', 'boutique', 'chants', 'rappels'];
+  // v0.0.60.2 : petits réglages d'affichage envoyés depuis le site (contenu.json « css »), sans mise à jour
+  function applyRemoteCss() {
+    var css = REMOTE && typeof REMOTE.css === 'string' ? REMOTE.css.slice(0, 20000) : '';
+    var el = document.getElementById('remoteCss');
+    if (!el) { el = document.createElement('style'); el.id = 'remoteCss'; document.head.appendChild(el); }
+    if (el.textContent !== css) el.textContent = css;
+  }
   // tous les cantiques programmés de la semaine (un par jour, du mercredi au mardi)
   function weekHymns() {
     var t = isoToday(), wk = weekOf(t), country, list, w, idx = 0;
@@ -2158,7 +2172,7 @@
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (j) {
         done = true; if (!j) return;
-        REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent();
+        REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); applyRemoteCss(); fetchServerContent();
         // v0.0.56 : nouveaux cantiques goun publiés en ligne, sans réinstaller l'appli
         if (j.gounVersion && j.gounVersion !== load('gounVer', '')) {
           fetch(REMOTE_BASE + 'goun.json?v=' + encodeURIComponent(j.gounVersion), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (g) {
@@ -3190,7 +3204,7 @@
     function end() { refreshing = false; if (btn) btn.classList.remove('spin'); }
     if (navigator.onLine === false) { toast('Pas de connexion Internet'); end(); return; }
     fetch(REMOTE_BASE + 'contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
-      if (j) { REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); fetchServerContent(); }
+      if (j) { REMOTE = j; applySrv(load('srv', {})); save('remote', j); save('remoteAt', Date.now()); applyRemoteCss(); fetchServerContent(); }
       fetchParInfos();
       var U = updateInfo();
       end(); updateBell();
@@ -3803,6 +3817,7 @@
   hideSplash();
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();
+  try { applyRemoteCss(); } catch (e) {}
   setTimeout(fetchRemote, 600);
   setTimeout(function () { if (Date.now() - lastSrvFetch > 20000) fetchServerContent(); }, 900); // v0.0.62 : les chants arrivent sans attendre contenu.json
   setTimeout(fetchParInfos, 1500);

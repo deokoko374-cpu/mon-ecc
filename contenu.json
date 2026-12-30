@@ -32,13 +32,13 @@
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {
-  "version": "0.0.60.1",
+  "version": "0.0.60.2",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.1.apk",
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.2.apk",
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "accueil": {
   "masquer": [],
-  "ordre": []
+  "ordre": ["cantiques", "jour", "flash", "boutique", "chants", "rappels"]
  }
 }
