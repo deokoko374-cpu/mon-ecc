@@ -2974,18 +2974,23 @@
   function ytId(u) { var m = /(?:youtu\.be\/|v=|embed\/|shorts\/)([\w-]{11})/.exec(u || ''); return m ? m[1] : ''; }
   // v0.0.56 : chants des artistes en bande sur l'accueil
   function songImg(s) { var y = ytId(s.lien); return s.img ? remoteUrl(s.img) : (y ? 'https://img.youtube.com/vi/' + y + '/hqdefault.jpg' : ''); }
+  // v0.0.62 : les chants du serveur sont gardés sur le téléphone, pour s'afficher dès l'ouverture
+  function allMusique() {
+    var srv = (REMOTE && REMOTE._srvMusique) || load('srvMus', []) || [];
+    return srv.concat(((REMOTE && REMOTE.musique) || []).filter(function (x) { return !/^srv-/.test(String(x && x.id || '')); })).filter(function (x) { return x && x.titre; });
+  }
   function musicBandHtml() {
-    var M = ((REMOTE && REMOTE.musique) || []).filter(function (x) { return x && x.titre; });
-    if (!M.length) return '';
-    return '<div class="sechead"><h2 class="section">🎶 Musique</h2><a href="#musique">Tout voir ›</a></div><div class="mband">' + M.slice(0, 12).map(function (s, i) {
+    var M = allMusique();
+    if (!M.length) return '<div id="musBox"></div>';
+    return '<div id="musBox"><div class="sechead"><h2 class="section">🎶 Musique</h2><a href="#musique">Tout voir ›</a></div><div class="mband">' + M.slice(0, 12).map(function (s, i) {
       var img = songImg(s);
       return '<a class="mcard" href="#musique-' + i + '"><span class="mimg"' + (img ? ' style="background-image:url(\'' + esc(img) + '\'),linear-gradient(135deg,#DB2777,#6A2FD8)"' : '') + '>' + (img ? '' : '🎵') + '</span><b>' + esc(s.titre) + '</b><small>' + esc(s.artiste || '') + '</small></a>';
-    }).join('') + '</div>';
+    }).join('') + '</div></div>';
   }
   function viewMusique(focus) {
     setTab('menu');
     setTop('Chants des artistes', 'Les artistes de l’Église', { back: true });
-    var M = ((REMOTE && REMOTE.musique) || []).filter(function (x) { return x && x.titre; });
+    var M = allMusique();
     var html = '<div class="music-hero"><span>🎶</span><div><b>Chants des artistes célestes</b><small>Écoute et partage les chants des artistes de l’Église.</small></div></div>';
     html += M.length ? M.map(function (s, i) {
       var img = songImg(s);
@@ -2996,7 +3001,7 @@
     }).join('') : '<div class="empty"><div class="ico">🎶</div><b>Bientôt les premiers chants</b>Les chants des artistes de l’Église apparaîtront ici, sans mise à jour de l’application.</div>';
     html += '<div class="card page" style="margin-top:14px"><h3>Tu es artiste dans l’Église ?</h3><p>Envoie le titre, ton nom d’artiste, ta paroisse et le lien de ton chant (YouTube, Audiomack, Boomplay…). Il sera ajouté pour tous les fidèles.</p><a class="btn primary" href="' + WA + '?text=' + encodeURIComponent('Bonjour, je veux ajouter mon chant dans Mon ECC :\nTitre :\nArtiste :\nParoisse :\nLien :') + '" target="_blank" rel="noopener">Proposer mon chant</a></div>';
     view.innerHTML = html;
-    $$('[data-sh]', view).forEach(function (b) { b.addEventListener('click', function () { var s = M[+b.getAttribute('data-sh')]; shareText('🎵 ' + s.titre + ' — ' + (s.artiste || '') + (s.lien ? '\n' + s.lien : '') + '\n\n— Mon ECC', s.titre); }); });
+    $$('[data-sh]', view).forEach(function (b) { b.addEventListener('click', function () { var s = M[+b.getAttribute('data-sh')]; shareText('🎵 ' + s.titre + ' — ' + (s.artiste || '') + (s.lien ? '\n' + s.lien : '') + (/monecc\.github\.io/.test(s.lien || '') ? '' : '\n\n📲 Écoute les chants des artistes de l’Église sur Mon ECC : https://monecc.github.io/telecharger.html') + '\n— Mon ECC', s.titre); }); });
     if (focus != null) setTimeout(function () { var el = $('#song-' + focus); if (el) { el.scrollIntoView({ block: 'center' }); el.classList.add('flashhi'); } }, 80);
   }
 
@@ -3041,17 +3046,19 @@
   // ---------- mises à jour ----------
   // v0.0.38 : un lien d'APK incomplet est toujours complété avec l'adresse du site
   function updApk(U) { return ADMIN_BUILD ? U.apkAdmin : U.apk; }
+  // v0.0.61 : l'appli administrateur suit son propre canal « miseAJourAdmin » (versions de test), sans rien changer pour les fidèles
+  function updRemote() { return REMOTE ? (ADMIN_BUILD && REMOTE.miseAJourAdmin && REMOTE.miseAJourAdmin.apkAdmin && verNum(REMOTE.miseAJourAdmin.version) >= verNum((REMOTE.miseAJour || {}).version) ? REMOTE.miseAJourAdmin : REMOTE.miseAJour) : null; }
   function apkUrl(u) { u = String(u || ''); return /^https?:\/\//.test(u) ? u : REMOTE_BASE + u.replace(/^\.?\/+/, ''); }
   function verNum(v) { return String(v || '0').split('.').reduce(function (a, x) { return a * 1000 + (+x || 0); }, 0); }
   function updateCardHtml() {
-    var U = REMOTE && REMOTE.miseAJour;
+    var U = updRemote();
     if (!U || !updApk(U) || !NATIVE || !U.version || verNum(U.version) <= verNum(D.version)) return '';
     if (!U.importante || load('updDismiss', '') === U.version) return '';
     return '<div class="card updcard" id="updCard"><span class="upi">⬆️</span><div><b>Mise à jour disponible · v' + esc(U.version) + '</b><small>' + esc(U.notes || 'Nouvelles fonctions et corrections.') + '</small>' +
       '<div class="pact"><a class="btn primary sm" href="' + esc(apkUrl(updApk(U))) + '" target="_blank" rel="noopener" id="updGo">Mettre à jour</a><button class="btn ghost sm" id="updLater">Plus tard</button></div></div></div>';
   }
   function bindUpdateCard() {
-    var l = $('#updLater'); if (l) l.addEventListener('click', function () { save('updDismiss', REMOTE.miseAJour.version); var c = $('#updCard'); if (c) c.remove(); });
+    var l = $('#updLater'); if (l) l.addEventListener('click', function () { save('updDismiss', (updRemote() || {}).version); var c = $('#updCard'); if (c) c.remove(); });
     var g = $('#updGo'); if (g) g.addEventListener('click', function () { toast('Téléchargement… puis touche « Installer »'); });
   }
   function watchWebUpdate() {
@@ -3122,7 +3129,7 @@
   }
   // ---------- actualiser : nouveau contenu et mises à jour ----------
   function updateInfo() {
-    var U = REMOTE && REMOTE.miseAJour;
+    var U = updRemote();
     if (ADMIN_BUILD && !(U && U.apkAdmin)) return null;
     return (U && U.version && verNum(U.version) > verNum(D.version)) ? U : null;
   }
@@ -3257,20 +3264,25 @@
     if (j.flash) REMOTE._srvFlash = j.flash;
   }
   applySrv(load('srv', {}));
+  // v0.0.62 : les nouveautés (chants, flash, publications) arrivent toutes seules : au retour dans l'appli et toutes les 3 minutes
+  var lastSrvFetch = 0;
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && Date.now() - lastSrvFetch > 45000) fetchServerContent(); });
+  setInterval(function () { if (!document.hidden) fetchServerContent(); }, 180000);
   function fetchServerContent() {
     if (!SYNC_URL || navigator.onLine === false) return;
+    lastSrvFetch = Date.now();
     fetch(SYNC_URL + (SYNC_URL.indexOf('?') >= 0 ? '&' : '?') + 'action=contenu', { redirect: 'follow' }).then(function (r) { return r.json(); }).then(function (j) {
       if (!j || !j.ok) return;
       REMOTE = REMOTE || {};
       var base = load('remote', {}) || {};
-      REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || []; REMOTE._srvPosts = j.publications || []; save('srvPosts', REMOTE._srvPosts);
-      applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
-      var hh = (location.hash || '').replace(/^#\/?/, '');
-      if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || hh === 'communaute' || /^(article|produit)-/.test(hh)) route();
-      else if (!hh || hh === 'accueil') { var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
-      updateBell();
+      REMOTE._srvStatuts = j.statuts || []; REMOTE._srvMusique = j.musique || []; REMOTE._srvPosts = j.publications || []; save('srvPosts', REMOTE._srvPosts); save('srvMus', REMOTE._srvMusique);
       REMOTE.statuts = (base.statuts || []).concat(REMOTE._srvStatuts);
       REMOTE.musique = (REMOTE._srvMusique).concat(base.musique || []);
+      applySrv(j); save('srv', { articles: j.articles || [], produits: j.produits || [], flash: j.flash || [] });
+      var hh = (location.hash || '').replace(/^#\/?/, '');
+      if (hh === 'actualites' || hh === 'boutique' || hh === 'flash' || hh === 'communaute' || hh === 'musique' || /^(article|produit|musique)-/.test(hh)) route();
+      else if (!hh || hh === 'accueil') { var mb2 = $('#musBox'); if (mb2) mb2.outerHTML = musicBandHtml(); var bx2 = $('#annonces'); if (bx2) { bx2.outerHTML = bannerHtml(); startBanner(); } var sb2 = $('#shopBan'); if (sb2) { sb2.outerHTML = shopHomeHtml(); startShopBanner(); } var pb2 = $('#parBox'); if (pb2) pb2.outerHTML = parBoxHtml(); var nb2 = document.querySelector('.newsbar'); if (nb2) nb2.outerHTML = newsBarHtml(); }
+      updateBell();
       var r = $('#stsec'); if (r) { r.outerHTML = statutsHtml(); bindStatuts(); }
     }).catch(function () {});
   }
@@ -3382,8 +3394,10 @@
   }
   function catOf(k) { return SHOP_CATS.filter(function (c) { return c[0] === k; })[0] || ['autres', 'Article', '🛍']; }
   function allProduits() {
-    var S = (REMOTE && REMOTE.boutique) || {}, seen = {};
-    return ((REMOTE && REMOTE._srvProduits) || []).concat(S.produits || []).map(function (p, i) { return p && !p.id ? Object.assign({ id: 'p' + i }, p) : p; })
+    var S = (REMOTE && REMOTE.boutique) || {}, seen = {}, srv = (REMOTE && REMOTE._srvProduits) || [], sid = {};
+    srv.forEach(function (p) { if (p && p.id) sid[String(p.id).replace(/^srv-/, '')] = 1; });
+    // un article du site modifié par l'administrateur (même identifiant) remplace l'original
+    return srv.concat((S.produits || []).filter(function (p) { return !(p && p.id && sid[p.id]); })).map(function (p, i) { return p && !p.id ? Object.assign({ id: 'p' + i }, p) : p; })
       .filter(function (p) { if (!p || !p.nom || p.masque || seen[p.id]) return false; seen[p.id] = 1; return true; });
   }
   function prodPhotos(p) { return (p.photos && p.photos.length) ? p.photos : (p.photo ? [p.photo] : []); }
@@ -3757,6 +3771,7 @@
   if (!load('introSeen', false)) showIntro();
   else if (lockOn()) showLock();
   setTimeout(fetchRemote, 600);
+  setTimeout(function () { if (Date.now() - lastSrvFetch > 20000) fetchServerContent(); }, 900); // v0.0.62 : les chants arrivent sans attendre contenu.json
   setTimeout(fetchParInfos, 1500);
   watchWebUpdate();
   window.addEventListener('online', fetchRemote);
