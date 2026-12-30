@@ -32,10 +32,10 @@
   "notes": "Excusez-nous pour ces mises à jour rapprochées : c’est pour améliorer l’application. Bientôt, tout restera stable. L’équipe Mon ECC"
  },
  "miseAJourAdmin": {
-  "version": "0.0.60.5",
+  "version": "0.0.60.6",
   "importante": true,
-  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.5.apk",
-  "notes": "Nouveau : bouton Partager devant chaque paroisse (avec sa position). L’équipe Mon ECC"
+  "apkAdmin": "https://monecc.github.io/Mon-ECC-Admin-v0.0.60.6.apk",
+  "notes": "Correction : toutes les paroisses s’affichent dans l’admin, avec le bouton Partager. L’équipe Mon ECC"
  },
  "accueil": {
   "masquer": [],
