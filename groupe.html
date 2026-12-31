@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rejoindre la communauté Mon ECC sur WhatsApp</title>
+<meta property="og:title" content="Rejoindre la communauté Mon ECC sur WhatsApp">
+<meta property="og:description" content="Le groupe WhatsApp des fidèles de l’ECC autour de l’appli Mon ECC.">
+<link rel="icon" href="logo.png">
+<style>body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font-family:system-ui,sans-serif;background:#5B2BD0;color:#fff;text-align:center}a{display:inline-block;margin-top:14px;padding:12px 22px;border-radius:99px;background:#FFD84A;color:#2A1170;font-weight:800;text-decoration:none}</style>
+</head><body><div><p>Ouverture du groupe WhatsApp de la communauté Mon ECC…</p><a id="go" href="https://chat.whatsapp.com/Cg7jfkyoTF0C4vp3ukTJ4T">Rejoindre le groupe</a></div>
+<script>
+/* Le lien suit toujours celui de l’appli (contenu.json › menuPlus) : un seul endroit à changer. */
+(function () {
+  var a = document.getElementById('go');
+  function go(u) { if (/^https:\/\/chat\.whatsapp\.com\/[A-Za-z0-9]+$/.test(u)) { a.href = u; location.replace(u); } else location.replace(a.href); }
+  fetch('contenu.json?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (j) {
+    var m = (j.menuPlus || []).filter(function (x) { return /chat\.whatsapp\.com/.test(x.lien || ''); })[0];
+    go(m ? m.lien.split('?')[0] : '');
+  }).catch(function () { go(''); });
+})();
+</script></body></html>
