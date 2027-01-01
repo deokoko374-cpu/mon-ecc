@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Publier · Mon ECC</title>
+<link rel="icon" href="logo.png">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { min-height: 100vh; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #140B3A;
+    background: linear-gradient(160deg, #1A0F4E 0%, #2A1784 45%, #6A2FD8 100%); display: grid; place-items: center; padding: 24px 16px; }
+  .box { width: 100%; max-width: 460px; background: #fff; border-radius: 28px; padding: 26px 20px 22px; box-shadow: 0 24px 60px rgba(10, 4, 40, .45); }
+  .logo { width: 96px; margin: 0 auto 12px; display: block; }
+  h1 { font-size: 22px; letter-spacing: -.02em; text-align: center; }
+  .who { color: #5B4B8A; margin: 4px 0 16px; font-size: 14.5px; text-align: center; }
+  textarea { width: 100%; border: 1.5px solid #E5E0F5; border-radius: 16px; padding: 12px 14px; font: inherit; font-size: 16px; resize: vertical; min-height: 84px; }
+  .mmbar { margin-top: 12px; justify-content: center; }
+  .mmbar .mmb { font-size: 15px !important; padding: 11px 15px !important; }
+  .mmbar .mmb.hi { box-shadow: 0 0 0 2px #6A2FD8; }
+  .send { display: block; width: 100%; border: 0; border-radius: 99px; padding: 15px 18px; font-weight: 800; font-size: 17px; font-family: inherit; cursor: pointer;
+    background: linear-gradient(150deg, #2F55E0, #6A2FD8); color: #fff; margin-top: 14px; }
+  .send[disabled] { opacity: .6; }
+  .msg { margin-top: 14px; font-size: 15px; line-height: 1.4; min-height: 21px; text-align: center; }
+  .ok { color: #0E7A45; font-weight: 700; }
+  .err { color: #C81E1E; font-weight: 700; }
+  .foot { margin-top: 14px; font-size: 12.5px; color: #8A7FB0; text-align: center; }
+</style>
+</head>
+<body>
+<div class="box">
+  <img class="logo" src="site/img/logo-sombre.png" alt="Mon ECC">
+  <h1 id="ttl">Publier dans la Communauté</h1>
+  <p class="who" id="who">Mon ECC</p>
+  <form id="f">
+    <textarea id="tx" maxlength="1500" placeholder="Écris un message (facultatif)…"></textarea>
+    <div id="prev"></div>
+    <div id="bar"></div>
+    <button class="send" id="go" type="submit">Publier</button>
+  </form>
+  <p class="msg" id="msg"></p>
+  <p class="foot">Vidéo : 50 Mo au plus (une vidéo plus lourde est réduite sur ton téléphone). Message vocal : 3 minutes au plus.</p>
+</div>
+<script src="config.js"></script>
+<script src="js/medias-1.js"></script>
+<script>
+(function () {
+  var M = window.MonECCMedia, API = (window.MONECC_CONFIG || {}).syncUrl || '';
+  var q = {}; location.hash.replace(/^#/, '').split('&').forEach(function (kv) { var i = kv.indexOf('='); if (i > 0) q[kv.slice(0, i)] = decodeURIComponent(kv.slice(i + 1)); });
+  var phone = ''; try { phone = atob(q.t || ''); } catch (e) {}
+  var nom = q.n || '', par = q.r || '', cible = q.c || '', kind = /^(audio|image|video)$/.test(q.k) ? q.k : '';
+  var f = document.getElementById('f'), tx = document.getElementById('tx'), prev = document.getElementById('prev'), go = document.getElementById('go'), msg = document.getElementById('msg');
+  function say(t, cls) { msg.textContent = t; msg.className = 'msg ' + (cls || ''); }
+  if (!/^\+\d{6,18}$/.test(phone) || !API || !M) { say('Ouvre cette page depuis la Communauté, dans l’application Mon ECC.', 'err'); f.style.display = 'none'; return; }
+  history.replaceState(null, '', location.pathname);
+  M.css();
+  if (cible) { document.getElementById('ttl').textContent = 'Commenter'; tx.placeholder = 'Écris un commentaire (facultatif)…'; tx.maxLength = 500; }
+  document.getElementById('who').textContent = (nom || 'Fidèle') + (par ? ' · ' + par : '');
+  var bar = M.bar(false), B = document.getElementById('bar'); B.appendChild(bar);
+  [].forEach.call(bar.querySelectorAll('button'), function (b) {
+    if (b.getAttribute('data-k') === kind) b.classList.add('hi');
+    b.addEventListener('click', function () { say(''); prev.innerHTML = ''; f._mm = null; M.choose(b.getAttribute('data-k'), f, prev); });
+  });
+  var hints = { audio: 'Touche « 🎤 Vocal » pour enregistrer ton message.', image: 'Touche « 📷 Photo » pour choisir ta photo.', video: 'Touche « 🎬 Vidéo » pour choisir ta vidéo.' };
+  if (kind) say(hints[kind]);
+  f.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = tx.value.trim();
+    var o = cible ? { action: 'comment', cible: cible, phone: phone, nom: nom, paroisse: par, texte: t } : { action: 'memberPost', phone: phone, nom: nom, paroisse: par, texte: t };
+    function done() {
+      f.style.display = 'none';
+      say('✅ ' + (cible ? 'Commentaire publié' : 'Publié') + ' ! Retourne dans l’application Mon ECC : il s’affiche dans la Communauté.', 'ok');
+    }
+    if (f._mm) { say('Envoi en cours… garde cette page ouverte.'); M.send(f, o, go, done); return; }
+    if (!t) { say('Écris un message ou ajoute un vocal, une photo ou une vidéo.', 'err'); return; }
+    go.disabled = true;
+    M.post(o).then(function (j) { go.disabled = false; if (j && j.ok) done(); else say(M.why(new Error((j && j.error) || 'serveur')), 'err'); })
+      .catch(function (er) { go.disabled = false; say(M.why(er), 'err'); });
+  });
+})();
+</script>
+</body>
+</html>
