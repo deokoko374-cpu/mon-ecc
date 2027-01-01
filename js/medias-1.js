@@ -223,11 +223,13 @@
       '&r=' + encodeURIComponent(String(p.paroisse || '').slice(0, 80)) + '&k=' + kind + (cible ? '&c=' + encodeURIComponent(cible) : '');
   }
   // le serveur doit avoir la nouvelle version (fichier « Medias ») pour afficher les boutons
+  var failAt = 0;
   function check() {
     if (ready) return ready;
+    if (Date.now() - failAt < 120000) return Promise.resolve(false);
     var s = null; try { s = sessionStorage.getItem('cc.mmOk'); } catch (e) {}
     if (s === '1') return (ready = Promise.resolve(true));
-    ready = post({ action: 'memberPost', probe: 1 }).then(function (j) { var ok = !!(j && j.v); if (ok) try { sessionStorage.setItem('cc.mmOk', '1'); } catch (e) {} else ready = null; return ok; }, function () { ready = null; return false; });
+    ready = post({ action: 'memberPost', probe: 1 }).then(function (j) { var ok = !!(j && j.v); if (ok) try { sessionStorage.setItem('cc.mmOk', '1'); } catch (e) {} else { ready = null; failAt = Date.now(); } return ok; }, function () { ready = null; failAt = Date.now(); return false; });
     return ready;
   }
   // les commentaires sont lus par l'appli : on garde la liste pour ajouter les lecteurs vocal / vidéo / photo
