@@ -39,10 +39,10 @@
     <button class="send" id="go" type="submit">Publier</button>
   </form>
   <p class="msg" id="msg"></p>
-  <p class="foot">Vidéo : 50 Mo au plus (une vidéo plus lourde est réduite sur ton téléphone). Message vocal : 3 minutes au plus.</p>
+  <p class="foot">Photos : 10 au plus. Vidéo : 50 Mo au plus (une vidéo plus lourde est réduite sur ton téléphone). Message vocal : 3 minutes au plus.</p>
 </div>
 <script src="config.js"></script>
-<script src="js/medias-1.js"></script>
+<script src="js/medias-2.js"></script>
 <script>
 (function () {
   var M = window.MonECCMedia, API = (window.MONECC_CONFIG || {}).syncUrl || '';
@@ -59,9 +59,9 @@
   var bar = M.bar(false), B = document.getElementById('bar'); B.appendChild(bar);
   [].forEach.call(bar.querySelectorAll('button'), function (b) {
     if (b.getAttribute('data-k') === kind) b.classList.add('hi');
-    b.addEventListener('click', function () { say(''); prev.innerHTML = ''; f._mm = null; M.choose(b.getAttribute('data-k'), f, prev); });
+    b.addEventListener('click', function () { say(''); var k = b.getAttribute('data-k'); if (!(k === 'image' && !cible && f._mm && f._mm.blobs)) { prev.innerHTML = ''; f._mm = null; } M.choose(k, f, prev, !cible); });
   });
-  var hints = { audio: 'Touche « 🎤 Vocal » pour enregistrer ton message.', image: 'Touche « 📷 Photo » pour choisir ta photo.', video: 'Touche « 🎬 Vidéo » pour choisir ta vidéo.' };
+  var hints = { audio: 'Touche « 🎤 Vocal » pour enregistrer ton message.', image: cible ? 'Touche « 📷 Photo » pour choisir ta photo.' : 'Touche « 📷 Photo » pour choisir tes photos (10 au plus).', video: 'Touche « 🎬 Vidéo » pour choisir ta vidéo.' };
   if (kind) say(hints[kind]);
   f.addEventListener('submit', function (e) {
     e.preventDefault();
