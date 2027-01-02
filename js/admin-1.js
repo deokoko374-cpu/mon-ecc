@@ -1,4 +1,5 @@
-/* Appli administrateur : espace plus compact — « Télécharger les contacts » en un seul bouton, et toutes les icônes visibles d'un coup (grille, sans glisser) */
+/* Appli administrateur : espace plus compact — « Télécharger les contacts » en un seul bouton, et toutes les icônes visibles d'un coup (grille, sans glisser)
+   + boutons WhatsApp des inscrits et de l'équipe : le téléphone propose WhatsApp ou WhatsApp Business (lien whatsapp://) */
 (function () {
   if (window.__admCompact || !(window.MonECC && window.MonECC.admin)) return; window.__admCompact = 1;
   var st = document.createElement('style'); st.id = 'admCompactCss';
@@ -13,4 +14,19 @@
     '.admtabs button span{white-space:normal!important;text-align:center;font-size:11px;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}' +
     '@media (min-width:560px){.admtabs{grid-template-columns:repeat(6,minmax(0,1fr))}}';
   document.head.appendChild(st);
+
+  // WhatsApp des inscrits / de l'équipe : lien « whatsapp:// » pour que le téléphone demande quelle appli utiliser (WhatsApp Business)
+  function toScheme(href) {
+    var m = /^https:\/\/wa\.me\/(\d*)\/?(?:\?text=(.*))?$/.exec(href || ''); if (!m) return '';
+    return 'whatsapp://send?' + (m[1] ? 'phone=' + m[1] : '') + (m[2] ? (m[1] ? '&' : '') + 'text=' + m[2] : '');
+  }
+  document.addEventListener('click', function (e) {
+    if (location.hash !== '#admin') return;
+    var a = e.target && e.target.closest && e.target.closest('.insrow a.btn.wa, .statrow a.btn.wa'); if (!a) return;
+    var u = toScheme(a.getAttribute('href')); if (!u) return;
+    e.preventDefault(); e.stopPropagation();
+    window.__admWaLast = u;
+    try { if (!localStorage.getItem('cc.admWaTip')) { localStorage.setItem('cc.admWaTip', '1'); window.MonECC.toast('Choisis « WA Business », puis « Toujours »'); } } catch (er) {}
+    var x = document.createElement('a'); x.href = u; x.target = '_blank'; x.rel = 'noopener'; document.body.appendChild(x); x.click(); x.remove();
+  }, true);
 })();
